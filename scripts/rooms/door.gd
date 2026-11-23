@@ -29,6 +29,8 @@ signal door_traversed(direction: int, player: Node2D)
 @onready var visual_rect: ColorRect = $VisualRect
 @onready var label: Label = $Label
 
+var _is_transitioning: bool = false
+
 
 func _ready() -> void:
 	trigger_area.body_entered.connect(_on_trigger_body_entered)
@@ -60,7 +62,10 @@ func _update_door_state() -> void:
 
 
 func _on_trigger_body_entered(body: Node2D) -> void:
-	if is_locked:
+	if is_locked or _is_transitioning:
 		return
 	if body.is_in_group("player") or body is CharacterBody2D:
+		_is_transitioning = true
 		door_traversed.emit(direction, body)
+		await get_tree().create_timer(0.4).timeout
+		_is_transitioning = false

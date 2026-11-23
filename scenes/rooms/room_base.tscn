@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3 uid="uid://bvyy1eebm6q4t"]
+[gd_scene load_steps=6 format=3 uid="uid://bvyy1eebm6q4t"]
 
 [ext_resource type="Script" path="res://scripts/rooms/room_base.gd" id="1_room"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/door.tscn" id="2_door"]
@@ -6,8 +6,11 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_area"]
 size = Vector2(1152, 608)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h"]
-size = Vector2(1280, 48)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h_half"]
+size = Vector2(576, 48)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_v_half"]
+size = Vector2(48, 296)
 
 [node name="RoomBase" type="Node2D"]
 script = ExtResource("1_room")
@@ -22,32 +25,95 @@ color = Color(0.08, 0.09, 0.12, 1)
 [node name="Walls" type="StaticBody2D" parent="."]
 collision_mask = 0
 
-[node name="TopWall" type="CollisionShape2D" parent="Walls"]
-position = Vector2(0, -336)
-shape = SubResource("RectangleShape2D_wall_h")
+[node name="TopWallLeft" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-352, -336)
+shape = SubResource("RectangleShape2D_wall_h_half")
 
-[node name="BottomWall" type="CollisionShape2D" parent="Walls"]
-position = Vector2(0, 336)
-shape = SubResource("RectangleShape2D_wall_h")
+[node name="TopWallRight" type="CollisionShape2D" parent="Walls"]
+position = Vector2(352, -336)
+shape = SubResource("RectangleShape2D_wall_h_half")
 
-[node name="LeftWall" type="CollisionShape2D" parent="Walls"]
-position = Vector2(-616, 0)
-rotation = 1.5708
-shape = SubResource("RectangleShape2D_wall_h")
+[node name="BottomWallLeft" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-352, 336)
+shape = SubResource("RectangleShape2D_wall_h_half")
 
-[node name="RightWall" type="CollisionShape2D" parent="Walls"]
-position = Vector2(616, 0)
-rotation = 1.5708
-shape = SubResource("RectangleShape2D_wall_h")
+[node name="BottomWallRight" type="CollisionShape2D" parent="Walls"]
+position = Vector2(352, 336)
+shape = SubResource("RectangleShape2D_wall_h_half")
 
-[node name="WallVisuals" type="ReferenceRect" parent="."]
+[node name="LeftWallTop" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-616, -212)
+shape = SubResource("RectangleShape2D_wall_v_half")
+
+[node name="LeftWallBottom" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-616, 212)
+shape = SubResource("RectangleShape2D_wall_v_half")
+
+[node name="RightWallTop" type="CollisionShape2D" parent="Walls"]
+position = Vector2(616, -212)
+shape = SubResource("RectangleShape2D_wall_v_half")
+
+[node name="RightWallBottom" type="CollisionShape2D" parent="Walls"]
+position = Vector2(616, 212)
+shape = SubResource("RectangleShape2D_wall_v_half")
+
+[node name="WallVisuals" type="Node2D" parent="."]
+
+[node name="TopLeft" type="ColorRect" parent="WallVisuals"]
 offset_left = -640.0
 offset_top = -360.0
+offset_right = -64.0
+offset_bottom = -312.0
+color = Color(0.15, 0.18, 0.24, 1)
+
+[node name="TopRight" type="ColorRect" parent="WallVisuals"]
+offset_left = 64.0
+offset_top = -360.0
+offset_right = 640.0
+offset_bottom = -312.0
+color = Color(0.15, 0.18, 0.24, 1)
+
+[node name="BottomLeft" type="ColorRect" parent="WallVisuals"]
+offset_left = -640.0
+offset_top = 312.0
+offset_right = -64.0
+offset_bottom = 360.0
+color = Color(0.15, 0.18, 0.24, 1)
+
+[node name="BottomRight" type="ColorRect" parent="WallVisuals"]
+offset_left = 64.0
+offset_top = 312.0
 offset_right = 640.0
 offset_bottom = 360.0
-border_color = Color(0.2, 0.4, 0.6, 1)
-border_width = 8.0
-editor_only = false
+color = Color(0.15, 0.18, 0.24, 1)
+
+[node name="LeftTop" type="ColorRect" parent="WallVisuals"]
+offset_left = -640.0
+offset_top = -360.0
+offset_right = -592.0
+offset_bottom = -64.0
+color = Color(0.15, 0.18, 0.24, 1)
+
+[node name="LeftBottom" type="ColorRect" parent="WallVisuals"]
+offset_left = -640.0
+offset_top = 64.0
+offset_right = -592.0
+offset_bottom = 360.0
+color = Color(0.15, 0.18, 0.24, 1)
+
+[node name="RightTop" type="ColorRect" parent="WallVisuals"]
+offset_left = 592.0
+offset_top = -360.0
+offset_right = 640.0
+offset_bottom = -64.0
+color = Color(0.15, 0.18, 0.24, 1)
+
+[node name="RightBottom" type="ColorRect" parent="WallVisuals"]
+offset_left = 592.0
+offset_top = 64.0
+offset_right = 640.0
+offset_bottom = 360.0
+color = Color(0.15, 0.18, 0.24, 1)
 
 [node name="RoomArea" type="Area2D" parent="."]
 collision_layer = 0
@@ -79,19 +145,19 @@ position = Vector2(0, -50)
 [node name="Doors" type="Node2D" parent="."]
 
 [node name="DoorNorth" parent="Doors" instance=ExtResource("2_door")]
-position = Vector2(0, -340)
+position = Vector2(0, -336)
 
 [node name="DoorSouth" parent="Doors" instance=ExtResource("2_door")]
-position = Vector2(0, 340)
+position = Vector2(0, 336)
 direction = 1
 
 [node name="DoorWest" parent="Doors" instance=ExtResource("2_door")]
-position = Vector2(-620, 0)
+position = Vector2(-616, 0)
 rotation = 1.5708
 direction = 3
 
 [node name="DoorEast" parent="Doors" instance=ExtResource("2_door")]
-position = Vector2(620, 0)
+position = Vector2(616, 0)
 rotation = 1.5708
 direction = 2
 

@@ -15,20 +15,30 @@ room_type = 0
 position = Vector2(1400, 0)
 room_id = &"room_2"
 
-[node name="Players" type="Node2D" parent="."]
+[node name="Room3" parent="Rooms" instance=ExtResource("2_room")]
+position = Vector2(2800, 0)
+room_id = &"room_3"
+room_type = 3
 
-[node name="Camera2D" type="Camera2D" parent="."]
-position_smoothing_enabled = true
+[node name="Players" type="Node2D" parent="."]
 
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
 
-[node name="Panel" type="Panel" parent="CanvasLayer"]
+[node name="BtnToggleUI" type="Button" parent="CanvasLayer"]
 offset_left = 16.0
 offset_top = 16.0
-offset_right = 680.0
-offset_bottom = 240.0
+offset_right = 186.0
+offset_bottom = 44.0
+theme_override_font_sizes/font_size = 12
+text = "Ẩn Bảng Điều Khiển (F1)"
 
-[node name="VBox" type="VBoxContainer" parent="CanvasLayer/Panel"]
+[node name="ControlPanel" type="Panel" parent="CanvasLayer"]
+offset_left = 16.0
+offset_top = 52.0
+offset_right = 680.0
+offset_bottom = 300.0
+
+[node name="VBox" type="VBoxContainer" parent="CanvasLayer/ControlPanel"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -41,54 +51,67 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 6
 
-[node name="Title" type="Label" parent="CanvasLayer/Panel/VBox"]
+[node name="Title" type="Label" parent="CanvasLayer/ControlPanel/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-text = "RIFTBOUND - BỘ THỬ NGHIỆM ĐỘC LẬP M1 (NGƯỜI C)"
+text = "RIFTBOUND - TEST SCENE M1 (NGƯỜI C)"
 
-[node name="LblStatus" type="Label" parent="CanvasLayer/Panel/VBox"]
+[node name="LblStatus" type="Label" parent="CanvasLayer/ControlPanel/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
-text = "Trạng thái: DISCONNECTED | ID: 1 | Quyền Host: CÓ"
+text = "Trạng thái: DISCONNECTED | ID: 1 | Host: CÓ"
 
-[node name="LblPeers" type="Label" parent="CanvasLayer/Panel/VBox"]
+[node name="LblPeers" type="Label" parent="CanvasLayer/ControlPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Danh sách Peers: • P1 (Host) [ID 1]: Ping 0.0ms"
+
+[node name="HBoxNet" type="HBoxContainer" parent="CanvasLayer/ControlPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BtnHost" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxNet"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
-text = "Danh sách Peers: [ID 1: Ping 0ms]"
-
-[node name="HBoxNet" type="HBoxContainer" parent="CanvasLayer/Panel/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="BtnHost" type="Button" parent="CanvasLayer/Panel/VBox/HBoxNet"]
-layout_mode = 2
 text = "Tạo Host (P1)"
 
-[node name="BtnJoin" type="Button" parent="CanvasLayer/Panel/VBox/HBoxNet"]
+[node name="LineEditIP" type="LineEdit" parent="CanvasLayer/ControlPanel/VBox/HBoxNet"]
+custom_minimum_size = Vector2(90, 0)
 layout_mode = 2
-text = "Tham gia (P2 Join)"
+theme_override_font_sizes/font_size = 12
+text = "127.0.0.1"
+placeholder_text = "IP Host"
 
-[node name="BtnHostLeave" type="Button" parent="CanvasLayer/Panel/VBox/HBoxNet"]
+[node name="BtnJoin" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxNet"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Tham gia (P2)"
+
+[node name="BtnHostLeave" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxNet"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
 text = "Host Rời (Test Migration)"
 
-[node name="BtnDisconnect" type="Button" parent="CanvasLayer/Panel/VBox/HBoxNet"]
+[node name="BtnDisconnect" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxNet"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 12
 text = "Ngắt kết nối"
 
-[node name="HBoxCombat" type="HBoxContainer" parent="CanvasLayer/Panel/VBox"]
+[node name="HBoxCombat" type="HBoxContainer" parent="CanvasLayer/ControlPanel/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="BtnTriggerCombat" type="Button" parent="CanvasLayer/Panel/VBox/HBoxCombat"]
+[node name="BtnTriggerCombat" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxCombat"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 12
 text = "Kích hoạt Combat Phòng 2 (Teleport All)"
 
-[node name="BtnClearCombat" type="Button" parent="CanvasLayer/Panel/VBox/HBoxCombat"]
+[node name="BtnClearCombat" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxCombat"]
 layout_mode = 2
-text = "Giả lập dọn sạch Phòng 2"
+theme_override_font_sizes/font_size = 12
+text = "Dọn sạch Phòng 2"
 
-[node name="LogConsole" type="RichTextLabel" parent="CanvasLayer/Panel/VBox"]
+[node name="LogConsole" type="RichTextLabel" parent="CanvasLayer/ControlPanel/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_font_sizes/normal_font_size = 11
