@@ -1,0 +1,96 @@
+[gd_scene load_steps=3 format=3 uid="uid://dpw86n5e840r7"]
+
+[ext_resource type="Script" path="res://scripts/test/test_m1_c.gd" id="1_test"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/room_base.tscn" id="2_room"]
+
+[node name="TestM1C" type="Node2D"]
+script = ExtResource("1_test")
+
+[node name="Rooms" type="Node2D" parent="."]
+
+[node name="Room1" parent="Rooms" instance=ExtResource("2_room")]
+room_type = 0
+
+[node name="Room2" parent="Rooms" instance=ExtResource("2_room")]
+position = Vector2(1400, 0)
+room_id = &"room_2"
+
+[node name="Players" type="Node2D" parent="."]
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position_smoothing_enabled = true
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="Panel" type="Panel" parent="CanvasLayer"]
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 680.0
+offset_bottom = 240.0
+
+[node name="VBox" type="VBoxContainer" parent="CanvasLayer/Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 10.0
+offset_right = -12.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="CanvasLayer/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "RIFTBOUND - BỘ THỬ NGHIỆM ĐỘC LẬP M1 (NGƯỜI C)"
+
+[node name="LblStatus" type="Label" parent="CanvasLayer/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Trạng thái: DISCONNECTED | ID: 1 | Quyền Host: CÓ"
+
+[node name="LblPeers" type="Label" parent="CanvasLayer/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Danh sách Peers: [ID 1: Ping 0ms]"
+
+[node name="HBoxNet" type="HBoxContainer" parent="CanvasLayer/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BtnHost" type="Button" parent="CanvasLayer/Panel/VBox/HBoxNet"]
+layout_mode = 2
+text = "Tạo Host (P1)"
+
+[node name="BtnJoin" type="Button" parent="CanvasLayer/Panel/VBox/HBoxNet"]
+layout_mode = 2
+text = "Tham gia (P2 Join)"
+
+[node name="BtnHostLeave" type="Button" parent="CanvasLayer/Panel/VBox/HBoxNet"]
+layout_mode = 2
+text = "Host Rời (Test Migration)"
+
+[node name="BtnDisconnect" type="Button" parent="CanvasLayer/Panel/VBox/HBoxNet"]
+layout_mode = 2
+text = "Ngắt kết nối"
+
+[node name="HBoxCombat" type="HBoxContainer" parent="CanvasLayer/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BtnTriggerCombat" type="Button" parent="CanvasLayer/Panel/VBox/HBoxCombat"]
+layout_mode = 2
+text = "Kích hoạt Combat Phòng 2 (Teleport All)"
+
+[node name="BtnClearCombat" type="Button" parent="CanvasLayer/Panel/VBox/HBoxCombat"]
+layout_mode = 2
+text = "Giả lập dọn sạch Phòng 2"
+
+[node name="LogConsole" type="RichTextLabel" parent="CanvasLayer/Panel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/normal_font_size = 11
+bbcode_enabled = true
+scroll_following = true

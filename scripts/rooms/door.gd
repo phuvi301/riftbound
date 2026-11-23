@@ -1,0 +1,66 @@
+class_name Door
+extends Node2D
+## Đại diện cho một cửa ra vào của phòng.
+## Hỗ trợ 4 hướng: North, South, East, West.
+## Trạng thái: LOCKED (khóa chặn) và OPEN (mở cho đi qua).
+
+enum Direction {
+	NORTH,
+	SOUTH,
+	EAST,
+	WEST
+}
+
+enum State {
+	LOCKED,
+	OPEN
+}
+
+signal door_traversed(direction: int, player: Node2D)
+
+@export var direction: Direction = Direction.NORTH
+@export var is_locked: bool = false:
+	set(val):
+		is_locked = val
+		_update_door_state()
+
+@onready var trigger_area: Area2D = $TriggerArea
+@onready var static_collider: CollisionShape2D = $StaticBody2D/CollisionShape2D
+@onready var visual_rect: ColorRect = $VisualRect
+@onready var label: Label = $Label
+
+
+func _ready() -> void:
+	trigger_area.body_entered.connect(_on_trigger_body_entered)
+	_update_door_state()
+
+
+func lock() -> void:
+	is_locked = true
+
+
+func unlock() -> void:
+	is_locked = false
+
+
+func _update_door_state() -> void:
+	if not is_inside_tree():
+		return
+
+	if static_collider:
+		# Khi khóa thì bật vật cản chặn đường
+		static_collider.set_deferred("disabled", not is_locked)
+
+	if visual_rect:
+		visual_rect.color = Color("#FF2A55") if is_locked else Color("#00E676")
+
+	if label:
+		var dir_str: String = Direction.keys()[direction]
+		label.text = "%s [%s]" % [dir_str, "KHÓA" if is_locked else "MỞ"]
+
+
+func _on_trigger_body_entered(body: Node2D) -> void:
+	if is_locked:
+		return
+	if body.is_in_group("player") or body is CharacterBody2D:
+		door_traversed.emit(direction, body)
