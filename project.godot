@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="RIFTBOUND"
-run/main_scene="res://scenes/test/test_arena_a.tscn"
+run/main_scene="res://scenes/test/test_m2_c.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 

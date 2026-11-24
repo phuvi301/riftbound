@@ -15,6 +15,8 @@ signal host_migration_started()
 signal host_migrated(new_host_peer_id: int, is_self_host: bool)
 signal combat_teleport_requested(target_room_id: StringName, spawn_position: Vector2)
 signal error_occurred(message: String)
+signal player_ready_changed(peer_id: int, is_ready: bool)
+signal game_start_requested()
 
 const DEFAULT_PORT: int = 7777
 const MAX_PLAYERS: int = 4
@@ -307,5 +309,41 @@ func _register_peer(id: int, ip: String, color: Color) -> void:
 		"jitter": 1.0,
 		"stability_score": 12.0,
 		"ip": ip,
-		"color": color
+		"color": color,
+		"ready": false
 	}
+
+
+# ==============================================================================
+# 6. READY CHECK & START GAME (M2)
+# ==============================================================================
+
+func set_local_ready(is_ready: bool) -> void:
+	rpc("_rpc_update_ready", local_peer_id, is_ready)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _rpc_update_ready(peer_id: int, is_ready: bool) -> void:
+	if peers.has(peer_id):
+		peers[peer_id]["ready"] = is_ready
+	player_ready_changed.emit(peer_id, is_ready)
+	peer_list_updated.emit(peers)
+
+
+func are_all_players_ready() -> bool:
+	if peers.is_empty():
+		return false
+	for id in peers.keys():
+		if not peers[id].get("ready", false):
+			return false
+	return true
+
+
+func request_start_game() -> void:
+	if is_host and are_all_players_ready():
+		rpc("_rpc_start_game")
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_start_game() -> void:
+	game_start_requested.emit()

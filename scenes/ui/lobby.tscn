@@ -1,0 +1,191 @@
+[gd_scene format=3 uid="uid://c6l28qwx0gpm1"]
+
+[ext_resource type="Script" path="res://scripts/ui/lobby.gd" id="1_lobby"]
+
+[node name="LobbyUI" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_lobby")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.06, 0.08, 0.12, 1)
+
+[node name="Panel" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -400.0
+offset_top = -260.0
+offset_right = 400.0
+offset_bottom = 260.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = -24.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "PHÒNG CHỜ CO-OP (ASTERION RECON SQUAD)"
+horizontal_alignment = 1
+
+[node name="HBoxConnect" type="HBoxContainer" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="BtnHost" type="Button" parent="Panel/VBox/HBoxConnect"]
+custom_minimum_size = Vector2(160, 36)
+layout_mode = 2
+text = "Mở phòng Host (P1)"
+
+[node name="LabelOr" type="Label" parent="Panel/VBox/HBoxConnect"]
+layout_mode = 2
+text = "hoặc"
+
+[node name="EditIP" type="LineEdit" parent="Panel/VBox/HBoxConnect"]
+custom_minimum_size = Vector2(140, 36)
+layout_mode = 2
+text = "127.0.0.1"
+placeholder_text = "IP Host"
+alignment = 1
+
+[node name="BtnJoin" type="Button" parent="Panel/VBox/HBoxConnect"]
+custom_minimum_size = Vector2(140, 36)
+layout_mode = 2
+text = "Tham gia (P2)"
+
+[node name="BtnDisconnect" type="Button" parent="Panel/VBox/HBoxConnect"]
+custom_minimum_size = Vector2(110, 36)
+layout_mode = 2
+text = "Rời phòng"
+
+[node name="HBoxSlots" type="HBoxContainer" parent="Panel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 20
+
+[node name="SlotP1" type="Panel" parent="Panel/VBox/HBoxSlots"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VBox" type="VBoxContainer" parent="Panel/VBox/HBoxSlots/SlotP1"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="LblName" type="Label" parent="Panel/VBox/HBoxSlots/SlotP1/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.823529, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "Người chơi 1 (Host - Cyan)"
+horizontal_alignment = 1
+
+[node name="LblStatus" type="Label" parent="Panel/VBox/HBoxSlots/SlotP1/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "TRẠNG THÁI: CHƯA SẴN SÀNG"
+horizontal_alignment = 1
+
+[node name="LblPing" type="Label" parent="Panel/VBox/HBoxSlots/SlotP1/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Ping: 0 ms"
+horizontal_alignment = 1
+
+[node name="SlotP2" type="Panel" parent="Panel/VBox/HBoxSlots"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VBox" type="VBoxContainer" parent="Panel/VBox/HBoxSlots/SlotP2"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="LblName" type="Label" parent="Panel/VBox/HBoxSlots/SlotP2/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.623529, 0, 1)
+theme_override_font_sizes/font_size = 15
+text = "Slot 2 (Trống)"
+horizontal_alignment = 1
+
+[node name="LblStatus" type="Label" parent="Panel/VBox/HBoxSlots/SlotP2/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Chờ người chơi tham gia..."
+horizontal_alignment = 1
+
+[node name="LblPing" type="Label" parent="Panel/VBox/HBoxSlots/SlotP2/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = ""
+horizontal_alignment = 1
+
+[node name="LblLog" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Hãy mở phòng Host hoặc nhập IP máy chủ để kết nối."
+horizontal_alignment = 1
+
+[node name="HBoxActions" type="HBoxContainer" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="BtnReady" type="Button" parent="Panel/VBox/HBoxActions"]
+custom_minimum_size = Vector2(160, 44)
+layout_mode = 2
+text = "SẴN SÀNG"
+
+[node name="BtnStartGame" type="Button" parent="Panel/VBox/HBoxActions"]
+custom_minimum_size = Vector2(220, 44)
+layout_mode = 2
+disabled = true
+text = "BẮT ĐẦU CHUYẾN ĐI"
+
+[node name="BtnBack" type="Button" parent="Panel/VBox/HBoxActions"]
+custom_minimum_size = Vector2(140, 44)
+layout_mode = 2
+text = "Quay lại"

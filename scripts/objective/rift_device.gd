@@ -1,0 +1,98 @@
+class_name RiftDevice
+extends Node2D
+## Thiết bị phong ấn Vết nứt Rift (Người C - Milestone M2).
+## Mục tiêu kết thúc lượt chơi: Sau khi diệt Boss / thỏa mãn điều kiện thử,
+## người chơi tương tác để phong ấn Rift và hoàn thành game.
+
+signal rift_sealed()
+
+enum State {
+	LOCKED,
+	UNLOCKED,
+	SEALED
+}
+
+@export var current_state: State = State.LOCKED:
+	set(val):
+		current_state = val
+		_update_visuals()
+
+@onready var trigger_area: Area2D = $TriggerArea
+@onready var visual_core: ColorRect = $VisualCore
+@onready var lbl_prompt: Label = $LblPrompt
+@onready var anim_timer: Timer = $Timer
+
+var _player_nearby: Node2D = null
+
+
+func _ready() -> void:
+	trigger_area.body_entered.connect(_on_body_entered)
+	trigger_area.body_exited.connect(_on_body_exited)
+	_update_visuals()
+
+
+func unlock_device() -> void:
+	current_state = State.UNLOCKED
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if current_state != State.UNLOCKED or _player_nearby == null:
+		return
+
+	if event.is_action_pressed("interact") or (event is InputEventKey and event.pressed and event.keycode == KEY_E):
+		_seal_rift()
+
+
+func _seal_rift() -> void:
+	# Cả Host hoặc Client tương tác đều kích hoạt đồng bộ qua mạng
+	if NetworkManager.is_host:
+		_execute_seal()
+	else:
+		rpc_id(1, "_rpc_request_seal")
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_seal() -> void:
+	if NetworkManager.is_host and current_state == State.UNLOCKED:
+		_execute_seal()
+
+
+func _execute_seal() -> void:
+	rpc("_rpc_sync_sealed")
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_sync_sealed() -> void:
+	current_state = State.SEALED
+	rift_sealed.emit()
+
+
+func _update_visuals() -> void:
+	if not is_inside_tree():
+		return
+
+	match current_state:
+		State.LOCKED:
+			visual_core.color = Color("#E040FB") # Tím năng lượng bất ổn
+			lbl_prompt.text = "THIẾT BỊ PHONG ẤN RIFT\n[BỊ KHÓA - CẦN HẠ BOSS]"
+			lbl_prompt.visible = (_player_nearby != null)
+		State.UNLOCKED:
+			visual_core.color = Color("#FFD700") # Vàng sẵn sàng phong ấn
+			lbl_prompt.text = "THIẾT BỊ SẴN SÀNG!\n[E] PHONG ẤN RIFT"
+			lbl_prompt.visible = (_player_nearby != null)
+		State.SEALED:
+			visual_core.color = Color("#00E676") # Xanh lá đã niêm phong an toàn
+			lbl_prompt.text = "RIFT ĐÃ ĐƯỢC PHONG ẤN!"
+			lbl_prompt.visible = true
+
+
+func _on_body_entered(body: Node2D) -> void:
+	if body.is_in_group("player") or body is CharacterBody2D:
+		_player_nearby = body
+		lbl_prompt.visible = true
+
+
+func _on_body_exited(body: Node2D) -> void:
+	if body == _player_nearby:
+		_player_nearby = null
+		lbl_prompt.visible = (current_state == State.SEALED)
