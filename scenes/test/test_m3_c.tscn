@@ -1,10 +1,12 @@
-[gd_scene load_steps=6 format=3 uid="uid://c9x1m3p2q4w7r"]
+[gd_scene load_steps=8 format=3 uid="uid://c9x1m3p2q4w7r"]
 
 [ext_resource type="Script" path="res://scripts/test/test_m3_c.gd" id="1_m3"]
 [ext_resource type="PackedScene" path="res://scenes/lore/data_log_viewer.tscn" id="2_viewer"]
 [ext_resource type="PackedScene" path="res://scenes/ui/victory_screen.tscn" id="3_victory"]
 [ext_resource type="PackedScene" path="res://scenes/ui/defeat_screen.tscn" id="4_defeat"]
 [ext_resource type="PackedScene" path="res://scenes/ui/minimap.tscn" id="5_minimap"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="6_pause"]
+[ext_resource type="PackedScene" path="res://scenes/ui/main_menu.tscn" id="7_main_menu"]
 
 [node name="TestM3C" type="Node2D"]
 script = ExtResource("1_m3")
@@ -39,6 +41,14 @@ offset_right = 186.0
 offset_bottom = 44.0
 theme_override_font_sizes/font_size = 12
 text = "Ẩn Bảng Điều Khiển (F1)"
+
+[node name="BtnMenu" type="Button" parent="CanvasLayer"]
+offset_left = 194.0
+offset_top = 16.0
+offset_right = 294.0
+offset_bottom = 44.0
+theme_override_font_sizes/font_size = 12
+text = "Menu (ESC)"
 
 [node name="ControlPanel" type="Panel" parent="CanvasLayer"]
 offset_left = 16.0
@@ -146,3 +156,9 @@ visible = false
 visible = false
 
 [node name="Minimap" parent="CanvasLayer" instance=ExtResource("5_minimap")]
+
+[node name="PauseMenu" parent="CanvasLayer" instance=ExtResource("6_pause")]
+visible = false
+
+[node name="MainMenu" parent="CanvasLayer" instance=ExtResource("7_main_menu")]
+embedded_mode = true

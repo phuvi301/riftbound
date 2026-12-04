@@ -66,20 +66,25 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_update_timers(delta)
-	_aim_at_mouse()
-	_handle_movement()
-	_handle_combat_input()
+	if get_window().has_focus():
+		_aim_at_mouse()
+		_handle_movement()
+		_handle_combat_input()
+	else:
+		velocity = Vector2.ZERO
 	move_and_slide()
 
 	# Đồng bộ vị trí và góc xoay vũ khí sang peer khác
 	_sync_timer += delta
-	if _sync_timer >= SYNC_INTERVAL and NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED:
+	if _sync_timer >= SYNC_INTERVAL and NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED and multiplayer.multiplayer_peer != null:
 		_sync_timer = 0.0
 		rpc("_rpc_sync_state", global_position, weapon_pivot.rotation, sprite.flip_h)
 
 
 @rpc("any_peer", "call_remote", "unreliable")
 func _rpc_sync_state(pos: Vector2, aim_rot: float, facing_left: bool) -> void:
+	if multiplayer.get_remote_sender_id() != peer_id:
+		return
 	global_position = pos
 	weapon_pivot.rotation = aim_rot
 	sprite.flip_h = facing_left

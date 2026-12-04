@@ -32,7 +32,27 @@ func _ready() -> void:
 
 
 func unlock_device() -> void:
-	current_state = State.UNLOCKED
+	if not NetworkManager.is_host:
+		return
+	if NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED and multiplayer.multiplayer_peer != null:
+		rpc("_rpc_sync_unlocked")
+	else:
+		_rpc_sync_unlocked()
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_sync_unlocked() -> void:
+	if current_state != State.SEALED:
+		current_state = State.UNLOCKED
+
+
+func apply_synced_state(unlocked: bool, sealed: bool) -> void:
+	if sealed:
+		current_state = State.SEALED
+	elif unlocked:
+		current_state = State.UNLOCKED
+	else:
+		current_state = State.LOCKED
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -88,8 +108,9 @@ func _update_visuals() -> void:
 
 func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player") or body is CharacterBody2D:
-		_player_nearby = body
-		lbl_prompt.visible = true
+		if body.get("peer_id") == NetworkManager.local_peer_id:
+			_player_nearby = body
+			lbl_prompt.visible = true
 
 
 func _on_body_exited(body: Node2D) -> void:

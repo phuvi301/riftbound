@@ -126,6 +126,11 @@ func on_encounter_cleared() -> void:
 	current_state = RoomState.CLEARED
 
 
+## Áp dụng trạng thái đồng bộ từ Host (chỉ cập nhật hiển thị & cửa, không phát combat teleport lại)
+func apply_synced_state(new_state: int) -> void:
+	current_state = new_state as RoomState
+
+
 func lock_all_doors() -> void:
 	for child in doors_container.get_children():
 		if child is Door:
@@ -143,6 +148,8 @@ func unlock_all_doors() -> void:
 # ==============================================================================
 
 func _on_room_area_body_entered(body: Node2D) -> void:
+	if not NetworkManager.is_host:
+		return
 	if body.is_in_group("player") or body is CharacterBody2D:
 		if current_state == RoomState.UNVISITED:
 			current_state = RoomState.ENTERED

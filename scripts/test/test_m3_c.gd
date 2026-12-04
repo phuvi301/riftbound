@@ -20,6 +20,14 @@ const BRUTE_GOLEM_SCENE: PackedScene = preload("res://scenes/enemies/brute_golem
 const ELITE_BRUTE_SCENE: PackedScene = preload("res://scenes/enemies/elite/elite_brute_golem.tscn")
 const ELITE_MELEE_SCENE: PackedScene = preload("res://scenes/enemies/elite/elite_melee_drone.tscn")
 
+const ENEMY_SCENES: Dictionary = {
+	"melee": MELEE_DRONE_SCENE,
+	"ranger": RANGER_DRONE_SCENE,
+	"brute": BRUTE_GOLEM_SCENE,
+	"elite_brute": ELITE_BRUTE_SCENE,
+	"elite_melee": ELITE_MELEE_SCENE,
+}
+
 @onready var rooms_container: Node2D = $Rooms
 @onready var players_container: Node2D = $Players
 @onready var enemies_container: Node2D = $Enemies
@@ -28,10 +36,13 @@ const ELITE_MELEE_SCENE: PackedScene = preload("res://scenes/enemies/elite/elite
 @onready var control_panel: Panel = $CanvasLayer/ControlPanel
 @onready var lbl_current_floor: Label = $CanvasLayer/LblCurrentFloor
 @onready var btn_toggle_ui: Button = $CanvasLayer/BtnToggleUI
+@onready var btn_menu: Button = $CanvasLayer/BtnMenu
 @onready var data_log_viewer: DataLogViewer = $CanvasLayer/DataLogViewer
 @onready var victory_screen: VictoryScreen = $CanvasLayer/VictoryScreen
 @onready var defeat_screen: DefeatScreen = $CanvasLayer/DefeatScreen
 @onready var minimap: Minimap = $CanvasLayer/Minimap
+@onready var pause_menu: PauseMenu = $CanvasLayer/PauseMenu
+@onready var main_menu: MainMenu = $CanvasLayer/MainMenu
 
 # Network & Debug Controls
 @onready var btn_host: Button = $CanvasLayer/ControlPanel/VBox/HBoxNet/BtnHost
@@ -55,6 +66,8 @@ var _active_combat_room: RoomBase = null
 var _active_rift_device: RiftDevice = null
 var _active_enemies_count: int = 0
 var _total_kills: int = 0
+var _local_player: CharacterBody2D = null
+var _enemy_uid: int = 0
 
 
 func _ready() -> void:
@@ -68,10 +81,17 @@ func _ready() -> void:
 	btn_unlock_rift.pressed.connect(_on_btn_unlock_rift_pressed)
 	btn_sim_defeat.pressed.connect(_on_btn_sim_defeat_pressed)
 	btn_toggle_ui.pressed.connect(_on_btn_toggle_ui_pressed)
+	btn_menu.pressed.connect(func(): pause_menu.toggle_menu())
+
+	pause_menu.retry_requested.connect(_on_retry_run)
+	pause_menu.return_to_menu_requested.connect(_on_return_to_menu)
+	main_menu.start_embedded_game.connect(_on_start_from_menu)
 
 	# Kết nối NetworkManager
 	NetworkManager.connection_state_changed.connect(_on_connection_state_changed)
 	NetworkManager.peer_list_updated.connect(_on_peer_list_updated)
+	NetworkManager.peer_left.connect(_on_peer_left)
+	NetworkManager.game_snapshot_received.connect(_on_game_snapshot_received)
 	NetworkManager.host_migration_started.connect(_on_host_migration_started)
 	NetworkManager.host_migrated.connect(_on_host_migrated)
 	NetworkManager.combat_teleport_requested.connect(_on_combat_teleport_requested)
@@ -83,16 +103,62 @@ func _ready() -> void:
 	defeat_screen.return_to_menu_requested.connect(_on_return_to_menu)
 	defeat_screen.retry_requested.connect(_on_retry_run)
 
-	# Sinh seed mới nếu là Host hoặc chạy đơn
+	# Đồng bộ Seed theo Host / Snapshot
 	randomize()
-	dungeon_seed = randi() % 100000
+	var initial_floor: int = 1
+	if NetworkManager.is_host or NetworkManager.connection_state == NetworkManager.ConnectionState.DISCONNECTED:
+		dungeon_seed = randi() % 100000
+		NetworkManager.update_game_snapshot({
+			"current_floor": 1,
+			"dungeon_seed": dungeon_seed,
+			"rooms_state": {},
+			"rift_unlocked": false,
+			"rift_sealed": false
+		}, false)
+	else:
+		var snap: Dictionary = NetworkManager.cached_game_snapshot
+		var snap_seed: int = int(snap.get("dungeon_seed", 0))
+		if snap_seed != 0:
+			dungeon_seed = snap_seed
+			initial_floor = int(snap.get("current_floor", 1))
+		else:
+			dungeon_seed = randi() % 100000
 
-	# Khởi tạo Tầng 1
-	_build_floor(1, dungeon_seed)
-	_spawn_player(NetworkManager.local_peer_id)
+	# Khởi tạo Tầng
+	_build_floor(initial_floor, dungeon_seed)
+	if not NetworkManager.is_host:
+		_apply_snapshot_states(NetworkManager.cached_game_snapshot)
 	if minimap:
 		minimap.setup(rooms_container, players_container, enemies_container)
+
+	if NetworkManager.is_game_in_progress:
+		main_menu.visible = false
+		_on_start_from_menu()
+	else:
+		players_container.process_mode = Node.PROCESS_MODE_DISABLED
+		enemies_container.process_mode = Node.PROCESS_MODE_DISABLED
+		main_menu.open_menu()
 	_log("[M3 KHỞI CHẠY] Đã sinh Dungeon bán ngẫu nhiên (5-7 phòng/tầng). Seed: %d" % dungeon_seed)
+
+
+func _on_start_from_menu() -> void:
+	players_container.process_mode = Node.PROCESS_MODE_INHERIT
+	enemies_container.process_mode = Node.PROCESS_MODE_INHERIT
+	if NetworkManager.is_host:
+		if not NetworkManager.is_solo_mode:
+			var scene_path: String = get_tree().current_scene.scene_file_path if get_tree().current_scene else ""
+			NetworkManager.mark_game_in_progress(scene_path)
+		NetworkManager.update_game_snapshot({
+			"current_floor": current_floor,
+			"dungeon_seed": dungeon_seed
+		}, false)
+	_prune_stale_players(NetworkManager.peers)
+	for id in NetworkManager.peers.keys():
+		_spawn_player(id)
+	_spawn_player(NetworkManager.local_peer_id)
+	if NetworkManager.connection_state == NetworkManager.ConnectionState.CONNECTED_CLIENT and multiplayer.multiplayer_peer != null:
+		rpc_id(1, "_rpc_request_late_join_sync")
+	_update_all_player_cameras()
 
 
 # ==============================================================================
@@ -102,6 +168,13 @@ func _ready() -> void:
 func transition_to_floor(target_floor_num: int) -> void:
 	if not NetworkManager.is_host:
 		return
+	NetworkManager.update_game_snapshot({
+		"current_floor": target_floor_num,
+		"dungeon_seed": dungeon_seed,
+		"rooms_state": {},
+		"rift_unlocked": false,
+		"rift_sealed": false
+	}, false)
 	rpc("_rpc_sync_floor_layout", target_floor_num, dungeon_seed)
 
 
@@ -211,6 +284,8 @@ func _update_floor_header(room_count: int) -> void:
 
 
 func _on_room_door_traversed(from_room: RoomBase, dir: int, player: Node2D) -> void:
+	if player.get("peer_id") != NetworkManager.local_peer_id:
+		return
 	var offset_grid := Vector2i.ZERO
 	var target_door_name := ""
 	var enter_offset := Vector2.ZERO
@@ -254,35 +329,71 @@ func _spawn_room_enemies(floor_idx: int, room: RoomBase) -> void:
 	_clear_all_enemies()
 
 	var markers: Array = room.enemy_spawns.get_children()
-	var spawn_list: Array = []
+	var spawn_payload: Array = []
 
 	if room.room_type == RoomBase.RoomType.BOSS:
 		# Phòng Boss Tầng 3: Elite Brute + Guard Drones
-		spawn_list.append({"scene": ELITE_BRUTE_SCENE, "pos": markers[0].global_position})
-		spawn_list.append({"scene": RANGER_DRONE_SCENE, "pos": markers[1].global_position})
-		spawn_list.append({"scene": ELITE_MELEE_SCENE, "pos": markers[2].global_position})
+		spawn_payload.append({"id": _next_enemy_id(), "type": "elite_brute", "pos": markers[0].global_position})
+		spawn_payload.append({"id": _next_enemy_id(), "type": "ranger", "pos": markers[1].global_position})
+		spawn_payload.append({"id": _next_enemy_id(), "type": "elite_melee", "pos": markers[2].global_position})
 	elif room.room_type == RoomBase.RoomType.ELITE:
 		# Phòng Elite
-		spawn_list.append({"scene": BRUTE_GOLEM_SCENE, "pos": markers[0].global_position})
-		spawn_list.append({"scene": ELITE_MELEE_SCENE, "pos": markers[1].global_position})
+		spawn_payload.append({"id": _next_enemy_id(), "type": "brute", "pos": markers[0].global_position})
+		spawn_payload.append({"id": _next_enemy_id(), "type": "elite_melee", "pos": markers[1].global_position})
 	else:
 		# Phòng Combat thường theo tầng
-		spawn_list.append({"scene": MELEE_DRONE_SCENE, "pos": markers[0].global_position})
+		spawn_payload.append({"id": _next_enemy_id(), "type": "melee", "pos": markers[0].global_position})
 		if floor_idx >= 2:
-			spawn_list.append({"scene": RANGER_DRONE_SCENE, "pos": markers[1].global_position})
+			spawn_payload.append({"id": _next_enemy_id(), "type": "ranger", "pos": markers[1].global_position})
 		else:
-			spawn_list.append({"scene": MELEE_DRONE_SCENE, "pos": markers[1].global_position})
+			spawn_payload.append({"id": _next_enemy_id(), "type": "melee", "pos": markers[1].global_position})
 
-	_active_enemies_count = spawn_list.size()
-	for item in spawn_list:
-		var enemy = item["scene"].instantiate()
-		enemy.global_position = item["pos"]
-		enemies_container.add_child(enemy)
-		var dmg: Damageable = enemy.get_node_or_null("Damageable")
-		if dmg:
-			dmg.died.connect(func(_info): _on_enemy_killed(room))
+	_active_enemies_count = spawn_payload.size()
+	if NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED and multiplayer.multiplayer_peer != null:
+		rpc("_rpc_spawn_enemies", spawn_payload)
+	else:
+		_rpc_spawn_enemies(spawn_payload)
 
+	_sync_room_state_to_all(room.room_id, RoomBase.RoomState.COMBAT)
 	_log("Bắt đầu giao tranh (%s): %d kẻ địch xuất hiện!" % [RoomBase.RoomType.keys()[room.room_type], _active_enemies_count])
+
+
+func _next_enemy_id() -> String:
+	_enemy_uid += 1
+	return "Enemy_%d" % _enemy_uid
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_spawn_enemies(spawn_payload: Array) -> void:
+	for child in enemies_container.get_children():
+		child.queue_free()
+	var count_before: int = spawn_payload.size()
+	for item in spawn_payload:
+		var enemy_scene: PackedScene = ENEMY_SCENES.get(item.get("type", "melee"), MELEE_DRONE_SCENE)
+		var enemy = enemy_scene.instantiate()
+		enemy.name = String(item.get("id", "Enemy"))
+		enemy.set_meta("enemy_type", item.get("type", "melee"))
+		enemy.global_position = item.get("pos", Vector2.ZERO)
+		enemies_container.add_child(enemy)
+		if NetworkManager.is_host or NetworkManager.connection_state == NetworkManager.ConnectionState.DISCONNECTED:
+			var dmg: Damageable = enemy.get_node_or_null("Damageable")
+			if dmg and _active_combat_room:
+				var combat_room: RoomBase = _active_combat_room
+				dmg.died.connect(func(_info): _on_enemy_killed(combat_room))
+	if NetworkManager.is_host or NetworkManager.connection_state == NetworkManager.ConnectionState.DISCONNECTED:
+		_active_enemies_count = count_before
+
+
+func _sync_clear_enemies() -> void:
+	if NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED and multiplayer.multiplayer_peer != null:
+		rpc("_rpc_clear_enemies")
+	else:
+		_clear_all_enemies()
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_clear_enemies() -> void:
+	_clear_all_enemies()
 
 
 func _on_enemy_killed(room: RoomBase) -> void:
@@ -291,11 +402,33 @@ func _on_enemy_killed(room: RoomBase) -> void:
 	if _active_enemies_count <= 0:
 		_log("Phòng %s đã được dọn sạch!" % room.room_id)
 		room.on_encounter_cleared()
+		_sync_room_state_to_all(room.room_id, RoomBase.RoomState.CLEARED)
 		_active_combat_room = null
 
 		if room.room_type == RoomBase.RoomType.BOSS and _active_rift_device:
 			_active_rift_device.unlock_device()
+			NetworkManager.update_game_snapshot({"rift_unlocked": true})
 			_log("BOSS ĐÃ BỊ HẠ! Thiết bị phong ấn Rift đã mở khóa!")
+
+
+func _sync_room_state_to_all(target_room_id: StringName, new_state: int) -> void:
+	if not NetworkManager.is_host and NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED:
+		return
+	var rooms_state: Dictionary = NetworkManager.cached_game_snapshot.get("rooms_state", {}).duplicate()
+	rooms_state[String(target_room_id)] = new_state
+	NetworkManager.update_game_snapshot({"rooms_state": rooms_state}, false)
+	if NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED and multiplayer.multiplayer_peer != null:
+		rpc("_rpc_sync_room_state", target_room_id, new_state)
+	else:
+		_rpc_sync_room_state(target_room_id, new_state)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_sync_room_state(target_room_id: StringName, new_state: int) -> void:
+	for room in _room_grid.values():
+		if room is RoomBase and room.room_id == target_room_id:
+			room.apply_synced_state(new_state)
+			break
 
 
 func _clear_all_enemies() -> void:
@@ -315,6 +448,8 @@ func _on_data_log_triggered(log_id: String, title: String, content: String) -> v
 
 
 func _on_rift_sealed() -> void:
+	if NetworkManager.is_host:
+		NetworkManager.update_game_snapshot({"rift_sealed": true})
 	_log("[VICTORY] Vết nứt Rift đã được phong ấn hoàn toàn!")
 	victory_screen.show_victory({
 		"floors": 3,
@@ -323,31 +458,52 @@ func _on_rift_sealed() -> void:
 
 
 func _on_player_died(_hit_info: Dictionary) -> void:
-	# Kiểm tra xem toàn bộ người chơi đã chết chưa
+	_check_all_players_dead()
+
+
+func _check_all_players_dead() -> void:
+	if not NetworkManager.is_host and NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED:
+		return
 	var any_alive: bool = false
+	var active_count: int = 0
 	for p in players_container.get_children():
-		if p is CharacterBody2D:
+		if p is CharacterBody2D and is_instance_valid(p) and not p.is_queued_for_deletion():
+			active_count += 1
 			var dmg: Damageable = p.get_node_or_null("Damageable")
 			if dmg and not dmg.is_dead:
 				any_alive = true
 				break
 
-	if not any_alive:
+	if not any_alive and active_count > 0:
 		_trigger_defeat()
 
 
 func _trigger_defeat() -> void:
+	if not NetworkManager.is_host and NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED:
+		return
+	var logs_count: int = LoreManager.get_unlocked_count()
+	if NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED and multiplayer.multiplayer_peer != null:
+		rpc("_rpc_sync_defeat", current_floor, logs_count)
+	else:
+		_rpc_sync_defeat(current_floor, logs_count)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_sync_defeat(floor_reached: int, logs_count: int) -> void:
 	_log("[DEFEAT] Toàn bộ đội thám hiểm đã tử trận!")
 	defeat_screen.show_defeat({
-		"floor": current_floor,
-		"logs": LoreManager.get_unlocked_count()
+		"floor": floor_reached,
+		"logs": logs_count
 	})
 
 
 func _on_retry_run() -> void:
-	if NetworkManager.is_host:
+	if NetworkManager.is_host or NetworkManager.connection_state == NetworkManager.ConnectionState.DISCONNECTED:
 		var new_seed: int = randi() % 100000
-		rpc("_rpc_retry_run", new_seed)
+		if NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED and multiplayer.multiplayer_peer != null:
+			rpc("_rpc_retry_run", new_seed)
+		else:
+			_rpc_retry_run(new_seed)
 	else:
 		_log("Chờ Host khởi động lại lượt chơi...")
 
@@ -361,13 +517,34 @@ func _rpc_retry_run(new_seed: int) -> void:
 		if p.has_method("revive"):
 			p.revive()
 	dungeon_seed = new_seed
+	if NetworkManager.is_host:
+		NetworkManager.update_game_snapshot({
+			"current_floor": 1,
+			"dungeon_seed": new_seed,
+			"rooms_state": {},
+			"rift_unlocked": false,
+			"rift_sealed": false
+		}, false)
 	_build_floor(1, new_seed)
 	_log("[RETRY] Bắt đầu lượt thám hiểm mới! Seed: %d" % new_seed)
 
 
 func _on_return_to_menu() -> void:
 	NetworkManager.disconnect_game()
-	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
+	victory_screen.visible = false
+	defeat_screen.visible = false
+	pause_menu.close_menu()
+	_clear_all_enemies()
+	for child in players_container.get_children():
+		players_container.remove_child(child)
+		child.queue_free()
+	_local_player = null
+	players_container.process_mode = Node.PROCESS_MODE_DISABLED
+	enemies_container.process_mode = Node.PROCESS_MODE_DISABLED
+	_total_kills = 0
+	dungeon_seed = randi() % 100000
+	_build_floor(1, dungeon_seed)
+	main_menu.open_menu()
 
 
 # ==============================================================================
@@ -394,6 +571,9 @@ func _spawn_player(peer_id: int) -> Node2D:
 		spawn_pos += Vector2(32, 0)
 	player_instance.global_position = spawn_pos
 
+	if peer_id == NetworkManager.local_peer_id:
+		_local_player = player_instance
+
 	_update_all_player_cameras()
 	return player_instance
 
@@ -403,6 +583,19 @@ func _get_player(peer_id: int) -> CharacterBody2D:
 		if child is CharacterBody2D and child.get("peer_id") == peer_id:
 			return child
 	return null
+
+
+func _prune_stale_players(valid_peers: Dictionary) -> void:
+	if valid_peers.is_empty():
+		return
+	for child in players_container.get_children():
+		if child is CharacterBody2D:
+			var p_id: int = int(child.get("peer_id"))
+			if not valid_peers.has(p_id):
+				if child == _local_player:
+					_local_player = null
+				players_container.remove_child(child)
+				child.queue_free()
 
 
 func _update_all_player_cameras() -> void:
@@ -436,8 +629,48 @@ func _on_combat_teleport_requested(target_room_id: StringName, spawn_pos: Vector
 
 
 func _on_btn_host_pressed() -> void:
-	if NetworkManager.create_host():
+	if NetworkManager.create_host(NetworkManager.DEFAULT_PORT, true):
+		var scene_path: String = get_tree().current_scene.scene_file_path if get_tree().current_scene else ""
+		NetworkManager.mark_game_in_progress(scene_path)
 		_log("Đã tạo Host trên cổng %d." % NetworkManager.DEFAULT_PORT)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_late_join_sync() -> void:
+	if not NetworkManager.is_host:
+		return
+	var sender_id: int = multiplayer.get_remote_sender_id()
+	_spawn_player(sender_id)
+	rpc_id(sender_id, "_rpc_apply_late_join_snapshot", NetworkManager.cached_game_snapshot)
+
+	var live_payload: Array = []
+	for child in enemies_container.get_children():
+		if child is Node2D and is_instance_valid(child) and not child.is_queued_for_deletion():
+			var dmg: Damageable = child.get_node_or_null("Damageable")
+			if dmg and dmg.is_dead:
+				continue
+			live_payload.append({
+				"id": String(child.name),
+				"type": child.get_meta("enemy_type", "melee"),
+				"pos": child.global_position
+			})
+	if not live_payload.is_empty():
+		rpc_id(sender_id, "_rpc_spawn_enemies", live_payload)
+
+	var host_player: CharacterBody2D = _get_player(1)
+	if host_player:
+		rpc_id(sender_id, "_rpc_teleport_late_joiner", host_player.global_position + Vector2(32, 0))
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_apply_late_join_snapshot(snapshot: Dictionary) -> void:
+	_on_game_snapshot_received(snapshot)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_teleport_late_joiner(pos: Vector2) -> void:
+	if _local_player and is_instance_valid(_local_player):
+		_move_player_to(_local_player, pos)
 
 
 func _on_btn_join_pressed() -> void:
@@ -456,11 +689,16 @@ func _on_btn_disconnect_pressed() -> void:
 
 
 func _on_btn_clear_combat_pressed() -> void:
+	if not NetworkManager.is_host:
+		_log("Chỉ Host mới có quyền thực hiện thao tác này!")
+		return
 	if _active_combat_room:
 		_active_combat_room.on_encounter_cleared()
+		_sync_room_state_to_all(_active_combat_room.room_id, RoomBase.RoomState.CLEARED)
 		if _active_combat_room.room_type == RoomBase.RoomType.BOSS and _active_rift_device:
 			_active_rift_device.unlock_device()
-	_clear_all_enemies()
+			NetworkManager.update_game_snapshot({"rift_unlocked": true})
+	_sync_clear_enemies()
 	_log("Đã dọn sạch quái trong phòng (Cheat)!")
 
 
@@ -468,15 +706,24 @@ func _on_btn_next_floor_pressed() -> void:
 	if NetworkManager.is_host:
 		var nxt = 1 if current_floor >= 3 else current_floor + 1
 		transition_to_floor(nxt)
+	else:
+		_log("Chỉ Host mới có quyền thực hiện thao tác này!")
 
 
 func _on_btn_unlock_rift_pressed() -> void:
+	if not NetworkManager.is_host:
+		_log("Chỉ Host mới có quyền thực hiện thao tác này!")
+		return
 	if _active_rift_device:
 		_active_rift_device.unlock_device()
+		NetworkManager.update_game_snapshot({"rift_unlocked": true})
 		_log("Đã mở khóa thiết bị Rift (Cheat)!")
 
 
 func _on_btn_sim_defeat_pressed() -> void:
+	if not NetworkManager.is_host:
+		_log("Chỉ Host mới có quyền thực hiện thao tác này!")
+		return
 	_trigger_defeat()
 
 
@@ -487,7 +734,12 @@ func _on_connection_state_changed(state: int) -> void:
 		NetworkManager.local_peer_id,
 		"CÓ" if NetworkManager.is_host else "KHÔNG"
 	]
-	if state == NetworkManager.ConnectionState.CONNECTED_CLIENT:
+	if state == NetworkManager.ConnectionState.DISCONNECTED and not NetworkManager.is_solo_mode and main_menu and main_menu.visible:
+		for child in players_container.get_children():
+			players_container.remove_child(child)
+			child.queue_free()
+		_local_player = null
+	if state == NetworkManager.ConnectionState.CONNECTED_CLIENT and not (main_menu and main_menu.visible):
 		_spawn_player(NetworkManager.local_peer_id)
 	_update_all_player_cameras()
 
@@ -502,9 +754,14 @@ func _on_peer_list_updated(peers: Dictionary) -> void:
 			p_data.get("ping", 0.0),
 			p_data.get("stability_score", 0.0)
 		]
-		_spawn_player(id)
 
 	lbl_peers.text = info
+	if main_menu and main_menu.visible:
+		return
+
+	_prune_stale_players(peers)
+	for id in peers.keys():
+		_spawn_player(id)
 	_update_all_player_cameras()
 
 
@@ -512,8 +769,53 @@ func _on_host_migration_started() -> void:
 	_log("[HOST MIGRATION] Đang chuyển quyền Host...")
 
 
+func _on_peer_left(peer_id: int) -> void:
+	var leaving_player: CharacterBody2D = _get_player(peer_id)
+	if leaving_player:
+		leaving_player.queue_free()
+		_log("[Mạng] Người chơi ID %d đã rời trận." % peer_id)
+	call_deferred("_check_all_players_dead")
+
+
+func _on_game_snapshot_received(snapshot: Dictionary) -> void:
+	if NetworkManager.is_host:
+		return
+	var snap_seed: int = int(snapshot.get("dungeon_seed", 0))
+	var snap_floor: int = int(snapshot.get("current_floor", 1))
+	if snap_seed != 0 and (snap_seed != dungeon_seed or snap_floor != current_floor):
+		dungeon_seed = snap_seed
+		_build_floor(snap_floor, snap_seed)
+		_log("[Đồng bộ] Đã cập nhật Dungeon Tầng %d (Seed: %d) từ Host." % [snap_floor, snap_seed])
+	_apply_snapshot_states(snapshot)
+
+
+func _apply_snapshot_states(snapshot: Dictionary) -> void:
+	var rooms_state: Dictionary = snapshot.get("rooms_state", {})
+	for room in _room_grid.values():
+		if room is RoomBase:
+			var r_key := String(room.room_id)
+			if rooms_state.has(r_key):
+				room.apply_synced_state(int(rooms_state[r_key]))
+	if _active_rift_device:
+		_active_rift_device.apply_synced_state(
+			bool(snapshot.get("rift_unlocked", false)),
+			bool(snapshot.get("rift_sealed", false))
+		)
+
+
 func _on_host_migrated(new_host_id: int, is_self_host: bool) -> void:
 	_log("[HOST MIGRATION] %s" % ("Máy này đã thành Host mới!" if is_self_host else "Đã kết nối Host mới %d" % new_host_id))
+	if is_self_host:
+		for child in players_container.get_children():
+			if child != _local_player:
+				players_container.remove_child(child)
+				child.queue_free()
+		if _local_player and is_instance_valid(_local_player):
+			_local_player.name = "Player_1"
+			_local_player.set("peer_id", 1)
+		else:
+			_spawn_player(1)
+		_apply_snapshot_states(NetworkManager.cached_game_snapshot)
 	_update_all_player_cameras()
 
 
@@ -527,8 +829,13 @@ func _on_btn_toggle_ui_pressed() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and event.keycode == KEY_F1:
-		_on_btn_toggle_ui_pressed()
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_F1:
+			_on_btn_toggle_ui_pressed()
+		elif event.keycode == KEY_ESCAPE:
+			if not main_menu.visible and not data_log_viewer.visible and not victory_screen.visible and not defeat_screen.visible:
+				pause_menu.toggle_menu()
+				get_viewport().set_input_as_handled()
 
 
 func _log(msg: String) -> void:

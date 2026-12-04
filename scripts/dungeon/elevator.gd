@@ -54,8 +54,9 @@ func _update_visuals() -> void:
 
 func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player") or body is CharacterBody2D:
-		_player_in_zone = body
-		lbl_prompt.visible = is_active
+		if body.get("peer_id") == NetworkManager.local_peer_id:
+			_player_in_zone = body
+			lbl_prompt.visible = is_active
 
 
 func _on_body_exited(body: Node2D) -> void:

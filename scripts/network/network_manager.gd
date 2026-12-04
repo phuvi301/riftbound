@@ -17,6 +17,9 @@ signal combat_teleport_requested(target_room_id: StringName, spawn_position: Vec
 signal error_occurred(message: String)
 signal player_ready_changed(peer_id: int, is_ready: bool)
 signal game_start_requested()
+signal peer_left(peer_id: int)
+signal game_snapshot_received(snapshot: Dictionary)
+signal join_in_progress_requested(scene_path: String)
 
 const DEFAULT_PORT: int = 7777
 const MAX_PLAYERS: int = 4
@@ -30,15 +33,20 @@ var connection_state: ConnectionState = ConnectionState.DISCONNECTED:
 # peers format: { peer_id: { "ping": float, "jitter": float, "stability_score": float, "ip": String, "color": Color } }
 var peers: Dictionary = {}
 var local_peer_id: int = 1
+var is_solo_mode: bool = false
+var is_game_in_progress: bool = false
+var active_game_scene: String = ""
 var is_host: bool:
 	get:
-		return connection_state == ConnectionState.HOSTING or (multiplayer != null and multiplayer.is_server())
+		return is_solo_mode or connection_state == ConnectionState.HOSTING or (multiplayer != null and multiplayer.multiplayer_peer != null and multiplayer.is_server())
 
 # Dữ liệu snapshot để phục hồi khi chuyển quyền Host
 var cached_game_snapshot: Dictionary = {
-	"current_room_id": &"room_1",
+	"current_floor": 1,
+	"dungeon_seed": 0,
 	"rooms_state": {},
-	"cleared_rooms": []
+	"rift_unlocked": false,
+	"rift_sealed": false
 }
 
 var _peer: ENetMultiplayerPeer
@@ -69,8 +77,27 @@ func _process(delta: float) -> void:
 # 1. KHỞI TẠO VÀ KẾT NỐI MẠNG
 # ==============================================================================
 
-func create_host(port: int = DEFAULT_PORT) -> bool:
-	disconnect_game()
+func start_solo() -> void:
+	disconnect_game(false)
+	is_solo_mode = true
+	is_game_in_progress = true
+	local_peer_id = 1
+	peers.clear()
+	_register_peer(1, "127.0.0.1", Color("#00D2FF"))
+	peers[1]["ready"] = true
+	peer_list_updated.emit(peers)
+
+
+func mark_game_in_progress(scene_path: String) -> void:
+	is_game_in_progress = true
+	active_game_scene = scene_path
+	cached_game_snapshot["in_progress"] = true
+	cached_game_snapshot["scene_path"] = scene_path
+
+
+func create_host(port: int = DEFAULT_PORT, keep_snapshot: bool = false) -> bool:
+	disconnect_game(keep_snapshot)
+	is_solo_mode = false
 	_peer = ENetMultiplayerPeer.new()
 	var error: Error = _peer.create_server(port, MAX_PLAYERS)
 	if error != OK:
@@ -87,8 +114,9 @@ func create_host(port: int = DEFAULT_PORT) -> bool:
 	return true
 
 
-func join_game(ip: String = "127.0.0.1", port: int = DEFAULT_PORT) -> bool:
-	disconnect_game()
+func join_game(ip: String = "127.0.0.1", port: int = DEFAULT_PORT, keep_snapshot: bool = false) -> bool:
+	disconnect_game(keep_snapshot)
+	is_solo_mode = false
 	connection_state = ConnectionState.CONNECTING
 
 	_peer = ENetMultiplayerPeer.new()
@@ -102,15 +130,35 @@ func join_game(ip: String = "127.0.0.1", port: int = DEFAULT_PORT) -> bool:
 	return true
 
 
-func disconnect_game() -> void:
+func disconnect_game(keep_snapshot: bool = false) -> void:
 	if _peer:
 		_peer.close()
 		_peer = null
 	multiplayer.multiplayer_peer = null
 	peers.clear()
 	local_peer_id = 1
+	is_solo_mode = false
 	connection_state = ConnectionState.DISCONNECTED
 	_is_migrating = false
+	if not keep_snapshot:
+		is_game_in_progress = false
+		active_game_scene = ""
+		cached_game_snapshot = {
+			"current_floor": 1,
+			"dungeon_seed": 0,
+			"rooms_state": {},
+			"rift_unlocked": false,
+			"rift_sealed": false
+		}
+
+
+func update_game_snapshot(partial_data: Dictionary, sync_now: bool = true) -> void:
+	if not is_host and connection_state != ConnectionState.DISCONNECTED:
+		return
+	for key in partial_data.keys():
+		cached_game_snapshot[key] = partial_data[key]
+	if sync_now and connection_state != ConnectionState.DISCONNECTED and multiplayer.multiplayer_peer != null:
+		_sync_peer_table_to_all()
 
 
 # ==============================================================================
@@ -118,6 +166,8 @@ func disconnect_game() -> void:
 # ==============================================================================
 
 func _send_heartbeat_ping() -> void:
+	if multiplayer.multiplayer_peer == null:
+		return
 	var now: int = Time.get_ticks_msec()
 	if is_host:
 		for peer_id in peers.keys():
@@ -173,6 +223,7 @@ func _rpc_receive_peer_table(synced_peers: Dictionary, snapshot: Dictionary) -> 
 	peers = synced_peers
 	cached_game_snapshot = snapshot
 	peer_list_updated.emit(peers)
+	game_snapshot_received.emit(cached_game_snapshot)
 
 
 # ==============================================================================
@@ -225,8 +276,9 @@ func graceful_host_exit() -> void:
 		return
 
 	var new_host_id: int = get_most_stable_client_id()
-	if new_host_id != -1:
+	if new_host_id != -1 and multiplayer.multiplayer_peer != null:
 		rpc("_rpc_order_host_migration", new_host_id, cached_game_snapshot)
+		await get_tree().create_timer(0.15).timeout
 	disconnect_game()
 
 
@@ -236,7 +288,8 @@ func _rpc_order_host_migration(new_host_id: int, snapshot: Dictionary) -> void:
 	cached_game_snapshot = snapshot
 	host_migration_started.emit()
 
-	if multiplayer.get_unique_id() == new_host_id:
+	var my_id: int = local_peer_id if local_peer_id != 1 else multiplayer.get_unique_id()
+	if my_id == new_host_id:
 		# Mình được chọn làm Host mới
 		_promote_to_host()
 	else:
@@ -249,9 +302,10 @@ func _on_server_disconnected() -> void:
 	if _is_migrating:
 		return
 
+	_is_migrating = true
 	host_migration_started.emit()
 	var new_host_id: int = get_most_stable_client_id()
-	var my_id: int = multiplayer.get_unique_id()
+	var my_id: int = local_peer_id
 
 	# Nếu chỉ còn 1 mình hoặc mình là người ổn định nhất
 	if new_host_id == -1 or new_host_id == my_id:
@@ -261,16 +315,20 @@ func _on_server_disconnected() -> void:
 
 
 func _promote_to_host() -> void:
-	disconnect_game()
-	create_host(DEFAULT_PORT)
+	disconnect_game(true)
+	await get_tree().create_timer(0.35).timeout
+	var ok: bool = create_host(DEFAULT_PORT, true)
+	if not ok:
+		await get_tree().create_timer(0.35).timeout
+		create_host(DEFAULT_PORT, true)
 	host_migrated.emit(1, true)
 
 
 func _wait_and_reconnect_to_new_host() -> void:
-	disconnect_game()
+	disconnect_game(true)
 	# Chờ 0.8s để host mới kịp bind socket port
 	await get_tree().create_timer(0.8).timeout
-	join_game("127.0.0.1", DEFAULT_PORT)
+	join_game("127.0.0.1", DEFAULT_PORT, true)
 	host_migrated.emit(1, false)
 
 
@@ -279,15 +337,26 @@ func _wait_and_reconnect_to_new_host() -> void:
 # ==============================================================================
 
 func _on_peer_connected(id: int) -> void:
-	if is_host:
+	if is_host and not is_solo_mode:
 		var client_color: Color = Color("#FF9F00") if id != 1 else Color("#00D2FF")
 		_register_peer(id, "127.0.0.1", client_color)
 		_sync_peer_table_to_all()
+		if is_game_in_progress:
+			rpc_id(id, "_rpc_join_in_progress", active_game_scene, cached_game_snapshot)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_join_in_progress(scene_path: String, snapshot: Dictionary) -> void:
+	cached_game_snapshot = snapshot
+	is_game_in_progress = true
+	active_game_scene = scene_path
+	join_in_progress_requested.emit(scene_path)
 
 
 func _on_peer_disconnected(id: int) -> void:
 	peers.erase(id)
 	_last_ping_send_time.erase(id)
+	peer_left.emit(id)
 	peer_list_updated.emit(peers)
 	if is_host:
 		_sync_peer_table_to_all()
@@ -341,9 +410,11 @@ func are_all_players_ready() -> bool:
 
 func request_start_game() -> void:
 	if is_host and are_all_players_ready():
+		is_game_in_progress = true
 		rpc("_rpc_start_game")
 
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_start_game() -> void:
+	is_game_in_progress = true
 	game_start_requested.emit()
