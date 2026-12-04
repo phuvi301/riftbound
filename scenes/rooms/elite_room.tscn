@@ -61,27 +61,27 @@ room_id = &"elite_room"
 room_type = 2
 
 [node name="Spawn1" parent="SpawnPoints/EnemySpawns" index="0"]
-position = Vector2(-490, -230)
+position = Vector2(-330, -150)
 
 [node name="Spawn2" parent="SpawnPoints/EnemySpawns" index="1"]
-position = Vector2(490, -230)
+position = Vector2(330, -150)
 
 [node name="Spawn3" parent="SpawnPoints/EnemySpawns" index="2"]
-position = Vector2(0, 230)
+position = Vector2(0, 175)
 
 [node name="Spawn4" type="Marker2D" parent="SpawnPoints/EnemySpawns"]
-position = Vector2(-490, 230)
+position = Vector2(-330, 165)
 
 [node name="Spawn5" type="Marker2D" parent="SpawnPoints/EnemySpawns"]
-position = Vector2(490, 230)
+position = Vector2(330, 165)
 
 [node name="Spawn6" type="Marker2D" parent="SpawnPoints/EnemySpawns"]
-position = Vector2(0, -230)
+position = Vector2(0, -150)
 
 [node name="Obstacles" type="Node2D" parent="."]
 
 [node name="CoverWest" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
-position = Vector2(-260, 0)
+position = Vector2(-200, 16)
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CoverWest"]
@@ -100,7 +100,7 @@ scale = Vector2(0.85, 1)
 texture = ExtResource("10_pillar")
 
 [node name="CoverEast" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
-position = Vector2(260, 0)
+position = Vector2(200, 16)
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CoverEast"]
@@ -119,7 +119,7 @@ scale = Vector2(0.85, 1)
 texture = ExtResource("10_pillar")
 
 [node name="PillarNW" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
-position = Vector2(-380, -170)
+position = Vector2(-290, -120)
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/PillarNW"]
@@ -131,7 +131,7 @@ scale = Vector2(0.9, 0.9)
 texture = ExtResource("10_pillar")
 
 [node name="PillarNE" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
-position = Vector2(380, -170)
+position = Vector2(290, -120)
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/PillarNE"]
@@ -143,7 +143,7 @@ scale = Vector2(0.9, 0.9)
 texture = ExtResource("10_pillar")
 
 [node name="PillarSW" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
-position = Vector2(-380, 170)
+position = Vector2(-290, 140)
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/PillarSW"]
@@ -155,7 +155,7 @@ scale = Vector2(0.9, 0.9)
 texture = ExtResource("10_pillar")
 
 [node name="PillarSE" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
-position = Vector2(380, 170)
+position = Vector2(290, 140)
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/PillarSE"]

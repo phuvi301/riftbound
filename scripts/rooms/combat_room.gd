@@ -9,8 +9,8 @@ signal combat_cleared(result: Dictionary)
 signal boss_defeated
 
 @export_group("Navigation")
-## Nửa kích thước vùng đi được bên trong tường phòng (khớp room_base.tscn: 1184x624 -> 592x312).
-@export var nav_half_size: Vector2 = Vector2(592.0, 312.0)
+## Nửa kích thước vùng đi được bên trong tường phòng (khớp room_base.tscn 896x576 với tường dọc mỏng 12px -> 872x480).
+@export var nav_half_size: Vector2 = Vector2(436.0, 224.0)
 @export var nav_agent_radius: float = 16.0
 @export var auto_bake_navmesh: bool = true
 

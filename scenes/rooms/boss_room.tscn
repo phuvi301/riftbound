@@ -38,27 +38,27 @@ room_id = &"boss_room"
 room_type = 5
 
 [node name="Spawn1" parent="SpawnPoints/EnemySpawns" index="0"]
-position = Vector2(0, -210)
+position = Vector2(0, -140)
 
 [node name="Spawn2" parent="SpawnPoints/EnemySpawns" index="1"]
-position = Vector2(-470, -220)
+position = Vector2(-320, -145)
 
 [node name="Spawn3" parent="SpawnPoints/EnemySpawns" index="2"]
-position = Vector2(470, -220)
+position = Vector2(320, -145)
 
 [node name="Spawn4" type="Marker2D" parent="SpawnPoints/EnemySpawns"]
-position = Vector2(-470, 220)
+position = Vector2(-320, 160)
 
 [node name="Spawn5" type="Marker2D" parent="SpawnPoints/EnemySpawns"]
-position = Vector2(470, 220)
+position = Vector2(320, 160)
 
 [node name="Spawn6" type="Marker2D" parent="SpawnPoints/EnemySpawns"]
-position = Vector2(0, 220)
+position = Vector2(0, 165)
 
 [node name="Obstacles" type="Node2D" parent="."]
 
 [node name="CornerPillarNW" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
-position = Vector2(-340, -165)
+position = Vector2(-260, -110)
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CornerPillarNW"]
@@ -70,7 +70,7 @@ scale = Vector2(1.15, 1.15)
 texture = ExtResource("9_pillar")
 
 [node name="CornerPillarNE" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
-position = Vector2(340, -165)
+position = Vector2(260, -110)
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CornerPillarNE"]
@@ -82,7 +82,7 @@ scale = Vector2(1.15, 1.15)
 texture = ExtResource("9_pillar")
 
 [node name="CornerPillarSW" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
-position = Vector2(-340, 165)
+position = Vector2(-260, 130)
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CornerPillarSW"]
@@ -94,7 +94,7 @@ scale = Vector2(1.15, 1.15)
 texture = ExtResource("9_pillar")
 
 [node name="CornerPillarSE" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
-position = Vector2(340, 165)
+position = Vector2(260, 130)
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CornerPillarSE"]

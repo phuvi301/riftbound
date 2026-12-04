@@ -6,7 +6,7 @@ extends Control
 
 const COMPACT_SIZE: Vector2 = Vector2(200, 200)
 const EXPANDED_SIZE: Vector2 = Vector2(540, 540)
-const ROOM_WORLD_SIZE: Vector2 = Vector2(1280.0, 720.0)
+const ROOM_WORLD_SIZE: Vector2 = Vector2(896.0, 576.0)
 const COMPACT_ROOM_SIZE: float = 28.0
 const COMPACT_GRID_STEP: float = 46.0
 const COMPACT_MIN_ROOM_SIZE: float = 14.0
