@@ -1,0 +1,221 @@
+[gd_scene load_steps=10 format=3 uid="uid://ci3o8x1vm0q5e"]
+
+[ext_resource type="Script" path="res://scripts/test/test_m2_c.gd" id="1_test"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/room_base.tscn" id="2_room"]
+[ext_resource type="PackedScene" path="res://scenes/dungeon/elevator.tscn" id="3_elev"]
+[ext_resource type="PackedScene" path="res://scenes/lore/data_log_terminal.tscn" id="4_dlog"]
+[ext_resource type="PackedScene" path="res://scenes/objective/rift_device.tscn" id="5_rift"]
+[ext_resource type="PackedScene" path="res://scenes/lore/data_log_viewer.tscn" id="6_viewer"]
+[ext_resource type="PackedScene" path="res://scenes/ui/victory_screen.tscn" id="7_victory"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="8_pause"]
+[ext_resource type="PackedScene" path="res://scenes/ui/main_menu.tscn" id="9_main_menu"]
+
+[node name="TestM2C" type="Node2D"]
+script = ExtResource("1_test")
+
+[node name="Dungeon" type="Node2D" parent="."]
+
+[node name="Floor1" type="Node2D" parent="Dungeon"]
+
+[node name="Room1" parent="Dungeon/Floor1" instance=ExtResource("2_room")]
+room_type = 0
+
+[node name="Room2" parent="Dungeon/Floor1" instance=ExtResource("2_room")]
+position = Vector2(1400, 0)
+room_id = &"f1_room2"
+
+[node name="Room3" parent="Dungeon/Floor1" instance=ExtResource("2_room")]
+position = Vector2(2800, 0)
+room_id = &"f1_room3"
+room_type = 3
+
+[node name="Elevator" parent="Dungeon/Floor1/Room3" instance=ExtResource("3_elev")]
+
+[node name="Floor2" type="Node2D" parent="Dungeon"]
+visible = false
+position = Vector2(0, 1200)
+
+[node name="Room1" parent="Dungeon/Floor2" instance=ExtResource("2_room")]
+room_id = &"f2_room1"
+room_type = 0
+
+[node name="Room2" parent="Dungeon/Floor2" instance=ExtResource("2_room")]
+position = Vector2(1400, 0)
+room_id = &"f2_room2"
+
+[node name="Room3" parent="Dungeon/Floor2" instance=ExtResource("2_room")]
+position = Vector2(2800, 0)
+room_id = &"f2_room3"
+room_type = 3
+
+[node name="DataLogTerminal" parent="Dungeon/Floor2/Room3" instance=ExtResource("4_dlog")]
+position = Vector2(-150, 0)
+log_id = "log_02"
+log_title = "NHẬT KÝ SỰ CỐ #02: DRONE BỊ CHIẾM QUYỀN"
+log_content = "Toàn bộ hệ thống an ninh phòng thủ tầng nghiên cứu đã bị mã độc bức xạ Rift chiếm quyền điều khiển.
+
+Các Drone hộ vệ và tuần tra không còn phân biệt được đồng minh. Hãy cẩn thận khi tiến sâu vào Khu Lõi!"
+
+[node name="Elevator" parent="Dungeon/Floor2/Room3" instance=ExtResource("3_elev")]
+position = Vector2(150, 0)
+target_floor = 3
+
+[node name="Floor3" type="Node2D" parent="Dungeon"]
+visible = false
+position = Vector2(0, 2400)
+
+[node name="Room1" parent="Dungeon/Floor3" instance=ExtResource("2_room")]
+room_id = &"f3_room1"
+room_type = 0
+
+[node name="Room2" parent="Dungeon/Floor3" instance=ExtResource("2_room")]
+position = Vector2(1400, 0)
+room_id = &"f3_room2"
+room_type = 5
+
+[node name="RiftDevice" parent="Dungeon/Floor3/Room2" instance=ExtResource("5_rift")]
+
+[node name="Players" type="Node2D" parent="."]
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="LblCurrentFloor" type="Label" parent="CanvasLayer"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -250.0
+offset_top = 16.0
+offset_right = 250.0
+offset_bottom = 44.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0, 0.823529, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_font_sizes/font_size = 15
+text = "TẦNG 1: KHU TIẾP CẬN (ACCESS ZONE)"
+horizontal_alignment = 1
+
+[node name="BtnToggleUI" type="Button" parent="CanvasLayer"]
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 186.0
+offset_bottom = 44.0
+theme_override_font_sizes/font_size = 12
+text = "Ẩn Bảng Điều Khiển (F1)"
+
+[node name="BtnMenu" type="Button" parent="CanvasLayer"]
+offset_left = 194.0
+offset_top = 16.0
+offset_right = 294.0
+offset_bottom = 44.0
+theme_override_font_sizes/font_size = 12
+text = "Menu (ESC)"
+
+[node name="ControlPanel" type="Panel" parent="CanvasLayer"]
+offset_left = 16.0
+offset_top = 52.0
+offset_right = 720.0
+offset_bottom = 310.0
+
+[node name="VBox" type="VBoxContainer" parent="CanvasLayer/ControlPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 10.0
+offset_right = -12.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="CanvasLayer/ControlPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "RIFTBOUND - BỘ THỬ NGHIỆM ĐỘC LẬP M2 (NGƯỜI C)"
+
+[node name="LblStatus" type="Label" parent="CanvasLayer/ControlPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Trạng thái: DISCONNECTED | ID: 1 | Host: CÓ"
+
+[node name="LblPeers" type="Label" parent="CanvasLayer/ControlPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Danh sách Peers: • P1 (Host) [ID 1]: Ping 0.0ms"
+
+[node name="HBoxNet" type="HBoxContainer" parent="CanvasLayer/ControlPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BtnHost" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxNet"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Tạo Host (P1)"
+
+[node name="LineEditIP" type="LineEdit" parent="CanvasLayer/ControlPanel/VBox/HBoxNet"]
+custom_minimum_size = Vector2(85, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "127.0.0.1"
+placeholder_text = "IP Host"
+
+[node name="BtnJoin" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxNet"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Tham gia (P2)"
+
+[node name="BtnHostLeave" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxNet"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Host Rời"
+
+[node name="BtnDisconnect" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxNet"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Ngắt kết nối"
+
+[node name="HBoxCombat" type="HBoxContainer" parent="CanvasLayer/ControlPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BtnTriggerCombat" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxCombat"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Spawn Quái Combat"
+
+[node name="BtnClearCombat" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxCombat"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Dọn Sạch Quái"
+
+[node name="BtnNextFloor" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxCombat"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Chuyển Tầng Kế"
+
+[node name="BtnUnlockRift" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxCombat"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Mở Khóa Rift (Cheat)"
+
+[node name="LogConsole" type="RichTextLabel" parent="CanvasLayer/ControlPanel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/normal_font_size = 10
+bbcode_enabled = true
+scroll_following = true
+
+[node name="DataLogViewer" parent="CanvasLayer" instance=ExtResource("6_viewer")]
+visible = false
+
+[node name="VictoryScreen" parent="CanvasLayer" instance=ExtResource("7_victory")]
+visible = false
+
+[node name="PauseMenu" parent="CanvasLayer" instance=ExtResource("8_pause")]
+visible = false
+
+[node name="MainMenu" parent="CanvasLayer" instance=ExtResource("9_main_menu")]
+embedded_mode = true

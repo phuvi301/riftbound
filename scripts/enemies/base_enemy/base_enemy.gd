@@ -58,6 +58,8 @@ var _scan_timer: float = 0.0
 var _stun_duration: float = 0.0
 var _knockback: Vector2 = Vector2.ZERO
 var _detect_shape := CircleShape2D.new()
+var _net_sync_timer: float = 0.0
+const NET_SYNC_INTERVAL: float = 0.05
 
 @onready var nav_agent: NavigationAgent2D = get_node_or_null("NavigationAgent2D")
 
@@ -101,6 +103,9 @@ func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
 
+	if not NetworkManager.is_host and NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED:
+		return
+
 	_state_time += delta
 	_cooldown_left = maxf(_cooldown_left - delta, 0.0)
 	_knockback = _knockback.move_toward(Vector2.ZERO, _knockback.length() * KNOCKBACK_DECAY * delta + 1.0)
@@ -121,6 +126,25 @@ func _physics_process(delta: float) -> void:
 	velocity += _knockback
 	move_and_slide()
 	_update_visual()
+
+	if NetworkManager.is_host and NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED and multiplayer.multiplayer_peer != null:
+		_net_sync_timer += delta
+		if _net_sync_timer >= NET_SYNC_INTERVAL:
+			_net_sync_timer = 0.0
+			var flip_val: bool = visual.flip_h if visual else false
+			var anim_val: StringName = visual.animation if visual else &"idle"
+			rpc("_rpc_sync_enemy_state", global_position, damageable.current_hp, flip_val, anim_val)
+
+
+@rpc("authority", "call_remote", "unreliable")
+func _rpc_sync_enemy_state(pos: Vector2, hp: float, flip_h: bool, anim_name: StringName) -> void:
+	global_position = pos
+	if damageable:
+		damageable.current_hp = hp
+		_update_label()
+	if visual:
+		visual.flip_h = flip_h
+		_play_anim(anim_name)
 
 
 # ---------------------------------------------------------------- Elite / chỉ số
@@ -305,8 +329,17 @@ func _nav_map_ready() -> bool:
 # ---------------------------------------------------------------- Sát thương / chết
 
 func _on_damaged(_final_amount: float, hit_info: Dictionary) -> void:
+	if not NetworkManager.is_host and NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED and multiplayer.multiplayer_peer != null:
+		rpc_id(1, "_rpc_request_damage", hit_info)
+		return
 	var kb: Vector2 = hit_info.get("knockback", Vector2.ZERO)
 	_knockback += kb
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_damage(hit_info: Dictionary) -> void:
+	if NetworkManager.is_host and damageable:
+		damageable.take_damage(hit_info)
 
 
 ## Tiện ích test: gây damage lên enemy qua đúng contract hit_info.
@@ -325,6 +358,8 @@ func _on_damageable_died(_hit_info: Dictionary) -> void:
 func die() -> void:
 	if state == State.DEAD:
 		return
+	if NetworkManager.is_host and NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED and multiplayer.multiplayer_peer != null:
+		rpc("_rpc_sync_enemy_died")
 	change_state(State.DEAD)
 	set_physics_process(false)
 	set_deferred("collision_layer", 0)
@@ -337,6 +372,11 @@ func die() -> void:
 		await visual.animation_finished
 	if is_inside_tree():
 		queue_free()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_sync_enemy_died() -> void:
+	die()
 
 
 # ---------------------------------------------------------------- Debug

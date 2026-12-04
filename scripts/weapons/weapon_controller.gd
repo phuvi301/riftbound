@@ -112,6 +112,8 @@ func _spawn_shot(aim_direction: Vector2) -> void:
 	var spd: float = get_effective_projectile_speed()
 	var pierce: bool = _has_piercing()
 
+	var shots_payload: Array = []
+
 	for i in range(pellets):
 		var angle_offset: float = randf_range(-spread_rad * 0.5, spread_rad * 0.5)
 		var shot_dir: Vector2 = aim_direction.rotated(angle_offset)
@@ -119,6 +121,35 @@ func _spawn_shot(aim_direction: Vector2) -> void:
 		get_tree().current_scene.add_child(proj)
 		proj.piercing = pierce
 		proj.setup(spawn_pos, shot_dir, spd, dmg, &"player")
+		shots_payload.append({
+			"pos": spawn_pos,
+			"dir": shot_dir,
+			"spd": spd,
+			"pierce": pierce
+		})
+
+	if NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED and multiplayer.multiplayer_peer != null:
+		rpc("_rpc_spawn_remote_shots", shots_payload)
+
+
+@rpc("any_peer", "call_remote", "unreliable")
+func _rpc_spawn_remote_shots(shots_payload: Array) -> void:
+	var owner_player: Node = get_parent().get_parent() if get_parent() else null
+	if owner_player != null and owner_player.get("peer_id") != multiplayer.get_remote_sender_id():
+		return
+
+	for item in shots_payload:
+		var proj: Projectile = projectile_scene.instantiate() as Projectile
+		get_tree().current_scene.add_child(proj)
+		proj.visual_only = true
+		proj.piercing = bool(item.get("pierce", false))
+		proj.setup(
+			item.get("pos", global_position),
+			item.get("dir", Vector2.RIGHT),
+			float(item.get("spd", 700.0)),
+			0.0,
+			&"player"
+		)
 
 
 func get_effective_damage() -> float:
