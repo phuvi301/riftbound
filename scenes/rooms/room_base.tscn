@@ -22,6 +22,45 @@ offset_right = 640.0
 offset_bottom = 360.0
 color = Color(0.08, 0.09, 0.12, 1)
 
+[node name="Decorations" type="Node2D" parent="."]
+
+[node name="CoreFrame" type="ReferenceRect" parent="Decorations"]
+offset_left = -140.0
+offset_top = -100.0
+offset_right = 140.0
+offset_bottom = 100.0
+border_color = Color(0, 0.72, 0.95, 0.45)
+border_width = 2.0
+editor_only = false
+
+[node name="BeaconTL" type="ColorRect" parent="Decorations"]
+offset_left = -540.0
+offset_top = -260.0
+offset_right = -524.0
+offset_bottom = -244.0
+color = Color(0, 0.72, 0.95, 0.7)
+
+[node name="BeaconTR" type="ColorRect" parent="Decorations"]
+offset_left = 524.0
+offset_top = -260.0
+offset_right = 540.0
+offset_bottom = -244.0
+color = Color(0, 0.72, 0.95, 0.7)
+
+[node name="BeaconBL" type="ColorRect" parent="Decorations"]
+offset_left = -540.0
+offset_top = 244.0
+offset_right = -524.0
+offset_bottom = 260.0
+color = Color(0, 0.72, 0.95, 0.7)
+
+[node name="BeaconBR" type="ColorRect" parent="Decorations"]
+offset_left = 524.0
+offset_top = 244.0
+offset_right = 540.0
+offset_bottom = 260.0
+color = Color(0, 0.72, 0.95, 0.7)
+
 [node name="Walls" type="StaticBody2D" parent="."]
 collision_mask = 0
 

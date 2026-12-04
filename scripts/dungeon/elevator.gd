@@ -28,13 +28,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not is_active or _player_in_zone == null:
 		return
 
-	if event.is_action_pressed("interact") or (event is InputEventKey and event.pressed and event.keycode == KEY_E):
+	if event.is_action_pressed("interact") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E):
 		_trigger_transition()
 
 
 func _trigger_transition() -> void:
 	# Chỉ Host mới có quyền kích hoạt chuyển tầng chính thức qua mạng
 	if NetworkManager.is_host:
+		AudioManager.play_sfx("elevator")
 		floor_transition_triggered.emit(target_floor)
 	else:
 		lbl_prompt.text = "Chờ Host kích hoạt thang máy..."
@@ -56,7 +57,7 @@ func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player") or body is CharacterBody2D:
 		if body.get("peer_id") == NetworkManager.local_peer_id:
 			_player_in_zone = body
-			lbl_prompt.visible = is_active
+			_update_visuals()
 
 
 func _on_body_exited(body: Node2D) -> void:

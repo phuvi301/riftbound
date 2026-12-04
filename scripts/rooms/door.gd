@@ -62,12 +62,16 @@ func set_connected(connected: bool) -> void:
 func lock() -> void:
 	if not is_connected_door:
 		return
+	if not is_locked:
+		AudioManager.play_sfx("door_lock")
 	is_locked = true
 
 
 func unlock() -> void:
 	if not is_connected_door:
 		return
+	if is_locked:
+		AudioManager.play_sfx("door_open")
 	is_locked = false
 
 

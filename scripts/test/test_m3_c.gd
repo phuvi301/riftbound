@@ -35,6 +35,8 @@ const ENEMY_SCENES: Dictionary = {
 # UI Components
 @onready var control_panel: Panel = $CanvasLayer/ControlPanel
 @onready var lbl_current_floor: Label = $CanvasLayer/LblCurrentFloor
+@onready var lbl_objective: Label = $CanvasLayer/LblObjective
+@onready var fade_overlay: ColorRect = $CanvasLayer/FadeOverlay
 @onready var btn_toggle_ui: Button = $CanvasLayer/BtnToggleUI
 @onready var btn_menu: Button = $CanvasLayer/BtnMenu
 @onready var data_log_viewer: DataLogViewer = $CanvasLayer/DataLogViewer
@@ -159,6 +161,42 @@ func _on_start_from_menu() -> void:
 	if NetworkManager.connection_state == NetworkManager.ConnectionState.CONNECTED_CLIENT and multiplayer.multiplayer_peer != null:
 		rpc_id(1, "_rpc_request_late_join_sync")
 	_update_all_player_cameras()
+	_update_floor_bgm()
+	_update_objective_text()
+
+
+func _update_floor_bgm() -> void:
+	if main_menu and main_menu.visible:
+		AudioManager.play_bgm("menu")
+	elif current_floor == 3:
+		AudioManager.play_bgm("boss")
+	else:
+		AudioManager.play_bgm("dungeon")
+
+
+func _update_objective_text() -> void:
+	if not lbl_objective:
+		return
+	match current_floor:
+		1:
+			lbl_objective.text = "Mục tiêu: Dọn sạch phòng chiến đấu, tìm Data Log #01 & Thang máy xuống Tầng 2"
+		2:
+			lbl_objective.text = "Mục tiêu: Giải mã Data Log #02 & tìm Thang máy xuống Khu Lõi (Tầng 3)"
+		3:
+			if _active_rift_device and _active_rift_device.current_state == RiftDevice.State.SEALED:
+				lbl_objective.text = "Mục tiêu: Đã phong ấn Rift thành công!"
+			elif _active_rift_device and _active_rift_device.current_state == RiftDevice.State.UNLOCKED:
+				lbl_objective.text = "Mục tiêu: Tiến vào thiết bị Rift và nhấn [E] để phong ấn!"
+			else:
+				lbl_objective.text = "Mục tiêu: Hạ gục Guardian Khu Lõi để mở khóa Thiết bị Rift"
+
+
+func _play_floor_fade() -> void:
+	if not fade_overlay:
+		return
+	fade_overlay.color = Color(0, 0, 0, 0.9)
+	var tw := create_tween()
+	tw.tween_property(fade_overlay, "color:a", 0.0, 0.4)
 
 
 # ==============================================================================
@@ -175,13 +213,19 @@ func transition_to_floor(target_floor_num: int) -> void:
 		"rift_unlocked": false,
 		"rift_sealed": false
 	}, false)
-	rpc("_rpc_sync_floor_layout", target_floor_num, dungeon_seed)
+	if NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED and multiplayer.multiplayer_peer != null:
+		rpc("_rpc_sync_floor_layout", target_floor_num, dungeon_seed)
+	else:
+		_rpc_sync_floor_layout(target_floor_num, dungeon_seed)
 
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_sync_floor_layout(floor_num: int, seed_val: int) -> void:
 	dungeon_seed = seed_val
 	_build_floor(floor_num, seed_val)
+	_play_floor_fade()
+	_update_floor_bgm()
+	_update_objective_text()
 	_log("Đã chuyển sang Tầng %d (Seed: %d)!" % [floor_num, seed_val])
 
 
@@ -255,6 +299,9 @@ func _build_floor(floor_num: int, seed_val: int) -> void:
 			room.add_child(shop_lbl)
 
 	_update_floor_header(descriptors.size())
+	_update_objective_text()
+	if main_menu and not main_menu.visible:
+		_update_floor_bgm()
 
 	# Đưa tất cả người chơi về phòng Spawn (0, 0) của tầng mới
 	var spawn_room: RoomBase = _room_grid.get(Vector2i.ZERO)
@@ -408,6 +455,7 @@ func _on_enemy_killed(room: RoomBase) -> void:
 		if room.room_type == RoomBase.RoomType.BOSS and _active_rift_device:
 			_active_rift_device.unlock_device()
 			NetworkManager.update_game_snapshot({"rift_unlocked": true})
+			_update_objective_text()
 			_log("BOSS ĐÃ BỊ HẠ! Thiết bị phong ấn Rift đã mở khóa!")
 
 
@@ -450,6 +498,7 @@ func _on_data_log_triggered(log_id: String, title: String, content: String) -> v
 func _on_rift_sealed() -> void:
 	if NetworkManager.is_host:
 		NetworkManager.update_game_snapshot({"rift_sealed": true})
+	_update_objective_text()
 	_log("[VICTORY] Vết nứt Rift đã được phong ấn hoàn toàn!")
 	victory_screen.show_victory({
 		"floors": 3,
@@ -698,6 +747,7 @@ func _on_btn_clear_combat_pressed() -> void:
 		if _active_combat_room.room_type == RoomBase.RoomType.BOSS and _active_rift_device:
 			_active_rift_device.unlock_device()
 			NetworkManager.update_game_snapshot({"rift_unlocked": true})
+			_update_objective_text()
 	_sync_clear_enemies()
 	_log("Đã dọn sạch quái trong phòng (Cheat)!")
 
@@ -717,6 +767,7 @@ func _on_btn_unlock_rift_pressed() -> void:
 	if _active_rift_device:
 		_active_rift_device.unlock_device()
 		NetworkManager.update_game_snapshot({"rift_unlocked": true})
+		_update_objective_text()
 		_log("Đã mở khóa thiết bị Rift (Cheat)!")
 
 

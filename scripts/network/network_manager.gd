@@ -234,7 +234,10 @@ func trigger_combat_teleport(target_room_id: StringName, spawn_position: Vector2
 	if not is_host:
 		return
 	# Host phát lệnh dịch chuyển toàn thể tin cậy
-	rpc("_rpc_execute_combat_teleport", target_room_id, spawn_position)
+	if connection_state != ConnectionState.DISCONNECTED and multiplayer.multiplayer_peer != null:
+		rpc("_rpc_execute_combat_teleport", target_room_id, spawn_position)
+	else:
+		_rpc_execute_combat_teleport(target_room_id, spawn_position)
 
 
 @rpc("authority", "call_local", "reliable")

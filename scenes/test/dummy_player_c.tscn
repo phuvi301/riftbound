@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3 uid="uid://cx6g324wvv4km"]
+[gd_scene format=3 uid="uid://cx6g324wvv4km"]
 
 [ext_resource type="Script" path="res://scripts/test/dummy_player_c.gd" id="1_player"]
 

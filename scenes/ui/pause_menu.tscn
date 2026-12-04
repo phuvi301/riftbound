@@ -1,7 +1,8 @@
-[gd_scene format=3 uid="uid://d2p8a1u4s7fam"]
+[gd_scene load_steps=4 format=3 uid="uid://d2p8a1u4s7fam"]
 
 [ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="1_pause"]
 [ext_resource type="PackedScene" path="res://scenes/lore/lore_codex.tscn" id="2_codex"]
+[ext_resource type="PackedScene" path="res://scenes/ui/settings_ui.tscn" id="3_settings"]
 
 [node name="PauseMenu" type="Control"]
 layout_mode = 3
@@ -22,7 +23,7 @@ grow_vertical = 2
 color = Color(0, 0, 0, 0.68)
 
 [node name="Panel" type="Panel" parent="."]
-custom_minimum_size = Vector2(380, 360)
+custom_minimum_size = Vector2(380, 415)
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -30,9 +31,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -190.0
-offset_top = -180.0
+offset_top = -208.0
 offset_right = 190.0
-offset_bottom = 180.0
+offset_bottom = 208.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -70,6 +71,11 @@ custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 text = "Thư viện Nhật ký (Codex)"
 
+[node name="BtnSettings" type="Button" parent="Panel/VBox"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "Cài đặt (Settings)"
+
 [node name="BtnRetry" type="Button" parent="Panel/VBox"]
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
@@ -86,5 +92,9 @@ layout_mode = 2
 text = "Thoát game"
 
 [node name="LoreCodex" parent="." instance=ExtResource("2_codex")]
+visible = false
+layout_mode = 1
+
+[node name="SettingsUI" parent="." instance=ExtResource("3_settings")]
 visible = false
 layout_mode = 1
