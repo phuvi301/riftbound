@@ -1,13 +1,12 @@
-[gd_resource type="Resource" script_class="EnemyStats" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="EnemyStats" format=3 uid="uid://blvx2cvlpifq2"]
 
-[ext_resource type="Script" path="res://scripts/resources/enemy_stats.gd" id="1_stats"]
+[ext_resource type="Script" uid="uid://5xibp76qfr6d" path="res://scripts/resources/enemy_stats.gd" id="1_stats"]
 
 [resource]
 script = ExtResource("1_stats")
 id = &"ranger_drone"
 display_name = "Ranger Drone"
 max_health = 30.0
-armor = 0.0
 move_speed = 85.0
 detect_range = 320.0
 lose_range = 460.0
@@ -15,6 +14,5 @@ attack_range = 230.0
 attack_cooldown = 1.4
 attack_duration = 0.6
 recover_time = 0.5
-require_line_of_sight = true
 attack_damage = 8.0
 avoidance_radius = 13.0

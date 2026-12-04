@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://dam2i1n0p4a5p"]
 
 [ext_resource type="Script" path="res://scripts/ui/minimap.gd" id="1_minimap"]
+[ext_resource type="FontFile" path="res://assets/fonts/ChakraPetch-Bold.ttf" id="2_font_bold"]
 
 [node name="Minimap" type="Control"]
 layout_mode = 3
@@ -18,11 +19,17 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -20.0
+offset_left = 8.0
+offset_top = -24.0
+offset_right = -8.0
+offset_bottom = -6.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_colors/font_color = Color(0.8, 0.9, 1, 0.9)
-theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.86, 0.94, 1, 0.96)
+theme_override_colors/font_outline_color = Color(0.04, 0.06, 0.1, 1)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("2_font_bold")
+theme_override_font_sizes/font_size = 11
 text = "[M] Mở rộng"
 horizontal_alignment = 1
 vertical_alignment = 1

@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/melee_drone/melee_drone.tscn" id="6_melee"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/ranger_drone/ranger_drone.tscn" id="7_ranger"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/guardian/guardian.tscn" id="8_boss"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/room_pillar.png" id="9_pillar"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_corner_pillar"]
 size = Vector2(72, 72)
@@ -63,9 +64,10 @@ collision_mask = 0
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CornerPillarNW"]
 shape = SubResource("RectangleShape2D_corner_pillar")
 
-[node name="Visual" type="Polygon2D" parent="Obstacles/CornerPillarNW"]
-color = Color(0.24, 0.22, 0.32, 1)
-polygon = PackedVector2Array(-36, -36, 36, -36, 36, 36, -36, 36)
+[node name="Visual" type="Sprite2D" parent="Obstacles/CornerPillarNW"]
+texture_filter = 1
+scale = Vector2(1.15, 1.15)
+texture = ExtResource("9_pillar")
 
 [node name="CornerPillarNE" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
 position = Vector2(340, -165)
@@ -74,9 +76,10 @@ collision_mask = 0
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CornerPillarNE"]
 shape = SubResource("RectangleShape2D_corner_pillar")
 
-[node name="Visual" type="Polygon2D" parent="Obstacles/CornerPillarNE"]
-color = Color(0.24, 0.22, 0.32, 1)
-polygon = PackedVector2Array(-36, -36, 36, -36, 36, 36, -36, 36)
+[node name="Visual" type="Sprite2D" parent="Obstacles/CornerPillarNE"]
+texture_filter = 1
+scale = Vector2(1.15, 1.15)
+texture = ExtResource("9_pillar")
 
 [node name="CornerPillarSW" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
 position = Vector2(-340, 165)
@@ -85,9 +88,10 @@ collision_mask = 0
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CornerPillarSW"]
 shape = SubResource("RectangleShape2D_corner_pillar")
 
-[node name="Visual" type="Polygon2D" parent="Obstacles/CornerPillarSW"]
-color = Color(0.24, 0.22, 0.32, 1)
-polygon = PackedVector2Array(-36, -36, 36, -36, 36, 36, -36, 36)
+[node name="Visual" type="Sprite2D" parent="Obstacles/CornerPillarSW"]
+texture_filter = 1
+scale = Vector2(1.15, 1.15)
+texture = ExtResource("9_pillar")
 
 [node name="CornerPillarSE" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
 position = Vector2(340, 165)
@@ -96,9 +100,10 @@ collision_mask = 0
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CornerPillarSE"]
 shape = SubResource("RectangleShape2D_corner_pillar")
 
-[node name="Visual" type="Polygon2D" parent="Obstacles/CornerPillarSE"]
-color = Color(0.24, 0.22, 0.32, 1)
-polygon = PackedVector2Array(-36, -36, 36, -36, 36, 36, -36, 36)
+[node name="Visual" type="Sprite2D" parent="Obstacles/CornerPillarSE"]
+texture_filter = 1
+scale = Vector2(1.15, 1.15)
+texture = ExtResource("9_pillar")
 
 [node name="NavigationRegion2D" type="NavigationRegion2D" parent="."]
 

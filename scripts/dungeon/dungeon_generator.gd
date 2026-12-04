@@ -6,6 +6,19 @@ extends RefCounted
 const ROOM_SPACING: Vector2 = Vector2(1400.0, 900.0)
 
 
+## Trả về đường dẫn scene prefab tương ứng với loại phòng (B <-> C).
+static func get_room_scene_path(r_type: int) -> String:
+	match r_type:
+		RoomBase.RoomType.COMBAT:
+			return "res://scenes/rooms/combat_room.tscn"
+		RoomBase.RoomType.ELITE:
+			return "res://scenes/rooms/elite_room.tscn"
+		RoomBase.RoomType.BOSS:
+			return "res://scenes/rooms/boss_room.tscn"
+		_:
+			return "res://scenes/rooms/room_base.tscn"
+
+
 static func generate_floor_layout(floor_num: int, seed_value: int) -> Array[Dictionary]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value + floor_num * 1013
@@ -98,6 +111,7 @@ static func _build_room_descriptors(floor_num: int, grid_map: Dictionary, main_p
 			"grid_pos": pos,
 			"world_pos": Vector2(pos.x * ROOM_SPACING.x, pos.y * ROOM_SPACING.y),
 			"room_type": r_type,
+			"scene_path": get_room_scene_path(r_type),
 			"connections": conns,
 			"is_exit": is_exit,
 			"has_elevator": is_exit and floor_num < 3,

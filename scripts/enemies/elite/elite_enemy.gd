@@ -46,7 +46,9 @@ var _burst_charge_end: float = 0.3
 var _burst_start: float = 0.3
 var _burst_duration: float = 0.8
 
-var _telegraph_ring: Polygon2D
+const TELEGRAPH_RING_TEX: Texture2D = preload("res://assets/sprites/vfx/telegraph_ring.png")
+
+var _telegraph_ring: Sprite2D
 
 @onready var hitbox: Area2D = get_node_or_null("AttackHitbox")
 
@@ -98,14 +100,10 @@ func _cache_phase_windows() -> void:
 
 
 func _create_telegraph_ring() -> void:
-	_telegraph_ring = Polygon2D.new()
-	var pts := PackedVector2Array()
-	var segments := 20
-	for i in segments:
-		var a := TAU * float(i) / float(segments)
-		pts.append(Vector2(cos(a), sin(a)) * core_burst_radius)
-	_telegraph_ring.polygon = pts
-	_telegraph_ring.color = Color(0.45, 1.0, 0.35, 0.25)
+	_telegraph_ring = Sprite2D.new()
+	_telegraph_ring.texture = TELEGRAPH_RING_TEX
+	_telegraph_ring.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_telegraph_ring.modulate = Color(1.0, 1.0, 1.0, 0.25)
 	_telegraph_ring.visible = false
 	_telegraph_ring.z_index = -1
 	add_child(_telegraph_ring)
@@ -145,8 +143,8 @@ func _perform_attack() -> void:
 			hitbox.monitoring = false
 		if _telegraph_ring:
 			_telegraph_ring.visible = true
-			_telegraph_ring.scale = Vector2(0.4, 0.4)
-			_telegraph_ring.color.a = 0.2
+			_telegraph_ring.scale = Vector2(0.35, 0.35)
+			_telegraph_ring.modulate.a = 0.25
 		_play_anim(ANIM_BURST, true)
 
 
@@ -192,8 +190,9 @@ func _process_core_burst() -> void:
 		# Pha charge (frame 1-3): vòng cảnh báo nở dần.
 		if _telegraph_ring and _burst_charge_end > 0.0:
 			var t := clampf(_state_time / _burst_charge_end, 0.0, 1.0)
-			_telegraph_ring.scale = Vector2.ONE * lerpf(0.4, 1.15, t)
-			_telegraph_ring.color.a = lerpf(0.2, 0.55, t)
+			_telegraph_ring.scale = Vector2.ONE * lerpf(0.35, 0.8, t)
+			_telegraph_ring.modulate.a = lerpf(0.25, 0.85, t)
+			_telegraph_ring.rotation = t * 0.8
 		return
 	if _telegraph_ring and _telegraph_ring.visible:
 		_telegraph_ring.visible = false

@@ -54,6 +54,7 @@ var _outer_hull: Node2D = null
 var _outer_hull_deck: TextureRect = null
 var _corridors_container: Node2D = null
 var _corridor_nodes: Dictionary = {}
+var _corridor_colliders: Dictionary = {} # { int(Direction): Array[CollisionShape2D] }
 var _corridor_floors: Array[TextureRect] = []
 var _corridor_walls: Array[TextureRect] = []
 var _corridor_strips: Array[ColorRect] = []
@@ -165,10 +166,27 @@ func _build_corridor_visuals() -> void:
 		stub.add_child(fl)
 		_corridor_floors.append(fl)
 
+		var wall_body := StaticBody2D.new()
+		wall_body.name = "CorridorWalls"
+		wall_body.collision_layer = 1
+		wall_body.collision_mask = 0
+		stub.add_child(wall_body)
+		var shapes: Array[CollisionShape2D] = []
+
 		for w_rect in cfg["walls"]:
 			var wl: TextureRect = _make_tiled_rect(w_rect, WALL_PANEL_TEX)
 			stub.add_child(wl)
 			_corridor_walls.append(wl)
+
+			var col := CollisionShape2D.new()
+			var rect_shape := RectangleShape2D.new()
+			rect_shape.size = w_rect.size
+			col.shape = rect_shape
+			col.position = w_rect.position + w_rect.size * 0.5
+			col.disabled = true
+			wall_body.add_child(col)
+			shapes.append(col)
+		_corridor_colliders[dir] = shapes
 
 		for s_rect in cfg["strips"]:
 			var st: ColorRect = _make_color_rect(s_rect, Color(0.0, 0.72, 0.95, 0.7))
@@ -185,9 +203,13 @@ func configure_doors(connected_dirs: Array) -> void:
 		if child is Door:
 			child.set_connected(child.direction in connected_dirs)
 	for dir in _corridor_nodes.keys():
+		var is_conn: bool = (dir in connected_dirs)
 		var stub: Node2D = _corridor_nodes[dir]
 		if stub:
-			stub.visible = (dir in connected_dirs)
+			stub.visible = is_conn
+		for col in _corridor_colliders.get(dir, []):
+			if col is CollisionShape2D:
+				col.set_deferred("disabled", not is_conn)
 
 
 func get_door(dir: int) -> Door:

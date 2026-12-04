@@ -1,6 +1,10 @@
-[gd_scene load_steps=2 format=3 uid="uid://cx6i8k01p3j5e"]
+[gd_scene format=3 uid="uid://cx6i8k01p3j5e"]
 
 [ext_resource type="Script" path="res://scripts/lore/data_log_viewer.gd" id="1_viewer"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/hud/datalog_panel.png" id="2_panel_art"]
+[ext_resource type="FontFile" path="res://assets/fonts/ChakraPetch-Bold.ttf" id="3_font_bold"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_clear"]
 
 [node name="DataLogViewer" type="Control"]
 layout_mode = 3
@@ -18,55 +22,96 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 0, 0, 0.5)
+color = Color(0.02, 0.04, 0.07, 0.72)
 
 [node name="Panel" type="Panel" parent="."]
-custom_minimum_size = Vector2(560, 360)
+custom_minimum_size = Vector2(780, 506)
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -280.0
-offset_top = -180.0
-offset_right = 280.0
-offset_bottom = 180.0
+offset_left = -390.0
+offset_top = -253.0
+offset_right = 390.0
+offset_bottom = 253.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_clear")
 
-[node name="VBox" type="VBoxContainer" parent="Panel"]
+[node name="FrameArt" type="TextureRect" parent="Panel"]
+texture_filter = 1
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = 16.0
-offset_right = -20.0
-offset_bottom = -16.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 12
+mouse_filter = 2
+texture = ExtResource("2_panel_art")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LogList" type="VBoxContainer" parent="Panel"]
+layout_mode = 0
+offset_left = 34.0
+offset_top = 78.0
+offset_right = 96.0
+offset_bottom = 420.0
+theme_override_constants/separation = 10
+
+[node name="VBox" type="VBoxContainer" parent="Panel"]
+layout_mode = 0
+offset_left = 152.0
+offset_top = 96.0
+offset_right = 682.0
+offset_bottom = 416.0
+theme_override_constants/separation = 10
 
 [node name="LblTitle" type="Label" parent="Panel/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0, 0.823529, 1, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.24, 0.94, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.06, 0.1, 1)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("3_font_bold")
+theme_override_font_sizes/font_size = 18
 text = "NHẬT KÝ SỰ CỐ #01"
-horizontal_alignment = 1
+autowrap_mode = 2
 
-[node name="HSeparator" type="HSeparator" parent="Panel/VBox"]
+[node name="Divider" type="ColorRect" parent="Panel/VBox"]
+custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
+color = Color(0.14, 0.52, 0.64, 0.8)
 
 [node name="TxtContent" type="RichTextLabel" parent="Panel/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_font_sizes/normal_font_size = 13
+theme_override_colors/default_color = Color(0.76, 0.95, 1, 1)
+theme_override_fonts/normal_font = ExtResource("3_font_bold")
+theme_override_fonts/bold_font = ExtResource("3_font_bold")
+theme_override_font_sizes/normal_font_size = 14
+theme_override_font_sizes/bold_font_size = 14
 bbcode_enabled = true
 text = "Nội dung nhật ký cốt truyện..."
 
-[node name="BtnClose" type="Button" parent="Panel/VBox"]
-custom_minimum_size = Vector2(160, 36)
+[node name="LblFooter" type="Label" parent="Panel/VBox"]
 layout_mode = 2
-size_flags_horizontal = 4
-text = "Đóng [ESC / E]"
+theme_override_colors/font_color = Color(0.42, 0.72, 0.82, 0.9)
+theme_override_fonts/font = ExtResource("3_font_bold")
+theme_override_font_sizes/font_size = 11
+text = "[ESC] hoặc [E] để đóng  |  Chọn biểu tượng bên trái để đổi nhật ký"
+horizontal_alignment = 2
+
+[node name="BtnClose" type="Button" parent="Panel"]
+layout_mode = 0
+offset_left = 720.0
+offset_top = 11.0
+offset_right = 758.0
+offset_bottom = 47.0
+tooltip_text = "Đóng [ESC / E]"
+flat = true
+theme_override_styles/normal = SubResource("StyleBoxEmpty_clear")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_clear")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_clear")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_clear")

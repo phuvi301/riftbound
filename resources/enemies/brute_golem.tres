@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="EnemyStats" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="EnemyStats" format=3 uid="uid://bhop21lishllm"]
 
-[ext_resource type="Script" path="res://scripts/resources/enemy_stats.gd" id="1_stats"]
+[ext_resource type="Script" uid="uid://5xibp76qfr6d" path="res://scripts/resources/enemy_stats.gd" id="1_stats"]
 
 [resource]
 script = ExtResource("1_stats")
@@ -15,6 +15,5 @@ attack_range = 130.0
 attack_cooldown = 1.6
 attack_duration = 1.05
 recover_time = 1.0
-require_line_of_sight = true
 attack_damage = 22.0
 avoidance_radius = 20.0

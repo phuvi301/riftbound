@@ -86,6 +86,10 @@ inventory={
 ]
 }
 
+[gui]
+
+theme/custom_font="res://assets/fonts/ChakraPetch-Medium.ttf"
+
 [layer_names]
 
 2d_physics/layer_1="Environment"

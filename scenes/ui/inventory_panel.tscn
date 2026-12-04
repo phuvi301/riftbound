@@ -1,6 +1,11 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/inventory_panel.gd" id="1_inv"]
+[ext_resource type="Theme" path="res://resources/ui/riftbound_ui_theme.tres" id="2_theme"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/hud/inventory_panel.png" id="3_inv_bg"]
+[ext_resource type="FontFile" path="res://assets/fonts/ChakraPetch-Bold.ttf" id="4_font_bold"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_transparent"]
 
 [node name="InventoryPanel" type="CanvasLayer"]
 layer = 10
@@ -12,7 +17,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.03, 0.05, 0.08, 0.72)
+color = Color(0.03, 0.05, 0.08, 0.74)
 
 [node name="CenterContainer" type="CenterContainer" parent="."]
 anchors_preset = 15
@@ -20,84 +25,112 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("2_theme")
 
-[node name="PanelContainer" type="PanelContainer" parent="CenterContainer"]
-custom_minimum_size = Vector2(880, 480)
-layout_mode = 2
-
-[node name="MarginContainer" type="MarginContainer" parent="CenterContainer/PanelContainer"]
-layout_mode = 2
-theme_override_constants/margin_left = 18
-theme_override_constants/margin_top = 16
-theme_override_constants/margin_right = 18
-theme_override_constants/margin_bottom = 16
-
-[node name="VBox" type="VBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="HeaderRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox"]
-layout_mode = 2
-
-[node name="Title" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBox/HeaderRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 18
-text = "TRANG BỊ & LẮP GHÉP MODULE (MODULAR WEAPON)"
-
-[node name="CloseButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBox/HeaderRow"]
-layout_mode = 2
-text = "Đóng [Tab]"
-
-[node name="WeaponsRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox"]
+[node name="RootVBox" type="VBoxContainer" parent="CenterContainer"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="HSeparator" type="HSeparator" parent="CenterContainer/PanelContainer/MarginContainer/VBox"]
+[node name="TopBar" type="HBoxContainer" parent="CenterContainer/RootVBox"]
 layout_mode = 2
+theme_override_constants/separation = 10
 
-[node name="ContentRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 18
-
-[node name="SlotsColumn" type="VBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox/ContentRow"]
-custom_minimum_size = Vector2(320, 0)
-layout_mode = 2
-
-[node name="SlotsHeader" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBox/ContentRow/SlotsColumn"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "4 Slot trên vũ khí hiện tại:"
-
-[node name="SlotsBox" type="VBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox/ContentRow/SlotsColumn"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="AvailableColumn" type="VBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox/ContentRow"]
+[node name="WeaponsRow" type="HBoxContainer" parent="CenterContainer/RootVBox/TopBar"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 8
 
-[node name="AvailHeader" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBox/ContentRow/AvailableColumn"]
+[node name="CloseButton" type="Button" parent="CenterContainer/RootVBox/TopBar"]
+custom_minimum_size = Vector2(118, 38)
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "Kho 8 Module (Nhấn để gắn vào slot tương thích):"
+theme_override_fonts/font = ExtResource("4_font_bold")
+text = "Đóng [Tab]"
 
-[node name="ScrollContainer" type="ScrollContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox/ContentRow/AvailableColumn"]
+[node name="PanelContainer" type="PanelContainer" parent="CenterContainer/RootVBox"]
+custom_minimum_size = Vector2(936, 440)
 layout_mode = 2
-size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxEmpty_transparent")
 
-[node name="ModulesGrid" type="GridContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox/ContentRow/AvailableColumn/ScrollContainer"]
+[node name="FrameArt" type="TextureRect" parent="CenterContainer/RootVBox/PanelContainer"]
+texture_filter = 1
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("3_inv_bg")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="OverlayLayout" type="Control" parent="CenterContainer/RootVBox/PanelContainer"]
+layout_mode = 2
+
+[node name="SlotsBox" type="Control" parent="CenterContainer/RootVBox/PanelContainer/OverlayLayout"]
+layout_mode = 0
+offset_right = 180.0
+offset_bottom = 370.0
+mouse_filter = 2
+
+[node name="WeaponDisplay" type="VBoxContainer" parent="CenterContainer/RootVBox/PanelContainer/OverlayLayout"]
+layout_mode = 0
+offset_left = 236.0
+offset_top = 106.0
+offset_right = 568.0
+offset_bottom = 304.0
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="WeaponTitle" type="Label" parent="CenterContainer/RootVBox/PanelContainer/OverlayLayout/WeaponDisplay"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.32, 0.95, 1, 1)
+theme_override_fonts/font = ExtResource("4_font_bold")
+theme_override_font_sizes/font_size = 18
+text = "PISTOL"
+horizontal_alignment = 1
+
+[node name="WeaponArt" type="TextureRect" parent="CenterContainer/RootVBox/PanelContainer/OverlayLayout/WeaponDisplay"]
+texture_filter = 1
+custom_minimum_size = Vector2(180, 108)
+layout_mode = 2
+size_flags_horizontal = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="WeaponHint" type="Label" parent="CenterContainer/RootVBox/PanelContainer/OverlayLayout/WeaponDisplay"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.86, 0.94, 0.92)
+theme_override_fonts/font = ExtResource("4_font_bold")
+theme_override_font_sizes/font_size = 11
+text = "Nhấn module bên phải để gắn | Nhấn ô trái để gỡ"
+horizontal_alignment = 1
+
+[node name="ScrollContainer" type="ScrollContainer" parent="CenterContainer/RootVBox/PanelContainer/OverlayLayout"]
+layout_mode = 0
+offset_left = 640.0
+offset_top = 52.0
+offset_right = 896.0
+offset_bottom = 356.0
+horizontal_scroll_mode = 0
+
+[node name="ListMargin" type="MarginContainer" parent="CenterContainer/RootVBox/PanelContainer/OverlayLayout/ScrollContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 8
-columns = 2
+theme_override_constants/margin_left = 2
+theme_override_constants/margin_top = 2
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 2
 
-[node name="StatsPanel" type="PanelContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox"]
+[node name="ModulesGrid" type="VBoxContainer" parent="CenterContainer/RootVBox/PanelContainer/OverlayLayout/ScrollContainer/ListMargin"]
 layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
 
-[node name="StatsLabel" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBox/StatsPanel"]
-layout_mode = 2
-text = "Chỉ số..."
+[node name="StatsLabel" type="Label" parent="CenterContainer/RootVBox/PanelContainer/OverlayLayout"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 376.0
+offset_right = 900.0
+offset_bottom = 414.0
+theme_override_colors/font_color = Color(0.92, 0.97, 1, 1)
+theme_override_fonts/font = ExtResource("4_font_bold")
+theme_override_font_sizes/font_size = 12
+text = "Chỉ số vũ khí..."
+vertical_alignment = 1
 autowrap_mode = 2

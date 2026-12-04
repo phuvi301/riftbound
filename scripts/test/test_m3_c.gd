@@ -10,6 +10,9 @@ extends Node2D
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
 const ROOM_BASE_SCENE: PackedScene = preload("res://scenes/rooms/room_base.tscn")
+const COMBAT_ROOM_SCENE: PackedScene = preload("res://scenes/rooms/combat_room.tscn")
+const ELITE_ROOM_SCENE: PackedScene = preload("res://scenes/rooms/elite_room.tscn")
+const BOSS_ROOM_SCENE: PackedScene = preload("res://scenes/rooms/boss_room.tscn")
 const ELEVATOR_SCENE: PackedScene = preload("res://scenes/dungeon/elevator.tscn")
 const DATA_LOG_SCENE: PackedScene = preload("res://scenes/lore/data_log_terminal.tscn")
 const RIFT_DEVICE_SCENE: PackedScene = preload("res://scenes/objective/rift_device.tscn")
@@ -248,11 +251,13 @@ func _build_floor(floor_num: int, seed_val: int) -> void:
 	_build_station_backdrop(descriptors, current_floor)
 
 	for desc in descriptors:
-		var room: RoomBase = ROOM_BASE_SCENE.instantiate()
+		var r_type: int = int(desc["room_type"])
+		var room: RoomBase = _instantiate_room_for_type(r_type)
 		room.grid_pos = desc["grid_pos"]
 		room.position = desc["world_pos"]
-		room.room_type = desc["room_type"]
+		room.room_type = r_type
 		room.room_id = &"f%d_%d_%d" % [current_floor, room.grid_pos.x, room.grid_pos.y]
+		room.name = String(room.room_id)
 		rooms_container.add_child(room)
 
 		room.configure_doors(desc["connections"])
@@ -264,11 +269,28 @@ func _build_floor(floor_num: int, seed_val: int) -> void:
 			_on_room_door_traversed(room, dir, player)
 		)
 
-		# Kết nối kích hoạt quái khi vào phòng chiến đấu
-		room.encounter_requested.connect(func(r: RoomBase):
-			if NetworkManager.is_host:
-				_spawn_room_enemies(current_floor, r)
-		)
+		# Kết nối Encounter: CombatRoom tự điều phối Encounter (tránh spawn trùng),
+		# còn phòng RoomBase thường vẫn giữ luồng dự phòng.
+		if room is CombatRoom:
+			var combat_room: CombatRoom = room as CombatRoom
+			combat_room.room_state_changed.connect(func(_old_s: int, new_s: int):
+				if new_s == RoomBase.RoomState.COMBAT:
+					_active_combat_room = combat_room
+					if NetworkManager.is_host or NetworkManager.connection_state == NetworkManager.ConnectionState.DISCONNECTED:
+						_sync_room_state_to_all(combat_room.room_id, RoomBase.RoomState.COMBAT)
+					_log("Bắt đầu giao tranh (%s) trong phòng %s!" % [RoomBase.RoomType.keys()[combat_room.room_type], combat_room.room_id])
+			)
+			combat_room.combat_cleared.connect(func(result: Dictionary):
+				_on_combat_room_cleared(combat_room, result)
+			)
+			combat_room.boss_defeated.connect(func():
+				_on_boss_defeated_in_room(combat_room)
+			)
+		else:
+			room.encounter_requested.connect(func(r: RoomBase):
+				if NetworkManager.is_host:
+					_spawn_room_enemies(current_floor, r)
+			)
 
 		# Gắn Data Log Terminal nếu có
 		if desc["has_data_log"]:
@@ -357,6 +379,45 @@ func _build_station_backdrop(descriptors: Array[Dictionary], floor_num: int) -> 
 	backdrop.add_child(deck)
 
 
+func _instantiate_room_for_type(r_type: int) -> RoomBase:
+	match r_type:
+		RoomBase.RoomType.COMBAT:
+			return COMBAT_ROOM_SCENE.instantiate() as RoomBase
+		RoomBase.RoomType.ELITE:
+			return ELITE_ROOM_SCENE.instantiate() as RoomBase
+		RoomBase.RoomType.BOSS:
+			return BOSS_ROOM_SCENE.instantiate() as RoomBase
+		_:
+			return ROOM_BASE_SCENE.instantiate() as RoomBase
+
+
+func _on_combat_room_cleared(room: CombatRoom, result: Dictionary) -> void:
+	_total_kills += int(result.get("enemies_killed", 0))
+	if _active_combat_room == room:
+		_active_combat_room = null
+	if NetworkManager.is_host or NetworkManager.connection_state == NetworkManager.ConnectionState.DISCONNECTED:
+		_sync_room_state_to_all(room.room_id, RoomBase.RoomState.CLEARED)
+	_log("Phòng %s đã được dọn sạch! (%d quái bị hạ)" % [room.room_id, int(result.get("enemies_killed", 0))])
+	if room.room_type == RoomBase.RoomType.BOSS:
+		_unlock_active_rift_device()
+
+
+func _on_boss_defeated_in_room(_room: CombatRoom) -> void:
+	_unlock_active_rift_device()
+
+
+func _unlock_active_rift_device() -> void:
+	if _active_rift_device == null:
+		return
+	if _active_rift_device.current_state != RiftDevice.State.LOCKED:
+		return
+	if NetworkManager.is_host or NetworkManager.connection_state == NetworkManager.ConnectionState.DISCONNECTED:
+		_active_rift_device.unlock_device()
+		NetworkManager.update_game_snapshot({"rift_unlocked": true})
+	_update_objective_text()
+	_log("BOSS ĐÃ BỊ HẠ! Thiết bị phong ấn Rift đã mở khóa!")
+
+
 func _update_floor_header(room_count: int) -> void:
 	var floor_names: Dictionary = {
 		1: "TẦNG 1: KHU TIẾP CẬN",
@@ -371,37 +432,9 @@ func _update_floor_header(room_count: int) -> void:
 	]
 
 
-func _on_room_door_traversed(from_room: RoomBase, dir: int, player: Node2D) -> void:
-	if player.get("peer_id") != NetworkManager.local_peer_id:
-		return
-	var offset_grid := Vector2i.ZERO
-	var target_door_name := ""
-	var enter_offset := Vector2.ZERO
-
-	match dir:
-		Door.Direction.NORTH:
-			offset_grid = Vector2i.UP
-			target_door_name = "DoorSouth"
-			enter_offset = Vector2(0, -80)
-		Door.Direction.SOUTH:
-			offset_grid = Vector2i.DOWN
-			target_door_name = "DoorNorth"
-			enter_offset = Vector2(0, 80)
-		Door.Direction.EAST:
-			offset_grid = Vector2i.RIGHT
-			target_door_name = "DoorWest"
-			enter_offset = Vector2(80, 0)
-		Door.Direction.WEST:
-			offset_grid = Vector2i.LEFT
-			target_door_name = "DoorEast"
-			enter_offset = Vector2(-80, 0)
-
-	var next_grid: Vector2i = from_room.grid_pos + offset_grid
-	if _room_grid.has(next_grid):
-		var next_room: RoomBase = _room_grid[next_grid]
-		var target_door: Node2D = next_room.doors_container.get_node_or_null(target_door_name)
-		if target_door:
-			_move_player_to(player, target_door.global_position + enter_offset)
+func _on_room_door_traversed(_from_room: RoomBase, _dir: int, _player: Node2D) -> void:
+	# Cho phép người chơi đi bộ trực tiếp qua cổng và hành lang nối giữa các phòng (không dịch chuyển tức thời).
+	pass
 
 
 # ==============================================================================
@@ -532,6 +565,9 @@ func _rpc_sync_room_state(target_room_id: StringName, new_state: int) -> void:
 func _clear_all_enemies() -> void:
 	for child in enemies_container.get_children():
 		child.queue_free()
+	for room in _room_grid.values():
+		if room is CombatRoom:
+			(room as CombatRoom).clear_room_enemies()
 	_active_enemies_count = 0
 
 
@@ -812,12 +848,13 @@ func _on_btn_clear_combat_pressed() -> void:
 		_log("Chỉ Host mới có quyền thực hiện thao tác này!")
 		return
 	if _active_combat_room:
+		if _active_combat_room is CombatRoom:
+			(_active_combat_room as CombatRoom).clear_room_enemies()
 		_active_combat_room.on_encounter_cleared()
 		_sync_room_state_to_all(_active_combat_room.room_id, RoomBase.RoomState.CLEARED)
-		if _active_combat_room.room_type == RoomBase.RoomType.BOSS and _active_rift_device:
-			_active_rift_device.unlock_device()
-			NetworkManager.update_game_snapshot({"rift_unlocked": true})
-			_update_objective_text()
+		if _active_combat_room.room_type == RoomBase.RoomType.BOSS:
+			_unlock_active_rift_device()
+		_active_combat_room = null
 	_sync_clear_enemies()
 	_log("Đã dọn sạch quái trong phòng (Cheat)!")
 

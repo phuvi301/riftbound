@@ -26,6 +26,8 @@ signal boss_defeated
 @onready var enemies_container: Node2D = get_node_or_null("Enemies") as Node2D
 @onready var encounter: Encounter = get_node_or_null("Encounter") as Encounter
 
+var _boss_defeated_emitted: bool = false
+
 
 func _ready() -> void:
 	super._ready()
@@ -40,6 +42,8 @@ func _ready() -> void:
 			encounter.spawn_points = encounter.get_path_to(enemy_spawns)
 		if encounter.spawn_parent.is_empty() and enemies_container != null:
 			encounter.spawn_parent = encounter.get_path_to(enemies_container)
+		if encounter.reward_spawns.is_empty() and reward_spawns != null:
+			encounter.reward_spawns = encounter.get_path_to(reward_spawns)
 		if not encounter.lock_requested.is_connected(_on_encounter_lock_requested):
 			encounter.lock_requested.connect(_on_encounter_lock_requested)
 		if not encounter.encounter_cleared.is_connected(_on_encounter_cleared_result):
@@ -121,4 +125,28 @@ func _on_enemy_entered_tree(node: Node) -> void:
 
 
 func _on_boss_defeated() -> void:
+	if _boss_defeated_emitted:
+		return
+	_boss_defeated_emitted = true
 	boss_defeated.emit()
+
+
+## Vị trí rơi phần thưởng chuẩn của phòng (ưu tiên ChestSpawn trong RewardSpawns).
+func get_reward_spawn_position() -> Vector2:
+	if reward_spawns != null:
+		var chest := reward_spawns.get_node_or_null("ChestSpawn") as Marker2D
+		if chest != null:
+			return chest.global_position
+		for child in reward_spawns.get_children():
+			if child is Marker2D:
+				return (child as Marker2D).global_position
+	return global_position
+
+
+## Dọn sạch quái thuộc phòng (dùng khi chuyển tầng hoặc nút Cheat Clear Combat).
+func clear_room_enemies() -> void:
+	if enemies_container != null:
+		for child in enemies_container.get_children():
+			child.queue_free()
+	if encounter != null and encounter.is_running():
+		encounter.state = Encounter.State.CLEARED

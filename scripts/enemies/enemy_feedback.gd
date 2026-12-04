@@ -16,14 +16,22 @@ extends Node
 @export var spawn_death_burst: bool = true
 ## Màu hạt nổ khi chết (mặc định: xanh lá neon theo bảng màu Riftbound Tech).
 @export var death_burst_color: Color = Color(0.42, 1.0, 0.25, 1.0)
+## Màu chớp/hạt khi Boss chuyển phase.
+@export var phase_burst_color: Color = Color(1.0, 0.85, 0.25, 1.0)
 
 @export_group("SFX")
 @export var sfx_attack: AudioStream
 @export var sfx_hit: AudioStream
 @export var sfx_death: AudioStream
+@export var sfx_phase: AudioStream
+## Khóa SFX fallback qua autoload AudioManager (tự bỏ qua an toàn nếu AudioManager chưa có clip).
+@export var sfx_attack_key: String = "enemy_attack"
+@export var sfx_hit_key: String = "enemy_hit"
+@export var sfx_death_key: String = "enemy_death"
+@export var sfx_phase_key: String = "boss_phase"
 @export var sfx_volume_db: float = 0.0
 @export var sfx_pitch_jitter: float = 0.08
-@export var sfx_bus: StringName = &"Master"
+@export var sfx_bus: StringName = &"SFX"
 
 var _enemy: BaseEnemy
 var _visual: CanvasItem
@@ -53,6 +61,8 @@ func _setup() -> void:
 			_enemy.died.connect(_on_enemy_died)
 		if _enemy.damageable and not _enemy.damageable.damaged.is_connected(_on_enemy_damaged):
 			_enemy.damageable.damaged.connect(_on_enemy_damaged)
+		if _enemy.has_signal("phase_changed") and not _enemy.is_connected("phase_changed", _on_boss_phase_changed):
+			_enemy.connect("phase_changed", _on_boss_phase_changed)
 
 
 func _resolve_visual() -> void:
@@ -126,7 +136,7 @@ func play_death_feedback() -> void:
 	if not is_inside_tree():
 		return
 	if spawn_death_burst:
-		_spawn_death_particles()
+		_spawn_particles(death_burst_color, 10, 35.0, 95.0, 0.3)
 	if _visual == null:
 		_resolve_visual()
 	if _visual != null and is_instance_valid(_visual) and not (_enemy and _enemy._directional_art):
@@ -134,7 +144,16 @@ func play_death_feedback() -> void:
 		fade.tween_property(_visual, "modulate:a", 0.0, maxf(death_fade_duration, 0.01))
 
 
-func _spawn_death_particles() -> void:
+## Hiệu ứng khi Boss chuyển phase: chớp sáng, bung hạt năng lượng và phát SFX chuyển phase.
+func play_phase_feedback() -> void:
+	stop_telegraph_pulse()
+	play_hit_flash(0.22)
+	play_phase_sfx()
+	if is_inside_tree() and spawn_death_burst:
+		_spawn_particles(phase_burst_color, 18, 60.0, 150.0, 0.4)
+
+
+func _spawn_particles(color: Color, count: int, vel_min: float, vel_max: float, life: float) -> void:
 	var host := get_parent() as Node2D
 	if host == null or not is_instance_valid(host):
 		return
@@ -144,15 +163,15 @@ func _spawn_death_particles() -> void:
 	var burst := CPUParticles2D.new()
 	burst.one_shot = true
 	burst.explosiveness = 0.9
-	burst.amount = 10
-	burst.lifetime = 0.3
+	burst.amount = count
+	burst.lifetime = life
 	burst.spread = 180.0
 	burst.gravity = Vector2.ZERO
-	burst.initial_velocity_min = 35.0
-	burst.initial_velocity_max = 95.0
+	burst.initial_velocity_min = vel_min
+	burst.initial_velocity_max = vel_max
 	burst.scale_amount_min = 2.0
 	burst.scale_amount_max = 4.0
-	burst.color = death_burst_color
+	burst.color = color
 	burst.global_position = host.global_position
 	container.add_child(burst)
 	burst.emitting = true
@@ -162,21 +181,41 @@ func _spawn_death_particles() -> void:
 # ---------------------------------------------------------------- Hook âm thanh (SFX)
 
 func play_attack_sfx() -> void:
-	_play_stream(sfx_attack, false)
+	_play_sfx(sfx_attack, sfx_attack_key, false)
 
 
 func play_hit_sfx() -> void:
-	_play_stream(sfx_hit, false)
+	_play_sfx(sfx_hit, sfx_hit_key, false)
 
 
 func play_death_sfx() -> void:
 	# Tách ra node cha để âm thanh không bị cắt khi enemy queue_free().
-	_play_stream(sfx_death, true)
+	_play_sfx(sfx_death, sfx_death_key, true)
+
+
+func play_phase_sfx() -> void:
+	_play_sfx(sfx_phase, sfx_phase_key, false)
+
+
+func _play_sfx(stream: AudioStream, audio_mgr_key: String, detached: bool) -> void:
+	if not is_inside_tree():
+		return
+	if stream != null:
+		_play_stream(stream, detached)
+		return
+	if audio_mgr_key.is_empty():
+		return
+	var audio_mgr := get_node_or_null("/root/AudioManager")
+	if audio_mgr != null and audio_mgr.has_method("play_sfx"):
+		var clips: Variant = audio_mgr.get("SFX_CLIPS")
+		if clips is Dictionary and (clips as Dictionary).has(audio_mgr_key):
+			audio_mgr.call("play_sfx", audio_mgr_key)
 
 
 func _play_stream(stream: AudioStream, detached: bool) -> void:
 	if stream == null or not is_inside_tree():
 		return
+	var bus_name := sfx_bus if AudioServer.get_bus_index(sfx_bus) != -1 else &"Master"
 	var pitch := 1.0 + randf_range(-sfx_pitch_jitter, sfx_pitch_jitter)
 	if detached:
 		var host := get_parent() as Node2D
@@ -187,7 +226,7 @@ func _play_stream(stream: AudioStream, detached: bool) -> void:
 		one_shot.stream = stream
 		one_shot.volume_db = sfx_volume_db
 		one_shot.pitch_scale = pitch
-		one_shot.bus = sfx_bus
+		one_shot.bus = bus_name
 		if host != null:
 			one_shot.global_position = host.global_position
 		container.add_child(one_shot)
@@ -201,7 +240,7 @@ func _play_stream(stream: AudioStream, detached: bool) -> void:
 	_sfx_player.stream = stream
 	_sfx_player.volume_db = sfx_volume_db
 	_sfx_player.pitch_scale = pitch
-	_sfx_player.bus = sfx_bus
+	_sfx_player.bus = bus_name
 	_sfx_player.play()
 
 
@@ -221,3 +260,7 @@ func _on_enemy_state_changed(old_state: int, new_state: int) -> void:
 
 func _on_enemy_died(_enemy_node: Variant) -> void:
 	play_death_feedback()
+
+
+func _on_boss_phase_changed(_new_phase: int) -> void:
+	play_phase_feedback()

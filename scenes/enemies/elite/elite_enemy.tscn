@@ -3,7 +3,6 @@
 [ext_resource type="PackedScene" uid="uid://ca3d40gw6ndcn" path="res://scenes/enemies/base_enemy/base_enemy.tscn" id="1_base"]
 [ext_resource type="Script" path="res://scripts/enemies/elite/elite_enemy.gd" id="2_script"]
 [ext_resource type="Resource" path="res://resources/enemies/elite_enemy.tres" id="3_stats"]
-[ext_resource type="Script" path="res://scripts/enemies/enemy_feedback.gd" id="4_feedback"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_elite_body"]
 radius = 18.0
@@ -33,6 +32,3 @@ monitorable = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="AttackHitbox" index="0"]
 shape = SubResource("CircleShape2D_elite_hit")
-
-[node name="EnemyFeedback" type="Node" parent="." index="7"]
-script = ExtResource("4_feedback")

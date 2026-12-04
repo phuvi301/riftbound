@@ -80,8 +80,11 @@ var _dash_duration: float = 1.0
 var _summon_trigger_time: float = 0.5
 var _summon_duration: float = 1.0
 
+const TELEGRAPH_RING_TEX: Texture2D = preload("res://assets/sprites/vfx/telegraph_ring.png")
+const SUMMON_PORTAL_TEX: Texture2D = preload("res://assets/sprites/vfx/summon_portal.png")
+
 var _telegraph_lane: Polygon2D
-var _telegraph_ring: Polygon2D
+var _telegraph_ring: Sprite2D
 
 @onready var hitbox: Area2D = get_node_or_null("AttackHitbox")
 
@@ -144,14 +147,10 @@ func _create_telegraphs() -> void:
 	_telegraph_lane.z_index = -1
 	add_child(_telegraph_lane)
 
-	_telegraph_ring = Polygon2D.new()
-	var pts := PackedVector2Array()
-	var segments := 24
-	for i in segments:
-		var a := TAU * float(i) / float(segments)
-		pts.append(Vector2(cos(a), sin(a)) * 56.0)
-	_telegraph_ring.polygon = pts
-	_telegraph_ring.color = Color(0.42, 1.0, 0.25, 0.22)
+	_telegraph_ring = Sprite2D.new()
+	_telegraph_ring.texture = TELEGRAPH_RING_TEX
+	_telegraph_ring.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_telegraph_ring.modulate = Color(1.0, 1.0, 1.0, 0.25)
 	_telegraph_ring.visible = false
 	_telegraph_ring.z_index = -1
 	add_child(_telegraph_ring)
@@ -233,9 +232,10 @@ func _perform_attack() -> void:
 			attack_duration = _ring_duration
 			_ring_waves_fired = 0
 			if _telegraph_ring:
+				_telegraph_ring.texture = TELEGRAPH_RING_TEX
 				_telegraph_ring.visible = true
 				_telegraph_ring.scale = Vector2(0.45, 0.45)
-				_telegraph_ring.color.a = 0.2
+				_telegraph_ring.modulate.a = 0.25
 			_play_anim(ANIM_RING, true)
 		Pattern.LINE_DASH:
 			attack_duration = _dash_duration
@@ -247,9 +247,10 @@ func _perform_attack() -> void:
 			attack_duration = _summon_duration
 			_summon_done = false
 			if _telegraph_ring:
+				_telegraph_ring.texture = SUMMON_PORTAL_TEX
 				_telegraph_ring.visible = true
-				_telegraph_ring.scale = Vector2(0.6, 0.6)
-				_telegraph_ring.color.a = 0.25
+				_telegraph_ring.scale = Vector2(0.65, 0.65)
+				_telegraph_ring.modulate.a = 0.35
 			_play_anim(ANIM_SUMMON, true)
 
 
@@ -293,8 +294,9 @@ func _process_bullet_ring() -> void:
 	if _state_time < _ring_start:
 		if _telegraph_ring and _ring_start > 0.0:
 			var t := clampf(_state_time / _ring_start, 0.0, 1.0)
-			_telegraph_ring.scale = Vector2.ONE * lerpf(0.45, 1.2, t)
-			_telegraph_ring.color.a = lerpf(0.2, 0.5, t)
+			_telegraph_ring.scale = Vector2.ONE * lerpf(0.45, 1.05, t)
+			_telegraph_ring.modulate.a = lerpf(0.25, 0.85, t)
+			_telegraph_ring.rotation = t * 1.1
 		return
 	if _telegraph_ring and _telegraph_ring.visible:
 		_telegraph_ring.visible = false
@@ -371,8 +373,9 @@ func _process_summon_drones() -> void:
 	if _state_time < _summon_trigger_time:
 		if _telegraph_ring and _summon_trigger_time > 0.0:
 			var t := clampf(_state_time / _summon_trigger_time, 0.0, 1.0)
-			_telegraph_ring.scale = Vector2.ONE * lerpf(0.6, 1.3, t)
-			_telegraph_ring.color.a = lerpf(0.2, 0.45, t)
+			_telegraph_ring.scale = Vector2.ONE * lerpf(0.65, 1.35, t)
+			_telegraph_ring.modulate.a = lerpf(0.35, 0.9, t)
+			_telegraph_ring.rotation = t * 2.2
 		return
 	if _telegraph_ring and _telegraph_ring.visible:
 		_telegraph_ring.visible = false
