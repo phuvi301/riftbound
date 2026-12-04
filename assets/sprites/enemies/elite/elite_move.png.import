@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ph4erdncotrk"
-path="res://.godot/imported/ranger_drone_sheet.png-2a7e824d68a171c1df5975b710dd36a4.ctex"
+uid="uid://dya65fhju0fm1"
+path="res://.godot/imported/elite_move.png-93b5a0e56dbc4b167095d9df19d4de53.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/enemies/ranger_drone/ranger_drone_sheet.png"
-dest_files=["res://.godot/imported/ranger_drone_sheet.png-2a7e824d68a171c1df5975b710dd36a4.ctex"]
+source_file="res://assets/sprites/enemies/elite/elite_move.png"
+dest_files=["res://.godot/imported/elite_move.png-93b5a0e56dbc4b167095d9df19d4de53.ctex"]
 
 [params]
 

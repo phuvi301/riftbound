@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b0tla13ugrgq8"
-path="res://.godot/imported/melee_drone_sheet.png-bab06fdd7b8a44f382db72405fc8bad3.ctex"
+uid="uid://vl72g2dv2fxq"
+path="res://.godot/imported/melee_attack.png-d1760e6f2b1df545cfffe626002b94d8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/enemies/melee_drone/melee_drone_sheet.png"
-dest_files=["res://.godot/imported/melee_drone_sheet.png-bab06fdd7b8a44f382db72405fc8bad3.ctex"]
+source_file="res://assets/sprites/enemies/melee_drone/melee_attack.png"
+dest_files=["res://.godot/imported/melee_attack.png-d1760e6f2b1df545cfffe626002b94d8.ctex"]
 
 [params]
 

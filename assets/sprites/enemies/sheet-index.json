@@ -1,0 +1,760 @@
+{
+    "status":  "art-review",
+    "route":  "Codex built-in ImageGen; pose-sheet assembly and palette finishing performed locally",
+    "directionOrder":  [
+                           "S",
+                           "SW",
+                           "W",
+                           "NW",
+                           "N",
+                           "NE",
+                           "E",
+                           "SE"
+                       ],
+    "frameNumbers":  "one-based",
+    "sheets":  [
+                   {
+                       "file":  "melee_drone/melee_idle.png",
+                       "enemy":  "melee",
+                       "state":  "idle",
+                       "cellSize":  [
+                                        96,
+                                        96
+                                    ],
+                       "anchor":  [
+                                      48,
+                                      48
+                                  ],
+                       "framesPerDirection":  4,
+                       "sha256":  "95533b4208e0cd528df6208d7ca1a39530d47c1dd69d86fe1334bed66b2c4de2",
+                       "loop":  true,
+                       "holdLastFrame":  false,
+                       "logicalCellSize":  [
+                                               48,
+                                               48
+                                           ],
+                       "pixelBlockSize":  2
+                   },
+                   {
+                       "file":  "melee_drone/melee_move.png",
+                       "enemy":  "melee",
+                       "state":  "move",
+                       "cellSize":  [
+                                        96,
+                                        96
+                                    ],
+                       "anchor":  [
+                                      48,
+                                      48
+                                  ],
+                       "framesPerDirection":  6,
+                       "sha256":  "4c9c61249d592f2b216dd7ced222eaef6fe939362f114d1512afcaf9fcb80e9d",
+                       "loop":  true,
+                       "holdLastFrame":  false,
+                       "logicalCellSize":  [
+                                               48,
+                                               48
+                                           ],
+                       "pixelBlockSize":  2
+                   },
+                   {
+                       "file":  "melee_drone/melee_attack.png",
+                       "enemy":  "melee",
+                       "state":  "attack",
+                       "cellSize":  [
+                                        96,
+                                        96
+                                    ],
+                       "anchor":  [
+                                      48,
+                                      48
+                                  ],
+                       "framesPerDirection":  6,
+                       "sha256":  "8adce211e09bd04313a34e700ec1bff173f431baf46255a0dee298fca1f0ba0c",
+                       "loop":  false,
+                       "holdLastFrame":  false,
+                       "phases":  [
+                                      {
+                                          "name":  "anticipation",
+                                          "firstFrame":  1,
+                                          "lastFrame":  2
+                                      },
+                                      {
+                                          "name":  "strike",
+                                          "firstFrame":  3,
+                                          "lastFrame":  4
+                                      },
+                                      {
+                                          "name":  "recovery",
+                                          "firstFrame":  5,
+                                          "lastFrame":  6
+                                      }
+                                  ],
+                       "logicalCellSize":  [
+                                               48,
+                                               48
+                                           ],
+                       "pixelBlockSize":  2
+                   },
+                   {
+                       "file":  "melee_drone/melee_death.png",
+                       "enemy":  "melee",
+                       "state":  "death",
+                       "cellSize":  [
+                                        96,
+                                        96
+                                    ],
+                       "anchor":  [
+                                      48,
+                                      48
+                                  ],
+                       "framesPerDirection":  6,
+                       "sha256":  "be3d96e921e41f4b3054f69a1909095b27bcdfa6ff7a1acb93dbddf3cf69c347",
+                       "loop":  false,
+                       "holdLastFrame":  true,
+                       "logicalCellSize":  [
+                                               48,
+                                               48
+                                           ],
+                       "pixelBlockSize":  2
+                   },
+                   {
+                       "file":  "ranger_drone/ranger_idle.png",
+                       "enemy":  "ranger",
+                       "state":  "idle",
+                       "cellSize":  [
+                                        96,
+                                        96
+                                    ],
+                       "anchor":  [
+                                      48,
+                                      48
+                                  ],
+                       "framesPerDirection":  4,
+                       "sha256":  "8a4da2ede35a14237a3426cc7264386277e34cbf2e2b7b9d0c052cbccd689efb",
+                       "loop":  true,
+                       "holdLastFrame":  false,
+                       "logicalCellSize":  [
+                                               48,
+                                               48
+                                           ],
+                       "pixelBlockSize":  2
+                   },
+                   {
+                       "file":  "ranger_drone/ranger_move.png",
+                       "enemy":  "ranger",
+                       "state":  "move",
+                       "cellSize":  [
+                                        96,
+                                        96
+                                    ],
+                       "anchor":  [
+                                      48,
+                                      48
+                                  ],
+                       "framesPerDirection":  6,
+                       "sha256":  "79fe011486fb6e3c201c1c8c5fbe7016c6713a8026c6b0a93c23551e292b6de6",
+                       "loop":  true,
+                       "holdLastFrame":  false,
+                       "logicalCellSize":  [
+                                               48,
+                                               48
+                                           ],
+                       "pixelBlockSize":  2
+                   },
+                   {
+                       "file":  "ranger_drone/ranger_attack.png",
+                       "enemy":  "ranger",
+                       "state":  "attack",
+                       "cellSize":  [
+                                        96,
+                                        96
+                                    ],
+                       "anchor":  [
+                                      48,
+                                      48
+                                  ],
+                       "framesPerDirection":  8,
+                       "sha256":  "07fae854d24ebd5fda01de410513c2cc3cc4d5ab17d80e474df24c1dbe056caf",
+                       "loop":  false,
+                       "holdLastFrame":  false,
+                       "phases":  [
+                                      {
+                                          "name":  "windup",
+                                          "firstFrame":  1,
+                                          "lastFrame":  2
+                                      },
+                                      {
+                                          "name":  "burst",
+                                          "firstFrame":  3,
+                                          "lastFrame":  6
+                                      },
+                                      {
+                                          "name":  "recovery",
+                                          "firstFrame":  7,
+                                          "lastFrame":  8
+                                      }
+                                  ],
+                       "logicalCellSize":  [
+                                               48,
+                                               48
+                                           ],
+                       "pixelBlockSize":  2
+                   },
+                   {
+                       "file":  "ranger_drone/ranger_death.png",
+                       "enemy":  "ranger",
+                       "state":  "death",
+                       "cellSize":  [
+                                        96,
+                                        96
+                                    ],
+                       "anchor":  [
+                                      48,
+                                      48
+                                  ],
+                       "framesPerDirection":  8,
+                       "sha256":  "dde84dde2991ccc80597f150887a94b6ad0b992ad35cefe900dc6cb3825dc057",
+                       "loop":  false,
+                       "holdLastFrame":  true,
+                       "logicalCellSize":  [
+                                               48,
+                                               48
+                                           ],
+                       "pixelBlockSize":  2
+                   },
+                   {
+                       "file":  "brute_golem/golem_idle.png",
+                       "enemy":  "golem",
+                       "state":  "idle",
+                       "cellSize":  [
+                                        320,
+                                        320
+                                    ],
+                       "anchor":  [
+                                      160,
+                                      300
+                                  ],
+                       "framesPerDirection":  6,
+                       "sha256":  "a2b52b7a1b07858df0314b97ea7f516af617d053a092f4dfac2beb660595add4",
+                       "loop":  true,
+                       "holdLastFrame":  false,
+                       "logicalCellSize":  [
+                                               80,
+                                               80
+                                           ],
+                       "pixelBlockSize":  4
+                   },
+                   {
+                       "file":  "brute_golem/golem_move.png",
+                       "enemy":  "golem",
+                       "state":  "move",
+                       "cellSize":  [
+                                        320,
+                                        320
+                                    ],
+                       "anchor":  [
+                                      160,
+                                      300
+                                  ],
+                       "framesPerDirection":  8,
+                       "sha256":  "dcd881e7a63a0a805c2991acd6764b925b36e544ef8cb8c17d8edc23f6ff9744",
+                       "loop":  true,
+                       "holdLastFrame":  false,
+                       "logicalCellSize":  [
+                                               80,
+                                               80
+                                           ],
+                       "pixelBlockSize":  4
+                   },
+                   {
+                       "file":  "brute_golem/golem_attack.png",
+                       "enemy":  "golem",
+                       "state":  "attack",
+                       "cellSize":  [
+                                        320,
+                                        320
+                                    ],
+                       "anchor":  [
+                                      160,
+                                      300
+                                  ],
+                       "framesPerDirection":  10,
+                       "sha256":  "80eec19813ae9e2c1c4f4dc2813d1a265e5fb4eceef4e5e5bdf6262123686dc9",
+                       "loop":  false,
+                       "holdLastFrame":  false,
+                       "phases":  [
+                                      {
+                                          "name":  "windup",
+                                          "firstFrame":  1,
+                                          "lastFrame":  3
+                                      },
+                                      {
+                                          "name":  "charge",
+                                          "firstFrame":  4,
+                                          "lastFrame":  6
+                                      },
+                                      {
+                                          "name":  "impact",
+                                          "firstFrame":  7,
+                                          "lastFrame":  8
+                                      },
+                                      {
+                                          "name":  "recovery",
+                                          "firstFrame":  9,
+                                          "lastFrame":  10
+                                      }
+                                  ],
+                       "logicalCellSize":  [
+                                               80,
+                                               80
+                                           ],
+                       "pixelBlockSize":  4
+                   },
+                   {
+                       "file":  "brute_golem/golem_death.png",
+                       "enemy":  "golem",
+                       "state":  "death",
+                       "cellSize":  [
+                                        320,
+                                        320
+                                    ],
+                       "anchor":  [
+                                      160,
+                                      300
+                                  ],
+                       "framesPerDirection":  10,
+                       "sha256":  "048a6ddfb337cdb7f0333ae0a3f17c477172e64678a73cf81b542e587cbf1d1b",
+                       "loop":  false,
+                       "holdLastFrame":  true,
+                       "logicalCellSize":  [
+                                               80,
+                                               80
+                                           ],
+                       "pixelBlockSize":  4
+                   },
+                   {
+                       "file":  "elite/elite_idle.png",
+                       "enemy":  "elite",
+                       "state":  "idle",
+                       "cellSize":  [
+                                        320,
+                                        320
+                                    ],
+                       "anchor":  [
+                                      160,
+                                      300
+                                  ],
+                       "framesPerDirection":  6,
+                       "sha256":  "cabe339fb1e5cd78c5da64528e88d96bf90531c7554c494b8af2ae10c8978eea",
+                       "loop":  true,
+                       "holdLastFrame":  false,
+                       "logicalCellSize":  [
+                                               80,
+                                               80
+                                           ],
+                       "pixelBlockSize":  4
+                   },
+                   {
+                       "file":  "elite/elite_move.png",
+                       "enemy":  "elite",
+                       "state":  "move",
+                       "cellSize":  [
+                                        320,
+                                        320
+                                    ],
+                       "anchor":  [
+                                      160,
+                                      300
+                                  ],
+                       "framesPerDirection":  8,
+                       "sha256":  "cc253b54d8dc321079587b833fb1482c0e3b941a45316360a0ddb5ca95dc4386",
+                       "loop":  true,
+                       "holdLastFrame":  false,
+                       "logicalCellSize":  [
+                                               80,
+                                               80
+                                           ],
+                       "pixelBlockSize":  4
+                   },
+                   {
+                       "file":  "elite/elite_attack_claw_combo.png",
+                       "enemy":  "elite",
+                       "state":  "attack_claw_combo",
+                       "cellSize":  [
+                                        320,
+                                        320
+                                    ],
+                       "anchor":  [
+                                      160,
+                                      300
+                                  ],
+                       "framesPerDirection":  8,
+                       "sha256":  "b80aa7e73ff8707edb6c3f9b3d2f4e063f0f3a505df59f83295e29e4f42f321f",
+                       "loop":  false,
+                       "holdLastFrame":  false,
+                       "phases":  [
+                                      {
+                                          "name":  "windup",
+                                          "firstFrame":  1,
+                                          "lastFrame":  2
+                                      },
+                                      {
+                                          "name":  "right_claw",
+                                          "firstFrame":  3,
+                                          "lastFrame":  4
+                                      },
+                                      {
+                                          "name":  "left_claw",
+                                          "firstFrame":  5,
+                                          "lastFrame":  6
+                                      },
+                                      {
+                                          "name":  "recovery",
+                                          "firstFrame":  7,
+                                          "lastFrame":  8
+                                      }
+                                  ],
+                       "logicalCellSize":  [
+                                               80,
+                                               80
+                                           ],
+                       "pixelBlockSize":  4
+                   },
+                   {
+                       "file":  "elite/elite_attack_core_burst.png",
+                       "enemy":  "elite",
+                       "state":  "attack_core_burst",
+                       "cellSize":  [
+                                        320,
+                                        320
+                                    ],
+                       "anchor":  [
+                                      160,
+                                      300
+                                  ],
+                       "framesPerDirection":  8,
+                       "sha256":  "b0830c52da2ca5cc011f601feb8257455ce72177af45ed6b649da52c70151642",
+                       "loop":  false,
+                       "holdLastFrame":  false,
+                       "phases":  [
+                                      {
+                                          "name":  "charge",
+                                          "firstFrame":  1,
+                                          "lastFrame":  3
+                                      },
+                                      {
+                                          "name":  "burst",
+                                          "firstFrame":  4,
+                                          "lastFrame":  6
+                                      },
+                                      {
+                                          "name":  "recovery",
+                                          "firstFrame":  7,
+                                          "lastFrame":  8
+                                      }
+                                  ],
+                       "logicalCellSize":  [
+                                               80,
+                                               80
+                                           ],
+                       "pixelBlockSize":  4
+                   },
+                   {
+                       "file":  "elite/elite_death.png",
+                       "enemy":  "elite",
+                       "state":  "death",
+                       "cellSize":  [
+                                        320,
+                                        320
+                                    ],
+                       "anchor":  [
+                                      160,
+                                      300
+                                  ],
+                       "framesPerDirection":  8,
+                       "sha256":  "7610e1959cfe9bd8e0f9bb61fd54e37f92e076c26da9be7fa5a3e62da97fc945",
+                       "loop":  false,
+                       "holdLastFrame":  true,
+                       "logicalCellSize":  [
+                                               80,
+                                               80
+                                           ],
+                       "pixelBlockSize":  4
+                   },
+                   {
+                       "file":  "guardian/boss_idle.png",
+                       "enemy":  "boss",
+                       "state":  "idle",
+                       "cellSize":  [
+                                        384,
+                                        384
+                                    ],
+                       "anchor":  [
+                                      192,
+                                      192
+                                  ],
+                       "framesPerDirection":  6,
+                       "sha256":  "c6e8de2bb7e7a99101bbc73d0e08809cf42516ae6b2c13023f091097523b0d4e",
+                       "loop":  true,
+                       "holdLastFrame":  false,
+                       "logicalCellSize":  [
+                                               96,
+                                               96
+                                           ],
+                       "pixelBlockSize":  4
+                   },
+                   {
+                       "file":  "guardian/boss_move.png",
+                       "enemy":  "boss",
+                       "state":  "move",
+                       "cellSize":  [
+                                        384,
+                                        384
+                                    ],
+                       "anchor":  [
+                                      192,
+                                      192
+                                  ],
+                       "framesPerDirection":  8,
+                       "sha256":  "6a309c4eb2814c84bb565172e72e721f23e38b7a4f24e045f12f09355d1f5b0d",
+                       "loop":  true,
+                       "holdLastFrame":  false,
+                       "logicalCellSize":  [
+                                               96,
+                                               96
+                                           ],
+                       "pixelBlockSize":  4
+                   },
+                   {
+                       "file":  "guardian/boss_attack_bullet_ring.png",
+                       "enemy":  "boss",
+                       "state":  "attack_bullet_ring",
+                       "cellSize":  [
+                                        384,
+                                        384
+                                    ],
+                       "anchor":  [
+                                      192,
+                                      192
+                                  ],
+                       "framesPerDirection":  10,
+                       "sha256":  "8de6387fdb330a60cd9556bbd5e38c39053dfeb5a6a1d6a2c1750552ea2eae30",
+                       "loop":  false,
+                       "holdLastFrame":  false,
+                       "phases":  [
+                                      {
+                                          "name":  "charge",
+                                          "firstFrame":  1,
+                                          "lastFrame":  4
+                                      },
+                                      {
+                                          "name":  "ring",
+                                          "firstFrame":  5,
+                                          "lastFrame":  7
+                                      },
+                                      {
+                                          "name":  "recovery",
+                                          "firstFrame":  8,
+                                          "lastFrame":  10
+                                      }
+                                  ],
+                       "logicalCellSize":  [
+                                               96,
+                                               96
+                                           ],
+                       "pixelBlockSize":  4
+                   },
+                   {
+                       "file":  "guardian/boss_attack_line_dash.png",
+                       "enemy":  "boss",
+                       "state":  "attack_line_dash",
+                       "cellSize":  [
+                                        384,
+                                        384
+                                    ],
+                       "anchor":  [
+                                      192,
+                                      192
+                                  ],
+                       "framesPerDirection":  10,
+                       "sha256":  "625d5d6a6a48f3806f72a2da7ddd615608ccf029ccdc1f52101e5f7b81396ad2",
+                       "loop":  false,
+                       "holdLastFrame":  false,
+                       "phases":  [
+                                      {
+                                          "name":  "telegraph",
+                                          "firstFrame":  1,
+                                          "lastFrame":  4
+                                      },
+                                      {
+                                          "name":  "dash",
+                                          "firstFrame":  5,
+                                          "lastFrame":  7
+                                      },
+                                      {
+                                          "name":  "recovery",
+                                          "firstFrame":  8,
+                                          "lastFrame":  10
+                                      }
+                                  ],
+                       "logicalCellSize":  [
+                                               96,
+                                               96
+                                           ],
+                       "pixelBlockSize":  4
+                   },
+                   {
+                       "file":  "guardian/boss_attack_summon_drones.png",
+                       "enemy":  "boss",
+                       "state":  "attack_summon_drones",
+                       "cellSize":  [
+                                        384,
+                                        384
+                                    ],
+                       "anchor":  [
+                                      192,
+                                      192
+                                  ],
+                       "framesPerDirection":  10,
+                       "sha256":  "839123967a9f46bc39caede057b9e52b18313a884dfb21be45657ce25b9b3b07",
+                       "loop":  false,
+                       "holdLastFrame":  false,
+                       "logicalCellSize":  [
+                                               96,
+                                               96
+                                           ],
+                       "pixelBlockSize":  4
+                   },
+                   {
+                       "file":  "guardian/boss_death.png",
+                       "enemy":  "boss",
+                       "state":  "death",
+                       "cellSize":  [
+                                        384,
+                                        384
+                                    ],
+                       "anchor":  [
+                                      192,
+                                      192
+                                  ],
+                       "framesPerDirection":  12,
+                       "sha256":  "378fa853657e3fca80d3534a6cdb5e123531efb594d7bd0c493045a0a53c9db1",
+                       "loop":  false,
+                       "holdLastFrame":  true,
+                       "logicalCellSize":  [
+                                               96,
+                                               96
+                                           ],
+                       "pixelBlockSize":  4
+                   }
+               ],
+    "warnings":  [
+                     {
+                         "id":  "loop_shape_change",
+                         "file":  "melee_drone/melee_move.png",
+                         "direction":  "E",
+                         "value":  0.2536,
+                         "threshold":  0.1765
+                     },
+                     {
+                         "id":  "loop_shape_change",
+                         "file":  "ranger_drone/ranger_idle.png",
+                         "direction":  "S",
+                         "value":  0.072,
+                         "threshold":  0.0637
+                     },
+                     {
+                         "id":  "loop_shape_change",
+                         "file":  "ranger_drone/ranger_idle.png",
+                         "direction":  "SW",
+                         "value":  0.1468,
+                         "threshold":  0.1062
+                     },
+                     {
+                         "id":  "loop_shape_change",
+                         "file":  "ranger_drone/ranger_idle.png",
+                         "direction":  "W",
+                         "value":  0.1375,
+                         "threshold":  0.1178
+                     },
+                     {
+                         "id":  "loop_shape_change",
+                         "file":  "ranger_drone/ranger_idle.png",
+                         "direction":  "NW",
+                         "value":  0.1885,
+                         "threshold":  0.1509
+                     },
+                     {
+                         "id":  "loop_shape_change",
+                         "file":  "ranger_drone/ranger_idle.png",
+                         "direction":  "NE",
+                         "value":  0.1224,
+                         "threshold":  0.119
+                     },
+                     {
+                         "id":  "loop_shape_change",
+                         "file":  "ranger_drone/ranger_move.png",
+                         "direction":  "S",
+                         "value":  0.2201,
+                         "threshold":  0.1731
+                     },
+                     {
+                         "id":  "loop_shape_change",
+                         "file":  "ranger_drone/ranger_move.png",
+                         "direction":  "SW",
+                         "value":  0.1656,
+                         "threshold":  0.1571
+                     },
+                     {
+                         "id":  "loop_shape_change",
+                         "file":  "ranger_drone/ranger_move.png",
+                         "direction":  "W",
+                         "value":  0.2071,
+                         "threshold":  0.1568
+                     },
+                     {
+                         "id":  "loop_shape_change",
+                         "file":  "ranger_drone/ranger_move.png",
+                         "direction":  "NW",
+                         "value":  0.1662,
+                         "threshold":  0.1355
+                     },
+                     {
+                         "id":  "loop_shape_change",
+                         "file":  "ranger_drone/ranger_move.png",
+                         "direction":  "NE",
+                         "value":  0.1847,
+                         "threshold":  0.1731
+                     },
+                     {
+                         "id":  "loop_shape_change",
+                         "file":  "ranger_drone/ranger_move.png",
+                         "direction":  "SE",
+                         "value":  0.1555,
+                         "threshold":  0.1067
+                     },
+                     {
+                         "id":  "loop_shape_change",
+                         "file":  "elite/elite_idle.png",
+                         "direction":  "NE",
+                         "value":  0.2027,
+                         "threshold":  0.1853
+                     },
+                     {
+                         "id":  "loop_shape_change",
+                         "file":  "elite/elite_idle.png",
+                         "direction":  "E",
+                         "value":  0.1959,
+                         "threshold":  0.1624
+                     },
+                     {
+                         "id":  "loop_shape_change",
+                         "file":  "elite/elite_move.png",
+                         "direction":  "SE",
+                         "value":  0.2534,
+                         "threshold":  0.2401
+                     }
+                 ],
+    "finish":  "Coarse pixel grid using the original per-enemy palettes"
+}

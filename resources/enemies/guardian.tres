@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyStats" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_stats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+id = &"guardian_boss"
+display_name = "Rift Guardian"
+max_health = 1200.0
+armor = 5.0
+move_speed = 70.0
+detect_range = 520.0
+lose_range = 800.0
+attack_range = 360.0
+attack_cooldown = 1.6
+attack_duration = 1.0
+recover_time = 0.75
+require_line_of_sight = false
+attack_damage = 22.0
+avoidance_radius = 30.0

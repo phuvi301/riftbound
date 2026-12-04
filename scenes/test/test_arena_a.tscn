@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/items/pickup.tscn" id="6_pickup"]
 [ext_resource type="PackedScene" path="res://scenes/items/shop_station.tscn" id="7_shop"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/brute_golem/brute_golem.tscn" id="5_brute"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/elite/elite_enemy.tscn" id="5_elite"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/melee_drone/melee_drone.tscn" id="5_melee"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/ranger_drone/ranger_drone.tscn" id="5_ranger"]
 [ext_resource type="Script" uid="uid://c4afvkows400d" path="res://scripts/test/arena_nav_bake.gd" id="6_navbake"]
@@ -54,8 +55,8 @@ scene = ExtResource("5_brute")
 
 [sub_resource type="Resource" id="WE_elite1"]
 script = ExtResource("e_entry")
-scene = ExtResource("5_melee")
-elite = true
+scene = ExtResource("5_elite")
+elite = false
 
 [sub_resource type="Resource" id="WD3"]
 script = ExtResource("e_wave")

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cxayiedjkrxkl"
-path="res://.godot/imported/brute_golem_sheet.png-1ce1b05e034674b5b333995f47deb004.ctex"
+uid="uid://dhif6hsrdwbr1"
+path="res://.godot/imported/elite_attack_core_burst.png-9c9e22eb29f432f2a3fd898f42ad119e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/enemies/brute_golem/brute_golem_sheet.png"
-dest_files=["res://.godot/imported/brute_golem_sheet.png-1ce1b05e034674b5b333995f47deb004.ctex"]
+source_file="res://assets/sprites/enemies/elite/elite_attack_core_burst.png"
+dest_files=["res://.godot/imported/elite_attack_core_burst.png-9c9e22eb29f432f2a3fd898f42ad119e.ctex"]
 
 [params]
 

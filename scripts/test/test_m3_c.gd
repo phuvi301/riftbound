@@ -17,15 +17,17 @@ const RIFT_DEVICE_SCENE: PackedScene = preload("res://scenes/objective/rift_devi
 const MELEE_DRONE_SCENE: PackedScene = preload("res://scenes/enemies/melee_drone/melee_drone.tscn")
 const RANGER_DRONE_SCENE: PackedScene = preload("res://scenes/enemies/ranger_drone/ranger_drone.tscn")
 const BRUTE_GOLEM_SCENE: PackedScene = preload("res://scenes/enemies/brute_golem/brute_golem.tscn")
-const ELITE_BRUTE_SCENE: PackedScene = preload("res://scenes/enemies/elite/elite_brute_golem.tscn")
-const ELITE_MELEE_SCENE: PackedScene = preload("res://scenes/enemies/elite/elite_melee_drone.tscn")
+const ELITE_ENEMY_SCENE: PackedScene = preload("res://scenes/enemies/elite/elite_enemy.tscn")
+const GUARDIAN_BOSS_SCENE: PackedScene = preload("res://scenes/enemies/guardian/guardian.tscn")
 
 const ENEMY_SCENES: Dictionary = {
+	"boss": GUARDIAN_BOSS_SCENE,
 	"melee": MELEE_DRONE_SCENE,
 	"ranger": RANGER_DRONE_SCENE,
 	"brute": BRUTE_GOLEM_SCENE,
-	"elite_brute": ELITE_BRUTE_SCENE,
-	"elite_melee": ELITE_MELEE_SCENE,
+	"elite_brute": ELITE_ENEMY_SCENE,
+	"elite": ELITE_ENEMY_SCENE,
+	"elite_melee": ELITE_ENEMY_SCENE,
 }
 
 @onready var rooms_container: Node2D = $Rooms
@@ -379,13 +381,13 @@ func _spawn_room_enemies(floor_idx: int, room: RoomBase) -> void:
 	var spawn_payload: Array = []
 
 	if room.room_type == RoomBase.RoomType.BOSS:
-		# Phòng Boss Tầng 3: Elite Brute + Guard Drones
-		spawn_payload.append({"id": _next_enemy_id(), "type": "elite_brute", "pos": markers[0].global_position})
+		# Phòng Boss Tầng 3: Rift Guardian + Guard Drones
+		spawn_payload.append({"id": _next_enemy_id(), "type": "boss", "pos": markers[0].global_position})
 		spawn_payload.append({"id": _next_enemy_id(), "type": "ranger", "pos": markers[1].global_position})
 		spawn_payload.append({"id": _next_enemy_id(), "type": "elite_melee", "pos": markers[2].global_position})
 	elif room.room_type == RoomBase.RoomType.ELITE:
 		# Phòng Elite
-		spawn_payload.append({"id": _next_enemy_id(), "type": "brute", "pos": markers[0].global_position})
+		spawn_payload.append({"id": _next_enemy_id(), "type": "elite", "pos": markers[0].global_position})
 		spawn_payload.append({"id": _next_enemy_id(), "type": "elite_melee", "pos": markers[1].global_position})
 	else:
 		# Phòng Combat thường theo tầng
@@ -420,6 +422,9 @@ func _rpc_spawn_enemies(spawn_payload: Array) -> void:
 		var enemy = enemy_scene.instantiate()
 		enemy.name = String(item.get("id", "Enemy"))
 		enemy.set_meta("enemy_type", item.get("type", "melee"))
+		if item.has("guard_owner"):
+			enemy.set_meta("guard_owner", item["guard_owner"])
+			enemy.set_meta("boss_guard", true)
 		enemy.global_position = item.get("pos", Vector2.ZERO)
 		enemies_container.add_child(enemy)
 		if NetworkManager.is_host or NetworkManager.connection_state == NetworkManager.ConnectionState.DISCONNECTED:
@@ -427,6 +432,12 @@ func _rpc_spawn_enemies(spawn_payload: Array) -> void:
 			if dmg and _active_combat_room:
 				var combat_room: RoomBase = _active_combat_room
 				dmg.died.connect(func(_info): _on_enemy_killed(combat_room))
+	for item in spawn_payload:
+		if item.has("guard_owner"):
+			var owner := enemies_container.get_node_or_null(NodePath(item["guard_owner"])) as GuardianBoss
+			var guard := enemies_container.get_node_or_null(NodePath(item["id"]))
+			if owner and guard:
+				owner.register_restored_guard(guard)
 	if NetworkManager.is_host or NetworkManager.connection_state == NetworkManager.ConnectionState.DISCONNECTED:
 		_active_enemies_count = count_before
 
@@ -588,6 +599,7 @@ func _on_return_to_menu() -> void:
 		players_container.remove_child(child)
 		child.queue_free()
 	_local_player = null
+	_bind_run_hud()
 	players_container.process_mode = Node.PROCESS_MODE_DISABLED
 	enemies_container.process_mode = Node.PROCESS_MODE_DISABLED
 	_total_kills = 0
@@ -599,6 +611,15 @@ func _on_return_to_menu() -> void:
 # ==============================================================================
 # 4. QUẢN LÝ NGƯỜI CHƠI & MẠNG
 # ==============================================================================
+
+func _bind_run_hud() -> void:
+	var hud := get_node_or_null("RunHUD") as HUDMinimal
+	if hud == null:
+		hud = preload("res://scenes/ui/hud_minimal.tscn").instantiate() as HUDMinimal
+		hud.name = "RunHUD"
+		add_child(hud)
+	hud.bind_player(_local_player as Player)
+
 
 func _spawn_player(peer_id: int) -> Node2D:
 	var existing: Node2D = _get_player(peer_id)
@@ -622,6 +643,7 @@ func _spawn_player(peer_id: int) -> Node2D:
 
 	if peer_id == NetworkManager.local_peer_id:
 		_local_player = player_instance
+		_bind_run_hud.call_deferred()
 
 	_update_all_player_cameras()
 	return player_instance
@@ -643,6 +665,7 @@ func _prune_stale_players(valid_peers: Dictionary) -> void:
 			if not valid_peers.has(p_id):
 				if child == _local_player:
 					_local_player = null
+					_bind_run_hud()
 				players_container.remove_child(child)
 				child.queue_free()
 
@@ -698,11 +721,16 @@ func _rpc_request_late_join_sync() -> void:
 			var dmg: Damageable = child.get_node_or_null("Damageable")
 			if dmg and dmg.is_dead:
 				continue
-			live_payload.append({
+			if dmg == null:
+				continue
+			var item := {
 				"id": String(child.name),
 				"type": child.get_meta("enemy_type", "melee"),
 				"pos": child.global_position
-			})
+			}
+			if child.has_meta("guard_owner"):
+				item["guard_owner"] = child.get_meta("guard_owner")
+			live_payload.append(item)
 	if not live_payload.is_empty():
 		rpc_id(sender_id, "_rpc_spawn_enemies", live_payload)
 
@@ -790,6 +818,7 @@ func _on_connection_state_changed(state: int) -> void:
 			players_container.remove_child(child)
 			child.queue_free()
 		_local_player = null
+	_bind_run_hud()
 	if state == NetworkManager.ConnectionState.CONNECTED_CLIENT and not (main_menu and main_menu.visible):
 		_spawn_player(NetworkManager.local_peer_id)
 	_update_all_player_cameras()

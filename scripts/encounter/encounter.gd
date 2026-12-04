@@ -33,6 +33,8 @@ enum State { IDLE, RUNNING, CLEARED }
 @export var auto_start_delay: float = 0.5
 ## Group chứa người chơi. Nếu rỗng thì tìm CharacterBody2D thuộc layer Player (2).
 @export var player_group: StringName = &"players"
+## Tầng hiện tại để EnemyScaler tính hệ số (<= 0 sẽ tự lấy từ NetworkManager.cached_game_snapshot).
+@export var floor_level: int = 0
 
 const LAYER_PLAYER := 2
 
@@ -46,6 +48,7 @@ var _killed: int = 0
 var _had_elite: bool = false
 var _had_boss: bool = false
 var _started_msec: int = 0
+var _spawn_seq: int = 0
 var _players: Array = []
 
 
@@ -70,13 +73,18 @@ func start() -> void:
 	_killed = 0
 	_had_elite = false
 	_had_boss = false
+	_spawn_seq = 0
 	_started_msec = Time.get_ticks_msec()
 	lock_requested.emit()
+	if _is_online_host():
+		rpc("_rpc_sync_encounter_started")
 	_next_wave()
 
 
 ## Đưa về IDLE để chạy lại (không xóa quái đang sống). Chỉ dùng khi không chạy.
 func reset() -> void:
+	if not _is_authority():
+		return
 	if state == State.RUNNING:
 		push_warning("Encounter '%s' đang chạy, không reset được." % name)
 		return
@@ -84,6 +92,9 @@ func reset() -> void:
 	wave_index = -1
 	_alive.clear()
 	_wave_active = false
+	_spawn_seq = 0
+	if _is_online_host():
+		rpc("_rpc_sync_encounter_reset")
 
 
 func is_running() -> bool:
@@ -124,21 +135,25 @@ func _spawn_wave(wave: WaveData) -> void:
 				_spawn_one(entry)
 	_wave_active = true
 	wave_started.emit(wave_index, waves.size())
+	if _is_online_host():
+		rpc("_rpc_sync_wave_started", wave_index, waves.size())
 	# Đợt rỗng (hoặc quái chết ngay) thì coi như đã xong, tránh kẹt.
 	if _alive.is_empty():
 		_on_wave_cleared()
 
 
 func _spawn_one(entry: WaveEntry) -> void:
-	var enemy := entry.scene.instantiate() as Node2D
+	_spawn_seq += 1
+	var node_name := "Enemy_%d_%d" % [wave_index, _spawn_seq]
+	var spawn_pos := _pick_spawn_position()
+	var floor_num := _get_floor_level()
+	var player_count := _get_player_count()
+	var enemy := _instantiate_enemy(entry.scene, node_name, spawn_pos, entry.elite, floor_num, player_count)
 	if enemy == null:
-		push_warning("Encounter '%s': scene không phải Node2D." % name)
 		return
-	if entry.elite and "is_elite" in enemy:
-		enemy.set("is_elite", true)   # phải đặt trước add_child để _ready áp hệ số Elite
-	var parent := _get_spawn_parent()
-	parent.add_child(enemy)
-	enemy.global_position = _pick_spawn_position()
+	var scene_path := entry.scene.resource_path
+	if _is_online_host() and not scene_path.is_empty():
+		rpc("_rpc_spawn_enemy", scene_path, node_name, spawn_pos, entry.elite, floor_num, player_count)
 	var id := enemy.get_instance_id()
 	_alive[id] = enemy
 	_spawned += 1
@@ -150,6 +165,25 @@ func _spawn_one(entry: WaveEntry) -> void:
 		enemy.connect("died", _on_enemy_died.bind(id))
 	# Phòng hờ quái bị xóa mà không phát died (vd. dọn phòng): vẫn không làm kẹt đợt.
 	enemy.tree_exited.connect(_on_enemy_gone.bind(id))
+
+
+func _instantiate_enemy(scene: PackedScene, node_name: String, spawn_pos: Vector2, is_elite_flag: bool, floor_num: int, player_count: int) -> Node2D:
+	var enemy := scene.instantiate() as Node2D
+	if enemy == null:
+		push_warning("Encounter '%s': scene không phải Node2D." % name)
+		return null
+	# Đặt tên cố định trước add_child để NodePath khớp giữa Host và mọi Client cho RPC của BaseEnemy.
+	enemy.name = node_name
+	if is_elite_flag and "is_elite" in enemy:
+		enemy.set("is_elite", true)   # phải đặt trước add_child để _ready áp hệ số Elite
+	var parent := _get_spawn_parent()
+	parent.add_child(enemy)
+	enemy.global_position = spawn_pos
+	if enemy is BaseEnemy:
+		var base_enemy := enemy as BaseEnemy
+		EnemyScaler.apply_scaling(base_enemy, floor_num, player_count)
+		base_enemy.sync_hp_cache()
+	return enemy
 
 
 func _on_enemy_died(_enemy: Variant, id: int) -> void:
@@ -175,15 +209,16 @@ func _on_wave_cleared() -> void:
 		return
 	_wave_active = false
 	wave_cleared.emit(wave_index)
+	if _is_online_host():
+		rpc("_rpc_sync_wave_cleared", wave_index)
 	_next_wave.call_deferred()
 
 
 func _finish() -> void:
-	if state == State.CLEARED:
+	if not _is_authority() or state == State.CLEARED:
 		return   # không phát encounter_cleared hai lần
 	state = State.CLEARED
-	unlock_requested.emit()
-	encounter_cleared.emit({
+	var result := {
 		"room_type": room_type,
 		"waves": waves.size(),
 		"enemies_spawned": _spawned,
@@ -191,7 +226,63 @@ func _finish() -> void:
 		"had_elite": _had_elite,
 		"had_boss": _had_boss,
 		"duration": float(Time.get_ticks_msec() - _started_msec) / 1000.0,
-	})
+	}
+	unlock_requested.emit()
+	encounter_cleared.emit(result)
+	if _is_online_host():
+		rpc("_rpc_sync_encounter_cleared", result)
+
+
+# ---------------------------------------------------------------- Đồng bộ Co-op (RPC)
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_sync_encounter_started() -> void:
+	if state == State.RUNNING:
+		return
+	state = State.RUNNING
+	wave_index = -1
+	lock_requested.emit()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_sync_wave_started(idx: int, total: int) -> void:
+	wave_index = idx
+	wave_started.emit(idx, total)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_sync_wave_cleared(idx: int) -> void:
+	wave_cleared.emit(idx)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_sync_encounter_cleared(result: Dictionary) -> void:
+	if state == State.CLEARED:
+		return
+	state = State.CLEARED
+	unlock_requested.emit()
+	encounter_cleared.emit(result)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_sync_encounter_reset() -> void:
+	state = State.IDLE
+	wave_index = -1
+	_alive.clear()
+	_wave_active = false
+	_spawn_seq = 0
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_spawn_enemy(scene_path: String, node_name: String, spawn_pos: Vector2, is_elite_flag: bool, floor_num: int, player_count: int) -> void:
+	var parent := _get_spawn_parent()
+	if parent.has_node(NodePath(node_name)):
+		return
+	var packed := load(scene_path) as PackedScene
+	if packed == null:
+		push_warning("Encounter '%s': không tải được scene '%s' trên client." % [name, scene_path])
+		return
+	_instantiate_enemy(packed, node_name, spawn_pos, is_elite_flag, floor_num, player_count)
 
 
 # ---------------------------------------------------------------- Vị trí spawn
@@ -256,5 +347,23 @@ func _find_players() -> Array:
 	return out
 
 
+func _get_floor_level() -> int:
+	if floor_level > 0:
+		return floor_level
+	return maxi(1, int(NetworkManager.cached_game_snapshot.get("current_floor", 1)))
+
+
+func _get_player_count() -> int:
+	if not NetworkManager.peers.is_empty():
+		return maxi(1, NetworkManager.peers.size())
+	return maxi(1, _players.size())
+
+
 func _is_authority() -> bool:
-	return not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
+	if NetworkManager.connection_state == NetworkManager.ConnectionState.DISCONNECTED:
+		return not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
+	return NetworkManager.is_host
+
+
+func _is_online_host() -> bool:
+	return NetworkManager.is_host and NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED and multiplayer.multiplayer_peer != null
