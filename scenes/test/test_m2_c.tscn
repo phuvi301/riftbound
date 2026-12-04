@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3 uid="uid://ci3o8x1vm0q5e"]
+[gd_scene format=3 uid="uid://ci3o8x1vm0q5e"]
 
 [ext_resource type="Script" path="res://scripts/test/test_m2_c.gd" id="1_test"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/room_base.tscn" id="2_room"]

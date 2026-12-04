@@ -149,7 +149,10 @@ func _on_start_from_menu() -> void:
 func transition_to_floor(target_floor_num: int) -> void:
 	if not NetworkManager.is_host:
 		return
-	rpc("_rpc_sync_floor_transition", target_floor_num)
+	if NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED and multiplayer.multiplayer_peer != null:
+		rpc("_rpc_sync_floor_transition", target_floor_num)
+	else:
+		_rpc_sync_floor_transition(target_floor_num)
 
 
 @rpc("authority", "call_local", "reliable")

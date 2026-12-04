@@ -14,15 +14,18 @@ const DUNGEON_SCENE: String = "res://scenes/test/test_m3_c.tscn"
 @onready var btn_solo: Button = $CenterContainer/MainVBox/BtnSolo
 @onready var btn_coop: Button = $CenterContainer/MainVBox/BtnCoop
 @onready var btn_codex: Button = $CenterContainer/MainVBox/BtnCodex
+@onready var btn_settings: Button = $CenterContainer/MainVBox/BtnSettings
 @onready var btn_quit: Button = $CenterContainer/MainVBox/BtnQuit
 @onready var lobby_ui: LobbyUI = $LobbyUI
 @onready var lore_codex: LoreCodex = $LoreCodex
+@onready var settings_ui: SettingsUI = $SettingsUI
 
 
 func _ready() -> void:
 	btn_solo.pressed.connect(_on_btn_solo_pressed)
 	btn_coop.pressed.connect(_on_btn_coop_pressed)
 	btn_codex.pressed.connect(_on_btn_codex_pressed)
+	btn_settings.pressed.connect(_on_btn_settings_pressed)
 	btn_quit.pressed.connect(_on_btn_quit_pressed)
 
 	lobby_ui.back_to_menu_requested.connect(_on_back_to_menu)
@@ -30,17 +33,20 @@ func _ready() -> void:
 	NetworkManager.join_in_progress_requested.connect(_on_join_in_progress_requested)
 
 	_show_main_menu()
+	AudioManager.play_bgm("menu")
 
 
 func open_menu() -> void:
 	visible = true
 	_show_main_menu()
+	AudioManager.play_bgm("menu")
 
 
 func _show_main_menu() -> void:
 	main_container.visible = true
 	lobby_ui.visible = false
 	lore_codex.visible = false
+	settings_ui.visible = false
 
 
 func _show_lobby() -> void:
@@ -49,20 +55,29 @@ func _show_lobby() -> void:
 
 
 func _on_btn_solo_pressed() -> void:
+	AudioManager.play_sfx("ui_click")
 	# Chơi đơn hoàn toàn ngoại tuyến, không mở cổng ENet
 	NetworkManager.start_solo()
 	_load_dungeon(DUNGEON_SCENE)
 
 
 func _on_btn_coop_pressed() -> void:
+	AudioManager.play_sfx("ui_click")
 	_show_lobby()
 
 
 func _on_btn_codex_pressed() -> void:
+	AudioManager.play_sfx("ui_click")
 	lore_codex.open_codex()
 
 
+func _on_btn_settings_pressed() -> void:
+	AudioManager.play_sfx("ui_click")
+	settings_ui.open_settings()
+
+
 func _on_back_to_menu() -> void:
+	AudioManager.play_sfx("ui_click")
 	_show_main_menu()
 
 
