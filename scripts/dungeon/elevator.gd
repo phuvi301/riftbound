@@ -11,8 +11,11 @@ signal floor_transition_triggered(target_floor: int)
 		is_active = val
 		_update_visuals()
 
+const TEX_ACTIVE: Texture2D = preload("res://assets/sprites/environment/elevator_active.png")
+const TEX_LOCKED: Texture2D = preload("res://assets/sprites/environment/elevator_locked.png")
+
 @onready var trigger_area: Area2D = $TriggerArea
-@onready var visual_platform: ColorRect = $VisualPlatform
+@onready var platform_sprite: Sprite2D = $PlatformSprite
 @onready var lbl_prompt: Label = $LblPrompt
 
 var _player_in_zone: Node2D = null
@@ -45,8 +48,8 @@ func _update_visuals() -> void:
 	if not is_inside_tree():
 		return
 
-	if visual_platform:
-		visual_platform.color = Color("#00E676") if is_active else Color("#757575")
+	if platform_sprite:
+		platform_sprite.texture = TEX_ACTIVE if is_active else TEX_LOCKED
 
 	if lbl_prompt:
 		lbl_prompt.text = "THANG MÁY TẦNG %d\n[E] Kích hoạt" % target_floor if is_active else "THANG MÁY [KHÓA]"

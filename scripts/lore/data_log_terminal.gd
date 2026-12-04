@@ -11,7 +11,7 @@ signal log_triggered(log_id: String, title: String, content: String)
 
 @onready var trigger_area: Area2D = $TriggerArea
 @onready var lbl_prompt: Label = $LblPrompt
-@onready var screen_rect: ColorRect = $VisualScreen
+@onready var terminal_sprite: Sprite2D = $TerminalSprite
 
 var _player_nearby: Node2D = null
 

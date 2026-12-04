@@ -54,7 +54,7 @@ func _ensure_local_ui() -> void:
 	var root_scene: Node = get_tree().current_scene
 	if root_scene == null:
 		return
-	if root_scene.find_child("HUDMinimal", true, false) == null:
+	if root_scene.find_child("HUDMinimal", true, false) == null and root_scene.find_child("RunHUD", true, false) == null:
 		var hud_scene: PackedScene = load("res://scenes/ui/hud_minimal.tscn") as PackedScene
 		if hud_scene != null:
 			var hud_inst: Node = hud_scene.instantiate()

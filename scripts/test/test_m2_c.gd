@@ -206,6 +206,12 @@ func _connect_doors_for_all_floors() -> void:
 	var f1_r1: RoomBase = $Dungeon/Floor1/Room1
 	var f1_r2: RoomBase = $Dungeon/Floor1/Room2
 	var f1_r3: RoomBase = $Dungeon/Floor1/Room3
+	f1_r1.configure_doors([Door.Direction.EAST])
+	f1_r2.configure_doors([Door.Direction.WEST, Door.Direction.EAST])
+	f1_r3.configure_doors([Door.Direction.WEST])
+	f1_r1.apply_floor_theme(1)
+	f1_r2.apply_floor_theme(1)
+	f1_r3.apply_floor_theme(1)
 
 	f1_r1.door_traversed.connect(func(dir, p):
 		if dir == Door.Direction.EAST:
@@ -231,6 +237,12 @@ func _connect_doors_for_all_floors() -> void:
 	var f2_r1: RoomBase = $Dungeon/Floor2/Room1
 	var f2_r2: RoomBase = $Dungeon/Floor2/Room2
 	var f2_r3: RoomBase = $Dungeon/Floor2/Room3
+	f2_r1.configure_doors([Door.Direction.EAST])
+	f2_r2.configure_doors([Door.Direction.WEST, Door.Direction.EAST])
+	f2_r3.configure_doors([Door.Direction.WEST])
+	f2_r1.apply_floor_theme(2)
+	f2_r2.apply_floor_theme(2)
+	f2_r3.apply_floor_theme(2)
 
 	f2_r1.door_traversed.connect(func(dir, p):
 		if dir == Door.Direction.EAST:
@@ -255,6 +267,10 @@ func _connect_doors_for_all_floors() -> void:
 	# Cửa Tầng 3: Room1 <-> Room2 (Phòng Lõi / Boss)
 	var f3_r1: RoomBase = $Dungeon/Floor3/Room1
 	var f3_r2: RoomBase = $Dungeon/Floor3/Room2
+	f3_r1.configure_doors([Door.Direction.EAST])
+	f3_r2.configure_doors([Door.Direction.WEST])
+	f3_r1.apply_floor_theme(3)
+	f3_r2.apply_floor_theme(3)
 
 	f3_r1.door_traversed.connect(func(dir, p):
 		if dir == Door.Direction.EAST:
@@ -471,11 +487,12 @@ func _move_player_to(player: Node2D, pos: Vector2) -> void:
 
 func _on_combat_teleport_requested(target_room_id: StringName, spawn_pos: Vector2) -> void:
 	_log("[COMBAT TELEPORT] Dịch chuyển toàn bộ người chơi về phòng combat %s!" % target_room_id)
+	var spread: Array[Vector2] = [Vector2.ZERO, Vector2(0, -24), Vector2(0, 24), Vector2(-24, 0)]
 	var offset_idx: int = 0
 	for child in players_container.get_children():
 		if child is CharacterBody2D:
-			var target: Vector2 = spawn_pos + Vector2(offset_idx * 30.0, 0)
-			_move_player_to(child, target)
+			var off: Vector2 = spread[offset_idx % spread.size()]
+			_move_player_to(child, spawn_pos + off)
 			offset_idx += 1
 
 
@@ -502,7 +519,7 @@ func _rpc_request_late_join_sync() -> void:
 	for child in enemies_container.get_children():
 		if child is Node2D and is_instance_valid(child) and not child.is_queued_for_deletion():
 			var dmg: Damageable = child.get_node_or_null("Damageable")
-			if dmg and dmg.is_dead:
+			if dmg == null or dmg.is_dead:
 				continue
 			live_payload.append({
 				"id": String(child.name),

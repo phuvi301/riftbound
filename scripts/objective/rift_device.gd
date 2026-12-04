@@ -17,8 +17,12 @@ enum State {
 		current_state = val
 		_update_visuals()
 
+const TEX_LOCKED: Texture2D = preload("res://assets/sprites/environment/rift_device_locked.png")
+const TEX_UNLOCKED: Texture2D = preload("res://assets/sprites/environment/rift_device_unlocked.png")
+const TEX_SEALED: Texture2D = preload("res://assets/sprites/environment/rift_device_sealed.png")
+
 @onready var trigger_area: Area2D = $TriggerArea
-@onready var visual_core: ColorRect = $VisualCore
+@onready var device_sprite: Sprite2D = $DeviceSprite
 @onready var lbl_prompt: Label = $LblPrompt
 @onready var anim_timer: Timer = $Timer
 
@@ -97,15 +101,18 @@ func _update_visuals() -> void:
 
 	match current_state:
 		State.LOCKED:
-			visual_core.color = Color("#E040FB") # Tím năng lượng bất ổn
+			if device_sprite:
+				device_sprite.texture = TEX_LOCKED
 			lbl_prompt.text = "THIẾT BỊ PHONG ẤN RIFT\n[BỊ KHÓA - CẦN HẠ BOSS]"
 			lbl_prompt.visible = (_player_nearby != null)
 		State.UNLOCKED:
-			visual_core.color = Color("#FFD700") # Vàng sẵn sàng phong ấn
+			if device_sprite:
+				device_sprite.texture = TEX_UNLOCKED
 			lbl_prompt.text = "THIẾT BỊ SẴN SÀNG!\n[E] PHONG ẤN RIFT"
 			lbl_prompt.visible = (_player_nearby != null)
 		State.SEALED:
-			visual_core.color = Color("#00E676") # Xanh lá đã niêm phong an toàn
+			if device_sprite:
+				device_sprite.texture = TEX_SEALED
 			lbl_prompt.text = "RIFT ĐÃ ĐƯỢC PHONG ẤN!"
 			lbl_prompt.visible = true
 

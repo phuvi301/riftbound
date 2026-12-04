@@ -18,6 +18,7 @@ script = ExtResource("1_m3")
 [node name="Enemies" type="Node2D" parent="."]
 
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
+layer = 5
 
 [node name="LblCurrentFloor" type="Label" parent="CanvasLayer"]
 anchors_preset = 5
@@ -175,6 +176,8 @@ theme_override_font_sizes/normal_font_size = 10
 bbcode_enabled = true
 scroll_following = true
 
+[node name="Minimap" parent="CanvasLayer" instance=ExtResource("5_minimap")]
+
 [node name="DataLogViewer" parent="CanvasLayer" instance=ExtResource("2_viewer")]
 visible = false
 
@@ -183,8 +186,6 @@ visible = false
 
 [node name="DefeatScreen" parent="CanvasLayer" instance=ExtResource("4_defeat")]
 visible = false
-
-[node name="Minimap" parent="CanvasLayer" instance=ExtResource("5_minimap")]
 
 [node name="PauseMenu" parent="CanvasLayer" instance=ExtResource("6_pause")]
 visible = false

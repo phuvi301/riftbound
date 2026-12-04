@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ui/hud_minimal.gd" id="1_hud"]
 
 [node name="HUDMinimal" type="CanvasLayer"]
+layer = 1
 script = ExtResource("1_hud")
 
 [node name="MarginContainer" type="MarginContainer" parent="."]
@@ -11,6 +12,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 theme_override_constants/margin_left = 16
 theme_override_constants/margin_top = 16
 theme_override_constants/margin_right = 16
@@ -20,6 +22,7 @@ theme_override_constants/margin_bottom = 16
 layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 0
+mouse_filter = 2
 
 [node name="HPLabel" type="Label" parent="MarginContainer/TopLeft"]
 layout_mode = 2
@@ -28,6 +31,7 @@ text = "HP: 100 / 100  |  Giáp: 5"
 [node name="HPBar" type="ProgressBar" parent="MarginContainer/TopLeft"]
 custom_minimum_size = Vector2(220, 16)
 layout_mode = 2
+mouse_filter = 2
 value = 100.0
 show_percentage = false
 
@@ -47,6 +51,7 @@ text = "Scrap: 0"
 layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 8
+mouse_filter = 2
 
 [node name="WeaponLabel" type="Label" parent="MarginContainer/BottomLeft"]
 layout_mode = 2

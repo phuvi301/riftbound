@@ -1,6 +1,7 @@
-[gd_scene load_steps=3 format=3 uid="uid://c53o1w6a3eqv1"]
+[gd_scene load_steps=4 format=3 uid="uid://c53o1w6a3eqv1"]
 
 [ext_resource type="Script" path="res://scripts/dungeon/elevator.gd" id="1_elevator"]
+[ext_resource type="Texture2D" path="res://assets/sprites/environment/elevator_active.png" id="2_elev_active"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_pad"]
 size = Vector2(96, 96)
@@ -8,19 +9,9 @@ size = Vector2(96, 96)
 [node name="Elevator" type="Node2D"]
 script = ExtResource("1_elevator")
 
-[node name="Border" type="ColorRect" parent="."]
-offset_left = -52.0
-offset_top = -52.0
-offset_right = 52.0
-offset_bottom = 52.0
-color = Color(0.2, 0.25, 0.35, 1)
-
-[node name="VisualPlatform" type="ColorRect" parent="."]
-offset_left = -48.0
-offset_top = -48.0
-offset_right = 48.0
-offset_bottom = 48.0
-color = Color(0, 0.901961, 0.462745, 1)
+[node name="PlatformSprite" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("2_elev_active")
 
 [node name="TriggerArea" type="Area2D" parent="."]
 collision_layer = 0

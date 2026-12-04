@@ -1,7 +1,9 @@
-[gd_scene load_steps=6 format=3 uid="uid://bvyy1eebm6q4t"]
+[gd_scene load_steps=8 format=3 uid="uid://bvyy1eebm6q4t"]
 
 [ext_resource type="Script" path="res://scripts/rooms/room_base.gd" id="1_room"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/door.tscn" id="2_door"]
+[ext_resource type="Texture2D" path="res://assets/tilesets/floor_1.png" id="3_floor1"]
+[ext_resource type="Texture2D" path="res://assets/tilesets/wall_panel.png" id="4_wall"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_area"]
 size = Vector2(1152, 608)
@@ -21,6 +23,16 @@ offset_top = -360.0
 offset_right = 640.0
 offset_bottom = 360.0
 color = Color(0.08, 0.09, 0.12, 1)
+
+[node name="FloorTexture" type="TextureRect" parent="."]
+texture_filter = 1
+texture_repeat = 2
+offset_left = -640.0
+offset_top = -360.0
+offset_right = 640.0
+offset_bottom = 360.0
+texture = ExtResource("3_floor1")
+stretch_mode = 1
 
 [node name="Decorations" type="Node2D" parent="."]
 
@@ -98,61 +110,85 @@ shape = SubResource("RectangleShape2D_wall_v_half")
 
 [node name="WallVisuals" type="Node2D" parent="."]
 
-[node name="TopLeft" type="ColorRect" parent="WallVisuals"]
+[node name="TopLeft" type="TextureRect" parent="WallVisuals"]
+texture_filter = 1
+texture_repeat = 2
 offset_left = -640.0
 offset_top = -360.0
 offset_right = -64.0
 offset_bottom = -312.0
-color = Color(0.15, 0.18, 0.24, 1)
+texture = ExtResource("4_wall")
+stretch_mode = 1
 
-[node name="TopRight" type="ColorRect" parent="WallVisuals"]
+[node name="TopRight" type="TextureRect" parent="WallVisuals"]
+texture_filter = 1
+texture_repeat = 2
 offset_left = 64.0
 offset_top = -360.0
 offset_right = 640.0
 offset_bottom = -312.0
-color = Color(0.15, 0.18, 0.24, 1)
+texture = ExtResource("4_wall")
+stretch_mode = 1
 
-[node name="BottomLeft" type="ColorRect" parent="WallVisuals"]
+[node name="BottomLeft" type="TextureRect" parent="WallVisuals"]
+texture_filter = 1
+texture_repeat = 2
 offset_left = -640.0
 offset_top = 312.0
 offset_right = -64.0
 offset_bottom = 360.0
-color = Color(0.15, 0.18, 0.24, 1)
+texture = ExtResource("4_wall")
+stretch_mode = 1
 
-[node name="BottomRight" type="ColorRect" parent="WallVisuals"]
+[node name="BottomRight" type="TextureRect" parent="WallVisuals"]
+texture_filter = 1
+texture_repeat = 2
 offset_left = 64.0
 offset_top = 312.0
 offset_right = 640.0
 offset_bottom = 360.0
-color = Color(0.15, 0.18, 0.24, 1)
+texture = ExtResource("4_wall")
+stretch_mode = 1
 
-[node name="LeftTop" type="ColorRect" parent="WallVisuals"]
+[node name="LeftTop" type="TextureRect" parent="WallVisuals"]
+texture_filter = 1
+texture_repeat = 2
 offset_left = -640.0
 offset_top = -360.0
 offset_right = -592.0
 offset_bottom = -64.0
-color = Color(0.15, 0.18, 0.24, 1)
+texture = ExtResource("4_wall")
+stretch_mode = 1
 
-[node name="LeftBottom" type="ColorRect" parent="WallVisuals"]
+[node name="LeftBottom" type="TextureRect" parent="WallVisuals"]
+texture_filter = 1
+texture_repeat = 2
 offset_left = -640.0
 offset_top = 64.0
 offset_right = -592.0
 offset_bottom = 360.0
-color = Color(0.15, 0.18, 0.24, 1)
+texture = ExtResource("4_wall")
+stretch_mode = 1
 
-[node name="RightTop" type="ColorRect" parent="WallVisuals"]
+[node name="RightTop" type="TextureRect" parent="WallVisuals"]
+texture_filter = 1
+texture_repeat = 2
 offset_left = 592.0
 offset_top = -360.0
 offset_right = 640.0
 offset_bottom = -64.0
-color = Color(0.15, 0.18, 0.24, 1)
+texture = ExtResource("4_wall")
+stretch_mode = 1
 
-[node name="RightBottom" type="ColorRect" parent="WallVisuals"]
+[node name="RightBottom" type="TextureRect" parent="WallVisuals"]
+texture_filter = 1
+texture_repeat = 2
 offset_left = 592.0
 offset_top = 64.0
 offset_right = 640.0
 offset_bottom = 360.0
-color = Color(0.15, 0.18, 0.24, 1)
+texture = ExtResource("4_wall")
+stretch_mode = 1
 
 [node name="RoomArea" type="Area2D" parent="."]
 collision_layer = 0

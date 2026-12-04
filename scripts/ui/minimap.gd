@@ -73,28 +73,64 @@ func _draw() -> void:
 	var focus_world_pos: Vector2 = _get_focus_world_pos()
 	var center_offset: Vector2 = size * 0.5
 
-	# 2. Vẽ các Phòng Dungeon
+	# 2. Vẽ hành lang nối & các Phòng Dungeon
 	if _rooms_container:
+		for child in _rooms_container.get_children():
+			if child is RoomBase:
+				_draw_room_corridors(child, focus_world_pos, center_offset, map_scale)
 		for child in _rooms_container.get_children():
 			if child is RoomBase:
 				_draw_room(child, focus_world_pos, center_offset, map_scale)
 
-	# 3. Vẽ Kẻ địch bằng chấm đỏ
+	# 3. Vẽ Kẻ địch còn sống bằng chấm đỏ (bỏ qua xác chết Sprite2D / node không phải enemy)
 	if _enemies_container:
 		for enemy in _enemies_container.get_children():
-			if enemy is Node2D and is_instance_valid(enemy):
-				var dmg: Damageable = enemy.get_node_or_null("Damageable")
-				if dmg and dmg.is_dead:
-					continue
-				var enemy_map_pos: Vector2 = _world_to_map(enemy.global_position, focus_world_pos, center_offset, map_scale)
-				var dot_radius: float = 4.5 if is_expanded else 3.0
-				draw_circle(enemy_map_pos, dot_radius, Color("#FF2A55"))
+			if not (enemy is Node2D) or not is_instance_valid(enemy) or enemy.is_queued_for_deletion():
+				continue
+			if not (enemy is BaseEnemy or enemy.is_in_group("enemies")):
+				continue
+			if enemy.has_method("is_dead") and enemy.is_dead():
+				continue
+			var dmg: Damageable = enemy.get_node_or_null("Damageable")
+			if dmg == null or dmg.is_dead:
+				continue
+			var enemy_map_pos: Vector2 = _world_to_map(enemy.global_position, focus_world_pos, center_offset, map_scale)
+			var dot_radius: float = 4.5 if is_expanded else 3.0
+			draw_circle(enemy_map_pos, dot_radius, Color("#FF2A55"))
 
 	# 4. Vẽ Người chơi bằng mũi tên khác màu
 	if _players_container:
 		for p in _players_container.get_children():
 			if p is CharacterBody2D and is_instance_valid(p):
 				_draw_player_arrow(p, focus_world_pos, center_offset, map_scale)
+
+
+func _draw_room_corridors(room: RoomBase, focus_pos: Vector2, center_offset: Vector2, map_scale: float) -> void:
+	if not room.doors_container:
+		return
+	var corridor_color := Color(0.24, 0.42, 0.58, 0.95)
+	var half_room: Vector2 = ROOM_WORLD_SIZE * 0.5
+	var thickness: float = maxf(3.0, 140.0 * map_scale)
+	for child in room.doors_container.get_children():
+		if child is Door and child.is_connected_door:
+			var p0: Vector2 = room.global_position
+			var p1: Vector2 = p0
+			match child.direction:
+				Door.Direction.NORTH:
+					p0.y -= half_room.y
+					p1.y -= 450.0
+				Door.Direction.SOUTH:
+					p0.y += half_room.y
+					p1.y += 450.0
+				Door.Direction.EAST:
+					p0.x += half_room.x
+					p1.x += 700.0
+				Door.Direction.WEST:
+					p0.x -= half_room.x
+					p1.x -= 700.0
+			var m0: Vector2 = _world_to_map(p0, focus_pos, center_offset, map_scale)
+			var m1: Vector2 = _world_to_map(p1, focus_pos, center_offset, map_scale)
+			draw_line(m0, m1, corridor_color, thickness)
 
 
 func _draw_room(room: RoomBase, focus_pos: Vector2, center_offset: Vector2, map_scale: float) -> void:

@@ -9,6 +9,7 @@ offset_left = 1034.0
 offset_top = 16.0
 offset_right = 1264.0
 offset_bottom = 181.0
+mouse_filter = 2
 script = ExtResource("1_minimap")
 
 [node name="LblHint" type="Label" parent="."]
