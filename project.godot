@@ -22,10 +22,6 @@ LoreManager="*res://scripts/lore/lore_manager.gd"
 SettingsManager="*res://scripts/settings/settings_manager.gd"
 AudioManager="*res://scripts/audio/audio_manager.gd"
 
-[audio]
-
-buses/default_bus_layout="res://default_bus_layout.tres"
-
 [display]
 
 window/size/viewport_width=1280
@@ -90,6 +86,10 @@ inventory={
 ]
 }
 
+[gui]
+
+theme/custom_font="res://assets/fonts/ChakraPetch-Medium.ttf"
+
 [layer_names]
 
 2d_physics/layer_1="Environment"
@@ -107,3 +107,4 @@ inventory={
 
 textures/canvas_textures/default_texture_filter=0
 rendering_device/driver.windows="d3d12"
+environment/defaults/default_clear_color=Color(0.03, 0.04, 0.065, 1)

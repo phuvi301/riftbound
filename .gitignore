@@ -2,6 +2,8 @@
 .godot/
 /android/
 
-# Agent instructions (local only)
+# Agent instructions & local tooling (local only)
 CLAUDE.md
 AGENTS.md
+.agents/
+.forge/

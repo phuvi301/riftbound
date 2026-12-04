@@ -80,6 +80,7 @@ room_type = 5
 [node name="Enemies" type="Node2D" parent="."]
 
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
+layer = 5
 
 [node name="LblCurrentFloor" type="Label" parent="CanvasLayer"]
 anchors_preset = 5

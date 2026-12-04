@@ -24,9 +24,13 @@ signal door_traversed(direction: int, player: Node2D)
 		is_locked = val
 		_update_door_state()
 
+const TEX_OPEN: Texture2D = preload("res://assets/sprites/environment/door_open.png")
+const TEX_LOCKED: Texture2D = preload("res://assets/sprites/environment/door_locked.png")
+const TEX_SEALED: Texture2D = preload("res://assets/sprites/environment/door_sealed.png")
+
 @onready var trigger_area: Area2D = $TriggerArea
 @onready var static_collider: CollisionShape2D = $StaticBody2D/CollisionShape2D
-@onready var visual_rect: ColorRect = $VisualRect
+@onready var door_sprite: Sprite2D = $DoorSprite
 @onready var label: Label = $Label
 
 var _is_transitioning: bool = false
@@ -47,8 +51,8 @@ func set_connected(connected: bool) -> void:
 			static_collider.set_deferred("disabled", false)
 		if trigger_area:
 			trigger_area.set_deferred("monitoring", false)
-		if visual_rect:
-			visual_rect.color = Color(0.15, 0.18, 0.24, 1)
+		if door_sprite:
+			door_sprite.texture = TEX_SEALED
 		if label:
 			label.visible = false
 	else:
@@ -83,8 +87,8 @@ func _update_door_state() -> void:
 		# Khi khóa thì bật vật cản chặn đường
 		static_collider.set_deferred("disabled", not is_locked)
 
-	if visual_rect:
-		visual_rect.color = Color("#FF2A55") if is_locked else Color("#00E676")
+	if door_sprite:
+		door_sprite.texture = TEX_LOCKED if is_locked else TEX_OPEN
 
 	if label:
 		var dir_str: String = Direction.keys()[direction]

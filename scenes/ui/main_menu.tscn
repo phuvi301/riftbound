@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/lobby.tscn" id="2_lobby"]
 [ext_resource type="PackedScene" path="res://scenes/lore/lore_codex.tscn" id="3_codex"]
 [ext_resource type="PackedScene" path="res://scenes/ui/settings_ui.tscn" id="4_settings"]
+[ext_resource type="Theme" path="res://resources/ui/riftbound_ui_theme.tres" id="5_theme"]
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -12,6 +13,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("5_theme")
 script = ExtResource("1_menu")
 
 [node name="Background" type="ColorRect" parent="."]

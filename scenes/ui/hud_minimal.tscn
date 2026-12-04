@@ -1,8 +1,41 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud_minimal.gd" id="1_hud"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/hud/hp_bar_empty.png" id="2_hp_bg"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/hud/armor_bar_empty.png" id="3_arm_bg"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/hud/dash_slot.png" id="4_dash"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/hud/skill_slot.png" id="5_skill"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/hud/ammo_icon.png" id="6_ammo"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/hud/ammo_counter_box.png" id="7_ammo_box"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/hud/scrap_icon.png" id="8_scrap"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/hud/data_icon.png" id="9_data"]
+[ext_resource type="FontFile" path="res://assets/fonts/ChakraPetch-Bold.ttf" id="10_font_bold"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/hud/weapon_slot.png" id="11_weapon_slot"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_bar_bg"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_fill"]
+bg_color = Color(0.88, 0.16, 0.22, 1)
+border_width_top = 2
+border_width_bottom = 2
+border_color = Color(1, 0.36, 0.38, 0.85)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_armor_fill"]
+bg_color = Color(0.36, 0.5, 0.68, 1)
+border_width_top = 2
+border_width_bottom = 2
+border_color = Color(0.62, 0.78, 0.94, 0.85)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
 
 [node name="HUDMinimal" type="CanvasLayer"]
+layer = 1
 script = ExtResource("1_hud")
 
 [node name="MarginContainer" type="MarginContainer" parent="."]
@@ -11,54 +44,339 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 16
-theme_override_constants/margin_right = 16
-theme_override_constants/margin_bottom = 16
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 18
 
-[node name="TopLeft" type="VBoxContainer" parent="MarginContainer"]
+[node name="TopLeft" type="HBoxContainer" parent="MarginContainer"]
 layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 12
 
-[node name="HPLabel" type="Label" parent="MarginContainer/TopLeft"]
+[node name="VitalsColumn" type="VBoxContainer" parent="MarginContainer/TopLeft"]
 layout_mode = 2
-text = "HP: 100 / 100  |  Giáp: 5"
+mouse_filter = 2
+theme_override_constants/separation = 2
 
-[node name="HPBar" type="ProgressBar" parent="MarginContainer/TopLeft"]
-custom_minimum_size = Vector2(220, 16)
+[node name="HPGroup" type="Control" parent="MarginContainer/TopLeft/VitalsColumn"]
+custom_minimum_size = Vector2(240, 72)
 layout_mode = 2
+mouse_filter = 2
+
+[node name="HPFrame" type="TextureRect" parent="MarginContainer/TopLeft/VitalsColumn/HPGroup"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_hp_bg")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HPBar" type="ProgressBar" parent="MarginContainer/TopLeft/VitalsColumn/HPGroup"]
+layout_mode = 0
+offset_left = 66.0
+offset_top = 27.0
+offset_right = 222.0
+offset_bottom = 45.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxEmpty_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_hp_fill")
 value = 100.0
 show_percentage = false
 
-[node name="DashLabel" type="Label" parent="MarginContainer/TopLeft"]
-layout_mode = 2
-text = "Dash [Space]: Sẵn sàng"
+[node name="HPLabel" type="Label" parent="MarginContainer/TopLeft/VitalsColumn/HPGroup"]
+layout_mode = 0
+offset_left = 66.0
+offset_top = 26.0
+offset_right = 222.0
+offset_bottom = 45.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.06, 0.1, 1)
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("10_font_bold")
+theme_override_font_sizes/font_size = 12
+text = "HP: 100 / 100"
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="PulseLabel" type="Label" parent="MarginContainer/TopLeft"]
+[node name="ArmorGroup" type="Control" parent="MarginContainer/TopLeft/VitalsColumn"]
+custom_minimum_size = Vector2(225, 62)
 layout_mode = 2
-text = "Pulse Dash [Q]: Sẵn sàng"
+mouse_filter = 2
 
-[node name="ScrapLabel" type="Label" parent="MarginContainer/TopLeft"]
+[node name="ArmorFrame" type="TextureRect" parent="MarginContainer/TopLeft/VitalsColumn/ArmorGroup"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_arm_bg")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ArmorBar" type="ProgressBar" parent="MarginContainer/TopLeft/VitalsColumn/ArmorGroup"]
+layout_mode = 0
+offset_left = 62.0
+offset_top = 19.0
+offset_right = 213.0
+offset_bottom = 40.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxEmpty_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_armor_fill")
+max_value = 20.0
+value = 5.0
+show_percentage = false
+
+[node name="ArmorLabel" type="Label" parent="MarginContainer/TopLeft/VitalsColumn/ArmorGroup"]
+layout_mode = 0
+offset_left = 62.0
+offset_top = 18.0
+offset_right = 213.0
+offset_bottom = 40.0
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.06, 0.1, 1)
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("10_font_bold")
+theme_override_font_sizes/font_size = 11
+text = "ARMOR: 5"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SkillsRow" type="HBoxContainer" parent="MarginContainer/TopLeft/VitalsColumn"]
 layout_mode = 2
-text = "Scrap: 0"
+mouse_filter = 2
+theme_override_constants/separation = 12
 
-[node name="BottomLeft" type="VBoxContainer" parent="MarginContainer"]
+[node name="DashBox" type="VBoxContainer" parent="MarginContainer/TopLeft/VitalsColumn/SkillsRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="DashIcon" type="TextureRect" parent="MarginContainer/TopLeft/VitalsColumn/SkillsRow/DashBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("4_dash")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DashLabel" type="Label" parent="MarginContainer/TopLeft/VitalsColumn/SkillsRow/DashBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.96, 1, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.06, 0.1, 1)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("10_font_bold")
+theme_override_font_sizes/font_size = 11
+text = "[SPACE]"
+horizontal_alignment = 1
+
+[node name="PulseBox" type="VBoxContainer" parent="MarginContainer/TopLeft/VitalsColumn/SkillsRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="PulseIcon" type="TextureRect" parent="MarginContainer/TopLeft/VitalsColumn/SkillsRow/PulseBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("5_skill")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PulseLabel" type="Label" parent="MarginContainer/TopLeft/VitalsColumn/SkillsRow/PulseBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.06, 0.1, 1)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("10_font_bold")
+theme_override_font_sizes/font_size = 11
+text = "[Q]"
+horizontal_alignment = 1
+
+[node name="ResourcesColumn" type="VBoxContainer" parent="MarginContainer/TopLeft"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="ScrapRow" type="HBoxContainer" parent="MarginContainer/TopLeft/ResourcesColumn"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="ScrapIcon" type="TextureRect" parent="MarginContainer/TopLeft/ResourcesColumn/ScrapRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("8_scrap")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ScrapLabel" type="Label" parent="MarginContainer/TopLeft/ResourcesColumn/ScrapRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.25, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.06, 0.1, 1)
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("10_font_bold")
+theme_override_font_sizes/font_size = 16
+text = "0"
+vertical_alignment = 1
+
+[node name="DataRow" type="HBoxContainer" parent="MarginContainer/TopLeft/ResourcesColumn"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="DataIcon" type="TextureRect" parent="MarginContainer/TopLeft/ResourcesColumn/DataRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("9_data")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DataLabel" type="Label" parent="MarginContainer/TopLeft/ResourcesColumn/DataRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.42, 1, 0.65, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.06, 0.1, 1)
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("10_font_bold")
+theme_override_font_sizes/font_size = 16
+text = "0"
+vertical_alignment = 1
+
+[node name="BottomLeft" type="HBoxContainer" parent="MarginContainer"]
 layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 8
+mouse_filter = 2
+theme_override_constants/separation = 14
 
-[node name="WeaponLabel" type="Label" parent="MarginContainer/BottomLeft"]
+[node name="WeaponBox" type="VBoxContainer" parent="MarginContainer/BottomLeft"]
 layout_mode = 2
-text = "Vũ khí: Pistol"
+size_flags_vertical = 8
+mouse_filter = 2
+theme_override_constants/separation = 2
 
-[node name="AmmoLabel" type="Label" parent="MarginContainer/BottomLeft"]
+[node name="WeaponSlot" type="Control" parent="MarginContainer/BottomLeft/WeaponBox"]
+custom_minimum_size = Vector2(76, 51)
 layout_mode = 2
-text = "Đạn: 12 / 12"
+mouse_filter = 2
+
+[node name="WeaponSlotFrame" type="TextureRect" parent="MarginContainer/BottomLeft/WeaponBox/WeaponSlot"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("11_weapon_slot")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="WeaponIcon" type="TextureRect" parent="MarginContainer/BottomLeft/WeaponBox/WeaponSlot"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 8.0
+offset_right = -10.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="WeaponLabel" type="Label" parent="MarginContainer/BottomLeft/WeaponBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.94, 1, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.06, 0.1, 1)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("10_font_bold")
+theme_override_font_sizes/font_size = 11
+text = "Pistol"
+horizontal_alignment = 1
+
+[node name="AmmoRow" type="HBoxContainer" parent="MarginContainer/BottomLeft"]
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="AmmoIcon" type="TextureRect" parent="MarginContainer/BottomLeft/AmmoRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(28, 36)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("6_ammo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="AmmoBox" type="Control" parent="MarginContainer/BottomLeft/AmmoRow"]
+custom_minimum_size = Vector2(120, 51)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="AmmoFrame" type="TextureRect" parent="MarginContainer/BottomLeft/AmmoRow/AmmoBox"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("7_ammo_box")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="AmmoLabel" type="Label" parent="MarginContainer/BottomLeft/AmmoRow/AmmoBox"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_right = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.06, 0.1, 1)
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("10_font_bold")
+theme_override_font_sizes/font_size = 15
+text = "12 / 12"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="ControlsHint" type="Label" parent="MarginContainer"]
 layout_mode = 2
-size_flags_horizontal = 8
-size_flags_vertical = 0
-text = "WASD: Di chuyển | Chuột: Ngắm & Bắn | 1-4 / Cuộn: Đổi súng | R: Nạp | Space: Dash | Q: Pulse Dash | Tab: Module"
-horizontal_alignment = 2
+size_flags_horizontal = 4
+size_flags_vertical = 8
+theme_override_colors/font_color = Color(0.84, 0.9, 0.96, 0.88)
+theme_override_colors/font_outline_color = Color(0.04, 0.06, 0.1, 0.95)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("10_font_bold")
+theme_override_font_sizes/font_size = 11
+text = "WASD: Di chuyển | Chuột: Bắn | 1-4: Đổi súng | R: Nạp | Space: Dash | Q: Pulse | Tab: Module | M: Bản đồ"
+horizontal_alignment = 1

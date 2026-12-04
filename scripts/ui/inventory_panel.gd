@@ -1,14 +1,16 @@
 class_name InventoryPanel
 extends CanvasLayer
-## Bảng tùy chỉnh vũ khí & 8 module (nhấn Tab để mở/đóng).
-## Hiển thị 4 vũ khí, 4 slot module, danh sách 8 module và so sánh chỉ số trước/sau.
+## Bảng tùy chỉnh vũ khí & 8 module (nhấn Tab để mở/đóng) theo bố cục khung inventory_panel.png:
+## 4 ô socket dọc bên trái -> hiển thị vũ khí trung tâm -> danh sách module bên phải -> thanh chỉ số đáy.
 
-@onready var root_panel: PanelContainer = $CenterContainer/PanelContainer
-@onready var weapons_row: HBoxContainer = $CenterContainer/PanelContainer/MarginContainer/VBox/WeaponsRow
-@onready var slots_box: VBoxContainer = $CenterContainer/PanelContainer/MarginContainer/VBox/ContentRow/SlotsColumn/SlotsBox
-@onready var modules_grid: GridContainer = $CenterContainer/PanelContainer/MarginContainer/VBox/ContentRow/AvailableColumn/ScrollContainer/ModulesGrid
-@onready var stats_label: Label = $CenterContainer/PanelContainer/MarginContainer/VBox/StatsPanel/StatsLabel
-@onready var close_btn: Button = $CenterContainer/PanelContainer/MarginContainer/VBox/HeaderRow/CloseButton
+@onready var root_panel: PanelContainer = $CenterContainer/RootVBox/PanelContainer
+@onready var weapons_row: HBoxContainer = $CenterContainer/RootVBox/TopBar/WeaponsRow
+@onready var slots_box: Control = $CenterContainer/RootVBox/PanelContainer/OverlayLayout/SlotsBox
+@onready var weapon_title: Label = $CenterContainer/RootVBox/PanelContainer/OverlayLayout/WeaponDisplay/WeaponTitle
+@onready var weapon_art: TextureRect = $CenterContainer/RootVBox/PanelContainer/OverlayLayout/WeaponDisplay/WeaponArt
+@onready var modules_grid: BoxContainer = $CenterContainer/RootVBox/PanelContainer/OverlayLayout/ScrollContainer/ListMargin/ModulesGrid
+@onready var stats_label: Label = $CenterContainer/RootVBox/PanelContainer/OverlayLayout/StatsLabel
+@onready var close_btn: Button = $CenterContainer/RootVBox/TopBar/CloseButton
 
 var _player: Player = null
 var _available_modules: Array[ModuleData] = []
@@ -25,11 +27,21 @@ const MODULE_PATHS: Array[String] = [
 	"res://resources/modules/trigger_rapid.tres",
 ]
 
-const SLOT_NAMES := {
-	ModuleData.SlotType.BARREL: "Barrel (Nòng)",
-	ModuleData.SlotType.MAGAZINE: "Magazine (Băng)",
-	ModuleData.SlotType.CORE: "Core (Lõi)",
-	ModuleData.SlotType.TRIGGER: "Trigger (Cò)",
+const FONT_BOLD: FontFile = preload("res://assets/fonts/ChakraPetch-Bold.ttf")
+
+# Tọa độ 4 ô socket đo chính xác từ inventory_panel.png (780x366 @ 1.2x trong 936x440)
+const SOCKET_RECTS: Array[Rect2] = [
+	Rect2(58.0, 56.0, 57.0, 52.0),
+	Rect2(58.0, 136.0, 57.0, 52.0),
+	Rect2(58.0, 217.0, 57.0, 52.0),
+	Rect2(58.0, 299.0, 57.0, 52.0),
+]
+
+const SLOT_SHORT_NAMES := {
+	ModuleData.SlotType.BARREL: "Nòng",
+	ModuleData.SlotType.MAGAZINE: "Băng",
+	ModuleData.SlotType.CORE: "Lõi",
+	ModuleData.SlotType.TRIGGER: "Cò",
 }
 
 
@@ -42,8 +54,11 @@ func _ready() -> void:
 			_available_modules.append(mod)
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("inventory"):
+		var focused: Control = get_viewport().gui_get_focus_owner()
+		if focused is LineEdit or focused is TextEdit:
+			return
 		toggle_panel()
 		get_viewport().set_input_as_handled()
 
@@ -53,8 +68,14 @@ func bind_player(player: Player) -> void:
 	if _player == null:
 		return
 	var wc: WeaponController = _player.weapon_controller
-	wc.weapon_changed.connect(func(_n: String) -> void: _refresh_ui())
-	wc.modules_changed.connect(_refresh_ui)
+	if not wc.weapon_changed.is_connected(_on_weapon_changed_refresh):
+		wc.weapon_changed.connect(_on_weapon_changed_refresh)
+	if not wc.modules_changed.is_connected(_refresh_ui):
+		wc.modules_changed.connect(_refresh_ui)
+	_refresh_ui()
+
+
+func _on_weapon_changed_refresh(_n: String) -> void:
 	_refresh_ui()
 
 
@@ -71,6 +92,7 @@ func _refresh_ui() -> void:
 	if _player == null:
 		return
 	_build_weapon_buttons()
+	_update_weapon_display()
 	_build_slot_rows()
 	_build_available_modules()
 	_update_stats_label()
@@ -87,10 +109,21 @@ func _build_weapon_buttons() -> void:
 		btn.text = "[%d] %s" % [i + 1, w.display_name]
 		btn.icon = w.sprite_texture
 		btn.expand_icon = true
-		btn.custom_minimum_size = Vector2(140, 36)
+		btn.custom_minimum_size = Vector2(150, 38)
+		btn.add_theme_font_override("font", FONT_BOLD)
 		btn.disabled = (i == wc.current_weapon_index)
 		btn.pressed.connect(func() -> void: wc.switch_weapon(i))
 		weapons_row.add_child(btn)
+
+
+func _update_weapon_display() -> void:
+	var wc: WeaponController = _player.weapon_controller
+	if wc.weapon_data == null:
+		return
+	if weapon_title:
+		weapon_title.text = wc.weapon_data.display_name.to_upper()
+	if weapon_art:
+		weapon_art.texture = wc.weapon_data.sprite_texture
 
 
 func _build_slot_rows() -> void:
@@ -98,45 +131,67 @@ func _build_slot_rows() -> void:
 		c.queue_free()
 
 	var wc: WeaponController = _player.weapon_controller
-	for slot_type: ModuleData.SlotType in [
+	var slot_types: Array[ModuleData.SlotType] = [
 		ModuleData.SlotType.BARREL,
 		ModuleData.SlotType.MAGAZINE,
 		ModuleData.SlotType.CORE,
 		ModuleData.SlotType.TRIGGER,
-	]:
-		var row: HBoxContainer = HBoxContainer.new()
-		row.custom_minimum_size = Vector2(0, 38)
+	]
+	var empty_style := StyleBoxEmpty.new()
 
-		var slot_lbl: Label = Label.new()
-		slot_lbl.text = SLOT_NAMES[slot_type]
-		slot_lbl.custom_minimum_size = Vector2(115, 0)
-		row.add_child(slot_lbl)
-
+	for idx: int in range(slot_types.size()):
+		var slot_type: ModuleData.SlotType = slot_types[idx]
+		var rect: Rect2 = SOCKET_RECTS[idx]
 		var equipped: ModuleData = wc.modules.get(slot_type, null)
-		if equipped != null:
-			var icon_rect: TextureRect = TextureRect.new()
+
+		var slot_btn: Button = Button.new()
+		slot_btn.position = rect.position
+		slot_btn.size = rect.size
+		slot_btn.flat = true
+		slot_btn.add_theme_stylebox_override("normal", empty_style)
+		slot_btn.add_theme_stylebox_override("hover", empty_style)
+		slot_btn.add_theme_stylebox_override("pressed", empty_style)
+		slot_btn.add_theme_stylebox_override("disabled", empty_style)
+		slot_btn.add_theme_stylebox_override("focus", empty_style)
+
+		var content := VBoxContainer.new()
+		content.set_anchors_preset(Control.PRESET_FULL_RECT)
+		content.alignment = BoxContainer.ALIGNMENT_CENTER
+		content.add_theme_constant_override("separation", 0)
+		content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot_btn.add_child(content)
+
+		if equipped != null and equipped.icon_texture != null:
+			var icon_rect := TextureRect.new()
+			icon_rect.custom_minimum_size = Vector2(32, 32)
+			icon_rect.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			icon_rect.texture = equipped.icon_texture
-			icon_rect.custom_minimum_size = Vector2(28, 28)
+			icon_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			row.add_child(icon_rect)
+			icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			content.add_child(icon_rect)
 
-			var name_lbl: Label = Label.new()
-			name_lbl.text = equipped.display_name
-			name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			row.add_child(name_lbl)
+		var lbl := Label.new()
+		lbl.text = SLOT_SHORT_NAMES[slot_type]
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.add_theme_font_override("font", FONT_BOLD)
+		lbl.add_theme_font_size_override("font_size", 11 if equipped == null else 10)
+		lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.05, 0.09, 1.0))
+		lbl.add_theme_constant_override("outline_size", 3)
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		content.add_child(lbl)
 
-			var unequip_btn: Button = Button.new()
-			unequip_btn.text = "Gỡ"
-			unequip_btn.pressed.connect(func() -> void: wc.unequip_module(slot_type))
-			row.add_child(unequip_btn)
+		if equipped != null:
+			lbl.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0, 1.0))
+			slot_btn.tooltip_text = "%s: %s\n(Nhấn để gỡ)" % [SLOT_SHORT_NAMES[slot_type], equipped.display_name]
+			slot_btn.pressed.connect(func() -> void: wc.unequip_module(slot_type))
 		else:
-			var empty_lbl: Label = Label.new()
-			empty_lbl.text = "(Trống)"
-			empty_lbl.modulate = Color(0.6, 0.65, 0.7, 1.0)
-			empty_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			row.add_child(empty_lbl)
+			lbl.add_theme_color_override("font_color", Color(0.86, 0.94, 1.0, 1.0))
+			slot_btn.tooltip_text = "%s (Trống)" % SLOT_SHORT_NAMES[slot_type]
+			slot_btn.disabled = true
 
-		slots_box.add_child(row)
+		slots_box.add_child(slot_btn)
 
 
 func _build_available_modules() -> void:
@@ -147,13 +202,60 @@ func _build_available_modules() -> void:
 	for mod: ModuleData in _available_modules:
 		var is_equipped: bool = (wc.modules.get(mod.slot_type, null) == mod)
 		var btn: Button = Button.new()
-		btn.custom_minimum_size = Vector2(230, 48)
-		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.icon = mod.icon_texture
-		btn.expand_icon = true
-		var tag: String = " [Đang gắn]" if is_equipped else ""
-		btn.text = "%s%s\n%s" % [mod.display_name, tag, mod.description]
+		btn.custom_minimum_size = Vector2(0, 58)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.focus_mode = Control.FOCUS_NONE
 		btn.disabled = is_equipped
+
+		var margin := MarginContainer.new()
+		margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+		margin.add_theme_constant_override("margin_left", 10)
+		margin.add_theme_constant_override("margin_top", 6)
+		margin.add_theme_constant_override("margin_right", 10)
+		margin.add_theme_constant_override("margin_bottom", 6)
+		margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(margin)
+
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		margin.add_child(row)
+
+		var icon_rect := TextureRect.new()
+		icon_rect.custom_minimum_size = Vector2(36, 36)
+		icon_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		icon_rect.texture = mod.icon_texture
+		icon_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(icon_rect)
+
+		var text_col := VBoxContainer.new()
+		text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		text_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		text_col.add_theme_constant_override("separation", 1)
+		text_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(text_col)
+
+		var tag: String = " [Đang gắn]" if is_equipped else ""
+		var title_lbl := Label.new()
+		title_lbl.text = "%s%s" % [mod.display_name, tag]
+		title_lbl.add_theme_font_override("font", FONT_BOLD)
+		title_lbl.add_theme_font_size_override("font_size", 11)
+		title_lbl.add_theme_color_override("font_color", Color(0.38, 0.96, 1.0, 1.0) if is_equipped else Color(0.96, 0.98, 1.0, 1.0))
+		title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		text_col.add_child(title_lbl)
+
+		var desc_lbl := Label.new()
+		desc_lbl.text = mod.description
+		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc_lbl.add_theme_font_override("font", FONT_BOLD)
+		desc_lbl.add_theme_font_size_override("font_size", 10)
+		desc_lbl.add_theme_color_override("font_color", Color(0.75, 0.92, 1.0, 0.92) if is_equipped else Color(0.82, 0.89, 0.96, 0.92))
+		desc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		text_col.add_child(desc_lbl)
+
 		btn.pressed.connect(func() -> void:
 			_hovered_module = null
 			wc.equip_module(mod)
@@ -178,17 +280,17 @@ func _update_stats_label() -> void:
 
 	if _hovered_module == null:
 		var fx: Array[String] = []
-		if cur.piercing: fx.append("Xuyên mục tiêu")
+		if cur.piercing: fx.append("Xuyên")
 		if cur.chain_lightning: fx.append("Điện lan")
 		var fx_str: String = ", ".join(fx) if not fx.is_empty() else "Không"
 		stats_label.text = (
-			"Chỉ số hiện tại (%s):  Damage: %.1f (x%d pellet)  |  Tốc độ bắn: %.2f/s  |  Băng đạn: %d  |  Nạp: %.2fs  |  Tản đạn: %.1f°  |  Burst: %d  |  Hiệu ứng: %s"
+			"CHỈ SỐ (%s):  Damage: %.1f (x%d)  |  Tốc độ: %.2f/s  |  Băng: %d  |  Nạp: %.2fs  |  Tản: %.1f°  |  Burst: %d  |  Hiệu ứng: %s"
 			% [wc.weapon_data.display_name, cur.damage, cur.pellets, cur.fire_rate, cur.magazine_size, cur.reload_time, cur.spread_deg, cur.burst_count, fx_str]
 		)
 	else:
 		var nxt: Dictionary = wc.get_stats_summary(_hovered_module)
 		stats_label.text = (
-			"Xem trước [%s]:  Damage: %.1f -> %.1f  |  Bắn: %.2f -> %.2f/s  |  Băng: %d -> %d  |  Nạp: %.2f -> %.2fs  |  Tản: %.1f° -> %.1f°  |  Burst: %d -> %d"
+			"XEM TRƯỚC [%s]:  Damage: %.1f -> %.1f  |  Bắn: %.2f -> %.2f/s  |  Băng: %d -> %d  |  Nạp: %.2f -> %.2fs  |  Tản: %.1f° -> %.1f°  |  Burst: %d -> %d"
 			% [
 				_hovered_module.display_name,
 				cur.damage, nxt.damage,

@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/minimap.tscn" id="5_minimap"]
 [ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="6_pause"]
 [ext_resource type="PackedScene" path="res://scenes/ui/main_menu.tscn" id="7_main_menu"]
+[ext_resource type="FontFile" path="res://assets/fonts/ChakraPetch-Bold.ttf" id="8_font_bold"]
 
 [node name="TestM3C" type="Node2D"]
 script = ExtResource("1_m3")
@@ -18,18 +19,21 @@ script = ExtResource("1_m3")
 [node name="Enemies" type="Node2D" parent="."]
 
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
+layer = 5
 
 [node name="LblCurrentFloor" type="Label" parent="CanvasLayer"]
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -280.0
-offset_top = 16.0
+offset_top = 14.0
 offset_right = 280.0
-offset_bottom = 44.0
+offset_bottom = 42.0
 grow_horizontal = 2
-theme_override_colors/font_color = Color(0, 0.823529, 1, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_colors/font_color = Color(0, 0.86, 1, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.06, 0.1, 1)
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("8_font_bold")
 theme_override_font_sizes/font_size = 15
 text = "TẦNG 1: KHU TIẾP CẬN (5-7 PHÒNG)"
 horizontal_alignment = 1
@@ -39,17 +43,20 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -300.0
-offset_top = 44.0
+offset_top = 40.0
 offset_right = 300.0
-offset_bottom = 68.0
+offset_bottom = 66.0
 grow_horizontal = 2
-theme_override_colors/font_color = Color(1, 0.843137, 0.25, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
+theme_override_colors/font_color = Color(1, 0.86, 0.28, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.06, 0.1, 1)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("8_font_bold")
 theme_override_font_sizes/font_size = 12
 text = "Mục tiêu: Tìm Thang máy xuống Tầng 2"
 horizontal_alignment = 1
 
 [node name="LblControlsHint" type="Label" parent="CanvasLayer"]
+visible = false
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
@@ -64,26 +71,51 @@ theme_override_font_sizes/font_size = 11
 text = "WASD: Di chuyển | Chuột: Ngắm/Bắn | Space: Dash | R: Nạp đạn | E: Tương tác | M: Bản đồ | F1: Debug | ESC: Menu"
 
 [node name="BtnToggleUI" type="Button" parent="CanvasLayer"]
-offset_left = 16.0
-offset_top = 16.0
-offset_right = 186.0
-offset_bottom = 44.0
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -196.0
+offset_top = -40.0
+offset_right = -16.0
+offset_bottom = -12.0
+grow_horizontal = 0
+grow_vertical = 0
+focus_mode = 0
+theme_override_fonts/font = ExtResource("8_font_bold")
 theme_override_font_sizes/font_size = 12
 text = "Ẩn Bảng Điều Khiển (F1)"
 
 [node name="BtnMenu" type="Button" parent="CanvasLayer"]
-offset_left = 194.0
-offset_top = 16.0
-offset_right = 294.0
-offset_bottom = 44.0
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -304.0
+offset_top = -40.0
+offset_right = -204.0
+offset_bottom = -12.0
+grow_horizontal = 0
+grow_vertical = 0
+focus_mode = 0
+theme_override_fonts/font = ExtResource("8_font_bold")
 theme_override_font_sizes/font_size = 12
 text = "Menu (ESC)"
 
 [node name="ControlPanel" type="Panel" parent="CanvasLayer"]
-offset_left = 16.0
-offset_top = 52.0
-offset_right = 740.0
-offset_bottom = 310.0
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -560.0
+offset_top = -272.0
+offset_right = -16.0
+offset_bottom = -48.0
+grow_horizontal = 0
+grow_vertical = 0
 
 [node name="VBox" type="VBoxContainer" parent="CanvasLayer/ControlPanel"]
 layout_mode = 1
@@ -119,6 +151,7 @@ theme_override_constants/separation = 6
 
 [node name="BtnHost" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxNet"]
 layout_mode = 2
+focus_mode = 0
 theme_override_font_sizes/font_size = 11
 text = "Tạo Host (P1)"
 
@@ -131,16 +164,19 @@ placeholder_text = "IP Host"
 
 [node name="BtnJoin" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxNet"]
 layout_mode = 2
+focus_mode = 0
 theme_override_font_sizes/font_size = 11
 text = "Tham gia (P2)"
 
 [node name="BtnHostLeave" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxNet"]
 layout_mode = 2
+focus_mode = 0
 theme_override_font_sizes/font_size = 11
 text = "Host Rời"
 
 [node name="BtnDisconnect" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxNet"]
 layout_mode = 2
+focus_mode = 0
 theme_override_font_sizes/font_size = 11
 text = "Ngắt kết nối"
 
@@ -150,21 +186,25 @@ theme_override_constants/separation = 6
 
 [node name="BtnClearCombat" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxCombat"]
 layout_mode = 2
+focus_mode = 0
 theme_override_font_sizes/font_size = 11
 text = "Dọn Sạch Quái"
 
 [node name="BtnNextFloor" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxCombat"]
 layout_mode = 2
+focus_mode = 0
 theme_override_font_sizes/font_size = 11
 text = "Chuyển Tầng Kế"
 
 [node name="BtnUnlockRift" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxCombat"]
 layout_mode = 2
+focus_mode = 0
 theme_override_font_sizes/font_size = 11
 text = "Mở Khóa Rift (Cheat)"
 
 [node name="BtnSimDefeat" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxCombat"]
 layout_mode = 2
+focus_mode = 0
 theme_override_font_sizes/font_size = 11
 text = "Giả Lập Thua (Defeat)"
 
@@ -175,6 +215,8 @@ theme_override_font_sizes/normal_font_size = 10
 bbcode_enabled = true
 scroll_following = true
 
+[node name="Minimap" parent="CanvasLayer" instance=ExtResource("5_minimap")]
+
 [node name="DataLogViewer" parent="CanvasLayer" instance=ExtResource("2_viewer")]
 visible = false
 
@@ -183,8 +225,6 @@ visible = false
 
 [node name="DefeatScreen" parent="CanvasLayer" instance=ExtResource("4_defeat")]
 visible = false
-
-[node name="Minimap" parent="CanvasLayer" instance=ExtResource("5_minimap")]
 
 [node name="PauseMenu" parent="CanvasLayer" instance=ExtResource("6_pause")]
 visible = false
