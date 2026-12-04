@@ -181,6 +181,7 @@ func _finish_reload() -> void:
 
 func _spawn_shot(aim_direction: Vector2) -> void:
 	var spawn_pos: Vector2 = muzzle_point.global_position if muzzle_point != null else global_position
+	VfxOneShot.spawn(get_tree(), &"muzzle_flash", spawn_pos, aim_direction.angle(), 0.7)
 	var spread_rad: float = deg_to_rad(get_effective_spread_deg())
 	var pellets: int = weapon_data.pellets
 	var dmg: float = get_effective_damage()
@@ -214,6 +215,16 @@ func _rpc_spawn_remote_shots(shots_payload: Array) -> void:
 	var owner_player: Node = get_parent().get_parent() if get_parent() else null
 	if owner_player != null and owner_player.get("peer_id") != multiplayer.get_remote_sender_id():
 		return
+
+	if not shots_payload.is_empty():
+		var first_shot: Dictionary = shots_payload[0]
+		VfxOneShot.spawn(
+			get_tree(),
+			&"muzzle_flash",
+			first_shot.get("pos", global_position),
+			(first_shot.get("dir", Vector2.RIGHT) as Vector2).angle(),
+			0.7
+		)
 
 	for item in shots_payload:
 		var proj: Projectile = projectile_scene.instantiate() as Projectile

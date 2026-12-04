@@ -1,0 +1,30 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/shop_station.gd" id="1_station"]
+[ext_resource type="Texture2D" path="res://assets/sprites/items/shop_terminal.png" id="2_tex"]
+[ext_resource type="PackedScene" path="res://scenes/ui/shop_panel.tscn" id="3_panel"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_shop"]
+radius = 28.0
+
+[node name="ShopStation" type="Area2D"]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_station")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_shop")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_tex")
+
+[node name="PromptLabel" type="Label" parent="."]
+offset_left = -48.0
+offset_top = -34.0
+offset_right = 48.0
+offset_bottom = -16.0
+theme_override_font_sizes/font_size = 10
+text = "[E] Mở Shop"
+horizontal_alignment = 1
+
+[node name="ShopPanel" parent="." instance=ExtResource("3_panel")]

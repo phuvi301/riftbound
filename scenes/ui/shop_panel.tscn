@@ -1,0 +1,78 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/shop_panel.gd" id="1_shop"]
+
+[node name="ShopPanel" type="CanvasLayer"]
+layer = 12
+script = ExtResource("1_shop")
+
+[node name="Dimmer" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.05, 0.08, 0.72)
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PanelContainer" type="PanelContainer" parent="CenterContainer"]
+custom_minimum_size = Vector2(460, 280)
+layout_mode = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="CenterContainer/PanelContainer"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 16
+
+[node name="VBox" type="VBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "TRẠM TIẾP TẾ (SHOP)"
+
+[node name="ScrapLabel" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBox/HeaderRow"]
+layout_mode = 2
+text = "Scrap: 0"
+
+[node name="CloseButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBox/HeaderRow"]
+layout_mode = 2
+text = "Đóng"
+
+[node name="ItemsBox" type="VBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BtnBuyHP" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBox/ItemsBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "HP Cell (+30 HP) — 15 Scrap"
+
+[node name="BtnBuyShield" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBox/ItemsBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Shield Cell (+2 Giáp, +10 HP) — 20 Scrap"
+
+[node name="BtnBuyModule" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBox/ItemsBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Module Ngẫu Nhiên (Tự gắn vào súng) — 30 Scrap"
+
+[node name="StatusLabel" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBox"]
+layout_mode = 2
+text = "Chọn vật phẩm cần mua:"
+autowrap_mode = 2

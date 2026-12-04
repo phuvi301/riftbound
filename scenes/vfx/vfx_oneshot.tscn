@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="SpriteFrames" path="res://assets/sprites/vfx/combat_vfx.tres" id="1_frames"]
+[ext_resource type="Script" path="res://scripts/vfx/vfx_oneshot.gd" id="2_script"]
+
+[node name="VfxOneShot" type="AnimatedSprite2D"]
+z_index = 5
+texture_filter = 1
+sprite_frames = ExtResource("1_frames")
+animation = &"hit_impact"
+script = ExtResource("2_script")

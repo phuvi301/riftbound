@@ -46,6 +46,7 @@ func _on_body_entered(body: Node2D) -> void:
 		return
 	# Va chạm tường/vật cản (Layer 1: Environment)
 	if body is StaticBody2D or body is TileMapLayer:
+		VfxOneShot.spawn(get_tree(), &"hit_impact", global_position, rotation, 0.65)
 		queue_free()
 
 
@@ -66,6 +67,7 @@ func _try_damage_node(target: Node) -> bool:
 
 	if visual_only:
 		if damageable.team != team:
+			VfxOneShot.spawn(get_tree(), &"hit_impact", global_position, rotation, 0.75)
 			if not piercing:
 				_has_hit = true
 				queue_free()
@@ -81,6 +83,7 @@ func _try_damage_node(target: Node) -> bool:
 	}
 
 	if damageable.take_damage(hit_info):
+		VfxOneShot.spawn(get_tree(), &"hit_impact", global_position, rotation, 0.75)
 		if chain_lightning:
 			_trigger_chain_lightning(target, damageable)
 		if not piercing:
@@ -107,6 +110,9 @@ func _trigger_chain_lightning(primary_target: Node, primary_dmg: Damageable) -> 
 	for d: Damageable in candidates:
 		if chained >= 2:
 			break
+		var p2d: Node2D = d.get_parent() as Node2D
+		if p2d != null:
+			VfxOneShot.spawn(get_tree(), &"chain_spark", p2d.global_position, 0.0, 0.85)
 		d.take_damage({
 			"amount": maxf(1.0, damage * 0.5),
 			"team": team,

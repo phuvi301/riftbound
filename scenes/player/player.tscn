@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://scripts/components/damageable.gd" id="2_dmg"]
 [ext_resource type="Script" path="res://scripts/weapons/weapon_controller.gd" id="3_wc"]
 [ext_resource type="Resource" path="res://resources/weapons/pistol.tres" id="4_pistol"]
-[ext_resource type="Texture2D" path="res://assets/sprites/player/nova_base.png" id="5_nova"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/player/nova.tres" id="5_nova_frames"]
 [ext_resource type="Texture2D" path="res://assets/sprites/weapons/pistol.png" id="6_pistol_tex"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_nova"]
@@ -18,8 +18,10 @@ script = ExtResource("1_player")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape2D_nova")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
-texture = ExtResource("5_nova")
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = ExtResource("5_nova_frames")
+animation = &"idle"
+autoplay = "idle"
 
 [node name="WeaponPivot" type="Node2D" parent="."]
 
