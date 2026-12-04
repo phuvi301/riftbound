@@ -1,0 +1,98 @@
+[gd_scene load_steps=2 format=3 uid="uid://c8q2n7w1m0x4p"]
+
+[ext_resource type="Script" path="res://scripts/lore/lore_codex.gd" id="1_codex"]
+
+[node name="LoreCodex" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_codex")
+
+[node name="DimOverlay" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.72)
+
+[node name="Panel" type="Panel" parent="."]
+custom_minimum_size = Vector2(620, 400)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -310.0
+offset_top = -200.0
+offset_right = 310.0
+offset_bottom = 200.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 16.0
+offset_right = -20.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.823529, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "THƯ VIỆN NHẬT KÝ ASTERION (DATA LOG CODEX)"
+horizontal_alignment = 1
+
+[node name="HBoxTabs" type="HBoxContainer" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="BtnLog1" type="Button" parent="Panel/VBox/HBoxTabs"]
+custom_minimum_size = Vector2(140, 32)
+layout_mode = 2
+text = "Log #01"
+
+[node name="BtnLog2" type="Button" parent="Panel/VBox/HBoxTabs"]
+custom_minimum_size = Vector2(140, 32)
+layout_mode = 2
+text = "Log #02"
+
+[node name="BtnLog3" type="Button" parent="Panel/VBox/HBoxTabs"]
+custom_minimum_size = Vector2(140, 32)
+layout_mode = 2
+text = "Log #03"
+
+[node name="HSeparator" type="HSeparator" parent="Panel/VBox"]
+layout_mode = 2
+
+[node name="LblTitle" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.843137, 0, 1)
+theme_override_font_sizes/font_size = 15
+text = "Tiêu đề"
+horizontal_alignment = 1
+
+[node name="TxtContent" type="RichTextLabel" parent="Panel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/normal_font_size = 13
+text = "Nội dung..."
+
+[node name="BtnClose" type="Button" parent="Panel/VBox"]
+custom_minimum_size = Vector2(140, 36)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Đóng"

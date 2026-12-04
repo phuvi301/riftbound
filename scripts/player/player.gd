@@ -10,6 +10,11 @@ signal scrap_changed(new_amount: int)
 @export var dash_speed: float = 600.0
 @export var dash_duration: float = 0.16
 @export var dash_cooldown: float = 1.2
+@export var peer_id: int = 1:
+	set(val):
+		peer_id = val
+		set_multiplayer_authority(val)
+		_setup_multiplayer_authority()
 
 @onready var damageable: Damageable = $Damageable
 @onready var weapon_pivot: Node2D = $WeaponPivot
@@ -22,21 +27,74 @@ var _is_dashing: bool = false
 var _dash_timer: float = 0.0
 var _dash_cooldown_timer: float = 0.0
 var _dash_direction: Vector2 = Vector2.RIGHT
+var _sync_timer: float = 0.0
+const SYNC_INTERVAL: float = 0.05 # 20 Hz
 
 
 func _ready() -> void:
 	damageable.died.connect(_on_died)
+	add_to_group("player")
+	_setup_multiplayer_authority()
+
+
+func _setup_multiplayer_authority() -> void:
+	if not is_inside_tree():
+		return
+	update_camera()
+	# Phân biệt màu Co-op theo quy ước M1
+	if sprite:
+		if peer_id == 1:
+			sprite.modulate = Color("#00D2FF") # Host Cyan
+		else:
+			sprite.modulate = Color("#FF9F00") # Client Amber
+
+
+func update_camera() -> void:
+	var cam: Camera2D = get_node_or_null("Camera2D")
+	if cam:
+		var is_local: bool = (peer_id == NetworkManager.local_peer_id)
+		cam.enabled = is_local
+		if is_local:
+			cam.make_current()
 
 
 func _physics_process(delta: float) -> void:
 	if damageable.is_dead:
 		return
 
+	# Chỉ nhân vật thuộc quyền điều khiển của máy này mới đọc input
+	if peer_id != NetworkManager.local_peer_id:
+		return
+
 	_update_timers(delta)
-	_aim_at_mouse()
-	_handle_movement()
-	_handle_combat_input()
+	if get_window().has_focus():
+		_aim_at_mouse()
+		_handle_movement()
+		_handle_combat_input()
+	else:
+		velocity = Vector2.ZERO
 	move_and_slide()
+
+	# Đồng bộ vị trí và góc xoay vũ khí sang peer khác
+	_sync_timer += delta
+	if _sync_timer >= SYNC_INTERVAL and NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED and multiplayer.multiplayer_peer != null:
+		_sync_timer = 0.0
+		rpc("_rpc_sync_state", global_position, weapon_pivot.rotation, sprite.flip_h)
+
+
+@rpc("any_peer", "call_remote", "unreliable")
+func _rpc_sync_state(pos: Vector2, aim_rot: float, facing_left: bool) -> void:
+	if multiplayer.get_remote_sender_id() != peer_id:
+		return
+	global_position = pos
+	weapon_pivot.rotation = aim_rot
+	sprite.flip_h = facing_left
+	weapon_pivot.scale.y = -1.0 if facing_left else 1.0
+
+
+func teleport_to(pos: Vector2) -> void:
+	global_position = pos
+	velocity = Vector2.ZERO
 
 
 func _update_timers(delta: float) -> void:
@@ -131,3 +189,10 @@ func add_scrap(amount: int) -> void:
 func _on_died(_hit_info: Dictionary) -> void:
 	velocity = Vector2.ZERO
 	sprite.modulate = Color(0.4, 0.4, 0.45, 0.7)
+
+
+func revive() -> void:
+	damageable.is_dead = false
+	damageable.current_hp = damageable.max_hp
+	damageable.hp_changed.emit(damageable.current_hp, damageable.max_hp)
+	_setup_multiplayer_authority()

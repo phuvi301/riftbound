@@ -11,6 +11,7 @@ var team: StringName = &"player"
 var is_crit: bool = false
 var piercing: bool = false
 var chain_lightning: bool = false
+var visual_only: bool = false
 var hit_id: int = 0
 
 var _lifetime_timer: float = 0.0
@@ -61,6 +62,14 @@ func _try_damage_node(target: Node) -> bool:
 		damageable = target.get_parent().get_node_or_null("Damageable") as Damageable
 
 	if damageable == null:
+		return false
+
+	if visual_only:
+		if damageable.team != team:
+			if not piercing:
+				_has_hit = true
+				queue_free()
+			return true
 		return false
 
 	var hit_info: Dictionary = {

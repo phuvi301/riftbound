@@ -11,9 +11,14 @@ config_version=5
 [application]
 
 config/name="RIFTBOUND"
-run/main_scene="res://scenes/test/test_arena_a.tscn"
+run/main_scene="res://scenes/test/test_m3_c.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
+
+[autoload]
+
+NetworkManager="*res://scripts/network/network_manager.gd"
+LoreManager="*res://scripts/lore/lore_manager.gd"
 
 [display]
 
@@ -21,6 +26,10 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/godot-mcp/plugin.cfg")
 
 [input]
 
@@ -90,5 +99,5 @@ inventory={
 
 [rendering]
 
-rendering_device/driver.windows="d3d12"
 textures/canvas_textures/default_texture_filter=0
+rendering_device/driver.windows="d3d12"
