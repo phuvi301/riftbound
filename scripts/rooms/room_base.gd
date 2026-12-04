@@ -41,6 +41,7 @@ signal encounter_requested(room: RoomBase)
 @onready var room_area: Area2D = $RoomArea
 @onready var state_label: Label = $DebugUI/StateLabel
 @onready var floor_rect: ColorRect = $Floor
+@onready var decorations: Node2D = get_node_or_null("Decorations")
 
 
 func _ready() -> void:
@@ -71,16 +72,26 @@ func get_door(dir: int) -> Door:
 func apply_floor_theme(floor_num: int) -> void:
 	if not floor_rect:
 		return
+	var accent := Color(0.0, 0.72, 0.95, 0.7)
 	match floor_num:
 		1:
 			# Tầng 1: Xanh thép công nghiệp (Access Zone)
 			floor_rect.color = Color(0.08, 0.10, 0.14, 1.0)
+			accent = Color(0.0, 0.72, 0.95, 0.7)
 		2:
 			# Tầng 2: Xanh lục phòng thí nghiệm (Research Sector)
 			floor_rect.color = Color(0.06, 0.12, 0.11, 1.0)
+			accent = Color(1.0, 0.65, 0.1, 0.75)
 		3:
 			# Tầng 3: Tím đỏ khu lõi (Core Reactor)
 			floor_rect.color = Color(0.13, 0.06, 0.12, 1.0)
+			accent = Color(0.95, 0.2, 0.45, 0.85)
+	if decorations:
+		for child in decorations.get_children():
+			if child is ColorRect:
+				child.color = accent
+			elif child is ReferenceRect:
+				child.border_color = Color(accent.r, accent.g, accent.b, 0.45)
 
 
 # ==============================================================================

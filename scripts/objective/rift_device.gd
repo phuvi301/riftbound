@@ -78,11 +78,15 @@ func _rpc_request_seal() -> void:
 
 
 func _execute_seal() -> void:
-	rpc("_rpc_sync_sealed")
+	if NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED and multiplayer.multiplayer_peer != null:
+		rpc("_rpc_sync_sealed")
+	else:
+		_rpc_sync_sealed()
 
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_sync_sealed() -> void:
+	AudioManager.play_sfx("rift_seal")
 	current_state = State.SEALED
 	rift_sealed.emit()
 

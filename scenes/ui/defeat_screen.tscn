@@ -1,4 +1,4 @@
-[gd_scene load_steps=2 format=3 uid="uid://c8d3f2x1m4p9q"]
+[gd_scene format=3 uid="uid://c8d3f2x1m4qaq"]
 
 [ext_resource type="Script" path="res://scripts/ui/defeat_screen.gd" id="1_defeat"]
 

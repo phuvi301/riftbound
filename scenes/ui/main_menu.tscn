@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3 uid="uid://b23v8j1o5xqra"]
+[gd_scene load_steps=5 format=3 uid="uid://b23v8j1o5xqra"]
 
 [ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1_menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/lobby.tscn" id="2_lobby"]
 [ext_resource type="PackedScene" path="res://scenes/lore/lore_codex.tscn" id="3_codex"]
+[ext_resource type="PackedScene" path="res://scenes/ui/settings_ui.tscn" id="4_settings"]
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -48,7 +49,7 @@ horizontal_alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.75, 0.85, 1)
 theme_override_font_sizes/font_size = 15
-text = "HÀNH TRÌNH ĐỘT KÍCH TRẠM ASTERION (MILESTONE 3)"
+text = "HÀNH TRÌNH ĐỘT KÍCH TRẠM ASTERION (MILESTONE 5)"
 horizontal_alignment = 1
 
 [node name="HSeparator" type="HSeparator" parent="CenterContainer/MainVBox"]
@@ -73,6 +74,12 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "THƯ VIỆN NHẬT KÝ (CODEX)"
 
+[node name="BtnSettings" type="Button" parent="CenterContainer/MainVBox"]
+custom_minimum_size = Vector2(320, 50)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "CÀI ĐẶT (SETTINGS)"
+
 [node name="BtnQuit" type="Button" parent="CenterContainer/MainVBox"]
 custom_minimum_size = Vector2(320, 50)
 layout_mode = 2
@@ -84,5 +91,9 @@ visible = false
 layout_mode = 1
 
 [node name="LoreCodex" parent="." instance=ExtResource("3_codex")]
+visible = false
+layout_mode = 1
+
+[node name="SettingsUI" parent="." instance=ExtResource("4_settings")]
 visible = false
 layout_mode = 1
