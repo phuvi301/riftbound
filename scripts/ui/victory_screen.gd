@@ -1,6 +1,6 @@
 class_name VictoryScreen
 extends Control
-## Màn hình chiến thắng / Hoàn thành nhiệm vụ phong ấn Rift.
+## Màn hình chiến thắng & Văn bản Epilogue kết thúc cốt truyện (Người C - Milestone M3).
 
 signal return_to_menu_requested()
 signal retry_requested()
@@ -19,6 +19,11 @@ func _ready() -> void:
 
 func show_victory(stats: Dictionary = {}) -> void:
 	var floors_cleared: int = stats.get("floors", 3)
-	var logs_read: int = stats.get("logs", 1)
-	lbl_stats.text = "CHIẾN DỊCH HOÀN THÀNH XUẤT SẮC!\n\n• Vết nứt Rift tại Khu Lõi đã được phong ấn hoàn toàn.\n• Số tầng đã vượt qua: %d/3\n• Nhật ký cốt truyện đã giải mã: %d\n• Trạng thái trạm Asterion: Ổn định tạm thời" % [floors_cleared, logs_read]
+	var logs_unlocked: int = LoreManager.get_unlocked_count()
+	var kills: int = stats.get("kills", 0)
+	lbl_stats.text = "\"Năng lượng vết nứt đã tiêu tán... Lõi trạm Asterion tạm thời ổn định.\nDữ liệu trích xuất đã sẵn sàng để gửi về Frontier.\"\n\n• Số tầng đã vượt qua: %d / 3\n• Kẻ địch đã tiêu diệt: %d\n• Nhật ký cốt truyện đã giải mã: %d / 3" % [
+		floors_cleared,
+		kills,
+		logs_unlocked
+	]
 	visible = true

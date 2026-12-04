@@ -26,6 +26,7 @@ signal encounter_requested(room: RoomBase)
 
 @export var room_id: StringName = &"room_1"
 @export var room_type: RoomType = RoomType.COMBAT
+@export var grid_pos: Vector2i = Vector2i.ZERO
 @export var current_state: RoomState = RoomState.UNVISITED:
 	set(val):
 		if current_state != val:
@@ -39,6 +40,7 @@ signal encounter_requested(room: RoomBase)
 @onready var reward_spawns: Node2D = $SpawnPoints/RewardSpawns
 @onready var room_area: Area2D = $RoomArea
 @onready var state_label: Label = $DebugUI/StateLabel
+@onready var floor_rect: ColorRect = $Floor
 
 
 func _ready() -> void:
@@ -51,6 +53,34 @@ func _ready() -> void:
 			child.door_traversed.connect(_on_door_traversed)
 
 	_update_ui()
+
+
+func configure_doors(connected_dirs: Array) -> void:
+	for child in doors_container.get_children():
+		if child is Door:
+			child.set_connected(child.direction in connected_dirs)
+
+
+func get_door(dir: int) -> Door:
+	for child in doors_container.get_children():
+		if child is Door and child.direction == dir:
+			return child
+	return null
+
+
+func apply_floor_theme(floor_num: int) -> void:
+	if not floor_rect:
+		return
+	match floor_num:
+		1:
+			# Tầng 1: Xanh thép công nghiệp (Access Zone)
+			floor_rect.color = Color(0.08, 0.10, 0.14, 1.0)
+		2:
+			# Tầng 2: Xanh lục phòng thí nghiệm (Research Sector)
+			floor_rect.color = Color(0.06, 0.12, 0.11, 1.0)
+		3:
+			# Tầng 3: Tím đỏ khu lõi (Core Reactor)
+			floor_rect.color = Color(0.13, 0.06, 0.12, 1.0)
 
 
 # ==============================================================================

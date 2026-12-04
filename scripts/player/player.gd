@@ -160,3 +160,10 @@ func add_scrap(amount: int) -> void:
 func _on_died(_hit_info: Dictionary) -> void:
 	velocity = Vector2.ZERO
 	sprite.modulate = Color(0.4, 0.4, 0.45, 0.7)
+
+
+func revive() -> void:
+	damageable.is_dead = false
+	damageable.current_hp = damageable.max_hp
+	damageable.hp_changed.emit(damageable.current_hp, damageable.max_hp)
+	_setup_multiplayer_authority()

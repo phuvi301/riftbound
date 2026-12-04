@@ -30,6 +30,7 @@ signal door_traversed(direction: int, player: Node2D)
 @onready var label: Label = $Label
 
 var _is_transitioning: bool = false
+var is_connected_door: bool = true
 
 
 func _ready() -> void:
@@ -37,16 +38,41 @@ func _ready() -> void:
 	_update_door_state()
 
 
+func set_connected(connected: bool) -> void:
+	is_connected_door = connected
+	if not is_inside_tree():
+		return
+	if not is_connected_door:
+		if static_collider:
+			static_collider.set_deferred("disabled", false)
+		if trigger_area:
+			trigger_area.set_deferred("monitoring", false)
+		if visual_rect:
+			visual_rect.color = Color(0.15, 0.18, 0.24, 1)
+		if label:
+			label.visible = false
+	else:
+		if trigger_area:
+			trigger_area.set_deferred("monitoring", true)
+		if label:
+			label.visible = true
+		_update_door_state()
+
+
 func lock() -> void:
+	if not is_connected_door:
+		return
 	is_locked = true
 
 
 func unlock() -> void:
+	if not is_connected_door:
+		return
 	is_locked = false
 
 
 func _update_door_state() -> void:
-	if not is_inside_tree():
+	if not is_inside_tree() or not is_connected_door:
 		return
 
 	if static_collider:

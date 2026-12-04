@@ -1,0 +1,148 @@
+[gd_scene load_steps=6 format=3 uid="uid://c9x1m3p2q4w7r"]
+
+[ext_resource type="Script" path="res://scripts/test/test_m3_c.gd" id="1_m3"]
+[ext_resource type="PackedScene" path="res://scenes/lore/data_log_viewer.tscn" id="2_viewer"]
+[ext_resource type="PackedScene" path="res://scenes/ui/victory_screen.tscn" id="3_victory"]
+[ext_resource type="PackedScene" path="res://scenes/ui/defeat_screen.tscn" id="4_defeat"]
+[ext_resource type="PackedScene" path="res://scenes/ui/minimap.tscn" id="5_minimap"]
+
+[node name="TestM3C" type="Node2D"]
+script = ExtResource("1_m3")
+
+[node name="Rooms" type="Node2D" parent="."]
+
+[node name="Players" type="Node2D" parent="."]
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="LblCurrentFloor" type="Label" parent="CanvasLayer"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -280.0
+offset_top = 16.0
+offset_right = 280.0
+offset_bottom = 44.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0, 0.823529, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_font_sizes/font_size = 15
+text = "TẦNG 1: KHU TIẾP CẬN (5-7 PHÒNG)"
+horizontal_alignment = 1
+
+[node name="BtnToggleUI" type="Button" parent="CanvasLayer"]
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 186.0
+offset_bottom = 44.0
+theme_override_font_sizes/font_size = 12
+text = "Ẩn Bảng Điều Khiển (F1)"
+
+[node name="ControlPanel" type="Panel" parent="CanvasLayer"]
+offset_left = 16.0
+offset_top = 52.0
+offset_right = 740.0
+offset_bottom = 310.0
+
+[node name="VBox" type="VBoxContainer" parent="CanvasLayer/ControlPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 10.0
+offset_right = -12.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="CanvasLayer/ControlPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "RIFTBOUND - NGHIỆM THU MILESTONE 3 (NGƯỜI C)"
+
+[node name="LblStatus" type="Label" parent="CanvasLayer/ControlPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Trạng thái: DISCONNECTED | ID: 1 | Host: CÓ"
+
+[node name="LblPeers" type="Label" parent="CanvasLayer/ControlPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Danh sách Peers: • P1 (Host) [ID 1]: Ping 0.0ms"
+
+[node name="HBoxNet" type="HBoxContainer" parent="CanvasLayer/ControlPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BtnHost" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxNet"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Tạo Host (P1)"
+
+[node name="LineEditIP" type="LineEdit" parent="CanvasLayer/ControlPanel/VBox/HBoxNet"]
+custom_minimum_size = Vector2(85, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "127.0.0.1"
+placeholder_text = "IP Host"
+
+[node name="BtnJoin" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxNet"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Tham gia (P2)"
+
+[node name="BtnHostLeave" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxNet"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Host Rời"
+
+[node name="BtnDisconnect" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxNet"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Ngắt kết nối"
+
+[node name="HBoxCombat" type="HBoxContainer" parent="CanvasLayer/ControlPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BtnClearCombat" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxCombat"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Dọn Sạch Quái"
+
+[node name="BtnNextFloor" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxCombat"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Chuyển Tầng Kế"
+
+[node name="BtnUnlockRift" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxCombat"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Mở Khóa Rift (Cheat)"
+
+[node name="BtnSimDefeat" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxCombat"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Giả Lập Thua (Defeat)"
+
+[node name="LogConsole" type="RichTextLabel" parent="CanvasLayer/ControlPanel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/normal_font_size = 10
+bbcode_enabled = true
+scroll_following = true
+
+[node name="DataLogViewer" parent="CanvasLayer" instance=ExtResource("2_viewer")]
+visible = false
+
+[node name="VictoryScreen" parent="CanvasLayer" instance=ExtResource("3_victory")]
+visible = false
+
+[node name="DefeatScreen" parent="CanvasLayer" instance=ExtResource("4_defeat")]
+visible = false
+
+[node name="Minimap" parent="CanvasLayer" instance=ExtResource("5_minimap")]

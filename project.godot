@@ -11,13 +11,14 @@ config_version=5
 [application]
 
 config/name="RIFTBOUND"
-run/main_scene="res://scenes/test/test_m2_c.tscn"
+run/main_scene="res://scenes/test/test_m3_c.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 
 [autoload]
 
 NetworkManager="*res://scripts/network/network_manager.gd"
+LoreManager="*res://scripts/lore/lore_manager.gd"
 
 [display]
 
