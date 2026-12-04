@@ -5,10 +5,14 @@
 [ext_resource type="Resource" path="res://resources/enemies/brute_golem.tres" id="4_stats"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
-radius = 17.0
+radius = 15.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_hurtbox"]
+radius = 22.0
+height = 50.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_hit"]
-radius = 24.0
+radius = 22.0
 
 [node name="BruteGolem" unique_id=1103001 instance=ExtResource("1_base")]
 script = ExtResource("2_script")
@@ -16,11 +20,12 @@ telegraph_time = 0.375
 dash_time = 0.375
 dash_speed = 430.0
 hit_knockback = 260.0
-telegraph_width = 36.0
+telegraph_width = 44.0
 redrawn_enemy_key = "golem"
 stats = ExtResource("4_stats")
 
 [node name="CollisionShape2D" parent="." index="1" unique_id=255961209]
+position = Vector2(0, -15)
 shape = SubResource("CircleShape2D_body")
 
 [node name="Visual" type="AnimatedSprite2D" parent="." index="5" unique_id=1298417042]
@@ -32,4 +37,14 @@ monitoring = false
 monitorable = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="AttackHitbox" index="0" unique_id=1856255353]
+position = Vector2(0, -22)
 shape = SubResource("CircleShape2D_hit")
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+position = Vector2(0, -26)
+shape = SubResource("CapsuleShape2D_hurtbox")

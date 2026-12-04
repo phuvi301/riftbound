@@ -110,6 +110,7 @@ vertical_alignment = 1
 [node name="ArmorGroup" type="Control" parent="MarginContainer/TopLeft/VitalsColumn"]
 custom_minimum_size = Vector2(225, 62)
 layout_mode = 2
+size_flags_horizontal = 0
 mouse_filter = 2
 
 [node name="ArmorFrame" type="TextureRect" parent="MarginContainer/TopLeft/VitalsColumn/ArmorGroup"]
@@ -127,22 +128,22 @@ stretch_mode = 5
 
 [node name="ArmorBar" type="ProgressBar" parent="MarginContainer/TopLeft/VitalsColumn/ArmorGroup"]
 layout_mode = 0
-offset_left = 62.0
+offset_left = 61.0
 offset_top = 19.0
-offset_right = 213.0
+offset_right = 214.0
 offset_bottom = 40.0
 mouse_filter = 2
 theme_override_styles/background = SubResource("StyleBoxEmpty_bar_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_armor_fill")
-max_value = 20.0
+max_value = 5.0
 value = 5.0
 show_percentage = false
 
 [node name="ArmorLabel" type="Label" parent="MarginContainer/TopLeft/VitalsColumn/ArmorGroup"]
 layout_mode = 0
-offset_left = 62.0
+offset_left = 61.0
 offset_top = 18.0
-offset_right = 213.0
+offset_right = 214.0
 offset_bottom = 40.0
 theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
 theme_override_colors/font_outline_color = Color(0.04, 0.06, 0.1, 1)

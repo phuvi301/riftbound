@@ -67,7 +67,7 @@ func _on_hp_changed(current: float, max_hp: float) -> void:
 
 	var armor_val: float = _player.damageable.armor if _player != null else 0.0
 	if armor_bar:
-		armor_bar.max_value = maxf(armor_val, 10.0)
+		armor_bar.max_value = maxf(armor_val, 5.0)
 		armor_bar.value = clampf(armor_val, 0.0, armor_bar.max_value)
 	if armor_label:
 		armor_label.text = "ARMOR: %.0f" % armor_val

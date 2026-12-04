@@ -71,6 +71,7 @@ var current_floor: int = 1
 var dungeon_seed: int = 12345
 var _room_grid: Dictionary = {} # { Vector2i: RoomBase }
 var _active_combat_room: RoomBase = null
+var _is_boss_battle_active: bool = false
 var _active_rift_device: RiftDevice = null
 var _active_enemies_count: int = 0
 var _total_kills: int = 0
@@ -174,10 +175,18 @@ func _on_start_from_menu() -> void:
 func _update_floor_bgm() -> void:
 	if main_menu and main_menu.visible:
 		AudioManager.play_bgm("menu")
-	elif current_floor == 3:
-		AudioManager.play_bgm("boss")
+	elif _is_boss_battle_active:
+		AudioManager.play_bgm("boss_battle")
 	else:
-		AudioManager.play_bgm("dungeon")
+		match current_floor:
+			1:
+				AudioManager.play_bgm("floor_1")
+			2:
+				AudioManager.play_bgm("floor_2")
+			3:
+				AudioManager.play_bgm("floor_3")
+			_:
+				AudioManager.play_bgm("dungeon")
 
 
 func _update_objective_text() -> void:
@@ -244,6 +253,7 @@ func _build_floor(floor_num: int, seed_val: int) -> void:
 		child.queue_free()
 	_room_grid.clear()
 	_active_combat_room = null
+	_is_boss_battle_active = false
 	_active_rift_device = null
 
 	# Sinh layout bán ngẫu nhiên 5-7 phòng
@@ -276,9 +286,15 @@ func _build_floor(floor_num: int, seed_val: int) -> void:
 			combat_room.room_state_changed.connect(func(_old_s: int, new_s: int):
 				if new_s == RoomBase.RoomState.COMBAT:
 					_active_combat_room = combat_room
+					if combat_room.room_type == RoomBase.RoomType.BOSS:
+						_is_boss_battle_active = true
+						_update_floor_bgm()
 					if NetworkManager.is_host or NetworkManager.connection_state == NetworkManager.ConnectionState.DISCONNECTED:
 						_sync_room_state_to_all(combat_room.room_id, RoomBase.RoomState.COMBAT)
 					_log("Bắt đầu giao tranh (%s) trong phòng %s!" % [RoomBase.RoomType.keys()[combat_room.room_type], combat_room.room_id])
+				elif new_s == RoomBase.RoomState.CLEARED and combat_room.room_type == RoomBase.RoomType.BOSS:
+					_is_boss_battle_active = false
+					_update_floor_bgm()
 			)
 			combat_room.combat_cleared.connect(func(result: Dictionary):
 				_on_combat_room_cleared(combat_room, result)
@@ -399,10 +415,14 @@ func _on_combat_room_cleared(room: CombatRoom, result: Dictionary) -> void:
 		_sync_room_state_to_all(room.room_id, RoomBase.RoomState.CLEARED)
 	_log("Phòng %s đã được dọn sạch! (%d quái bị hạ)" % [room.room_id, int(result.get("enemies_killed", 0))])
 	if room.room_type == RoomBase.RoomType.BOSS:
+		_is_boss_battle_active = false
+		_update_floor_bgm()
 		_unlock_active_rift_device()
 
 
 func _on_boss_defeated_in_room(_room: CombatRoom) -> void:
+	_is_boss_battle_active = false
+	_update_floor_bgm()
 	_unlock_active_rift_device()
 
 
@@ -446,6 +466,9 @@ func _spawn_room_enemies(floor_idx: int, room: RoomBase) -> void:
 		return
 
 	_active_combat_room = room
+	if room.room_type == RoomBase.RoomType.BOSS:
+		_is_boss_battle_active = true
+		_update_floor_bgm()
 	room.on_encounter_started()
 	_clear_all_enemies()
 
@@ -535,6 +558,9 @@ func _on_enemy_killed(room: RoomBase) -> void:
 		_sync_room_state_to_all(room.room_id, RoomBase.RoomState.CLEARED)
 		_active_combat_room = null
 
+		if room.room_type == RoomBase.RoomType.BOSS:
+			_is_boss_battle_active = false
+			_update_floor_bgm()
 		if room.room_type == RoomBase.RoomType.BOSS and _active_rift_device:
 			_active_rift_device.unlock_device()
 			NetworkManager.update_game_snapshot({"rift_unlocked": true})
@@ -853,6 +879,8 @@ func _on_btn_clear_combat_pressed() -> void:
 		_active_combat_room.on_encounter_cleared()
 		_sync_room_state_to_all(_active_combat_room.room_id, RoomBase.RoomState.CLEARED)
 		if _active_combat_room.room_type == RoomBase.RoomType.BOSS:
+			_is_boss_battle_active = false
+			_update_floor_bgm()
 			_unlock_active_rift_device()
 		_active_combat_room = null
 	_sync_clear_enemies()

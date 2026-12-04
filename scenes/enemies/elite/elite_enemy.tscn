@@ -5,10 +5,14 @@
 [ext_resource type="Resource" path="res://resources/enemies/elite_enemy.tres" id="3_stats"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_elite_body"]
-radius = 18.0
+radius = 15.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_elite_hurtbox"]
+radius = 22.0
+height = 58.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_elite_hit"]
-radius = 28.0
+radius = 24.0
 
 [node name="EliteEnemy" instance=ExtResource("1_base")]
 script = ExtResource("2_script")
@@ -16,6 +20,7 @@ stats = ExtResource("3_stats")
 redrawn_enemy_key = "elite"
 
 [node name="CollisionShape2D" parent="." index="1"]
+position = Vector2(0, -15)
 shape = SubResource("CircleShape2D_elite_body")
 
 [node name="HpLabel" parent="." index="4"]
@@ -31,4 +36,14 @@ monitoring = false
 monitorable = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="AttackHitbox" index="0"]
+position = Vector2(0, -24)
 shape = SubResource("CircleShape2D_elite_hit")
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+position = Vector2(0, -30)
+shape = SubResource("CapsuleShape2D_elite_hurtbox")

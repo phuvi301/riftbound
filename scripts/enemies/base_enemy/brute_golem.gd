@@ -13,7 +13,9 @@ class_name BruteGolem
 @export var hit_knockback: float = 260.0
 @export var impact_knockback: float = 320.0
 ## Chiều dài và bề rộng vùng cảnh báo (dài bằng quãng lao).
-@export var telegraph_width: float = 36.0
+@export var telegraph_width: float = 44.0
+## Độ dịch hitbox về phía trước ở pha dậm (impact) để khớp tay đập của sprite.
+@export var impact_hitbox_offset: float = 10.0
 
 var _dash_dir: Vector2 = Vector2.RIGHT
 var _charge_hit_id: int = 0
@@ -22,6 +24,7 @@ var _hit_targets: Dictionary[int, bool] = {}
 var _telegraph: Polygon2D
 
 @onready var hitbox: Area2D = get_node_or_null("AttackHitbox")
+@onready var hurtbox: Area2D = get_node_or_null("Hurtbox")
 
 
 func _get_redrawn_fps_overrides() -> Dictionary:
@@ -51,6 +54,9 @@ func _ready() -> void:
 	_telegraph.color = Color(0.9, 0.1, 0.15, 0.4)
 	_telegraph.visible = false
 	_telegraph.z_index = -1
+	var hitbox_shape := get_node_or_null("AttackHitbox/CollisionShape2D") as Node2D
+	if hitbox_shape:
+		_telegraph.position = hitbox_shape.position
 	add_child(_telegraph)
 
 
@@ -101,7 +107,7 @@ func _process_attack() -> void:
 		# Phase impact (frame 7-8): phanh dậm mạnh và kích hoạt vùng va đập phía trước.
 		velocity = Vector2.ZERO
 		if hitbox:
-			hitbox.position = _dash_dir * 16.0
+			hitbox.position = _dash_dir * impact_hitbox_offset
 			hitbox.monitoring = true
 		_try_impact_hit()
 	else:
@@ -142,3 +148,6 @@ func _on_state_entered(new_state: State, old_state: State) -> void:
 		if hitbox:
 			hitbox.position = Vector2.ZERO
 			hitbox.set_deferred("monitoring", false)
+	if new_state == State.DEAD and hurtbox:
+		hurtbox.set_deferred("monitorable", false)
+		hurtbox.set_deferred("collision_layer", 0)

@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/weapons/projectile.gd" id="1_proj"]
+[ext_resource type="Script" path="res://scripts/enemies/projectiles/enemy_bolt.gd" id="1_proj"]
 [ext_resource type="Texture2D" path="res://assets/sprites/projectiles/enemy_bolt/enemy_bolt.png" id="2_tex"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_bolt"]
@@ -10,7 +10,7 @@ radius = 5.0
 collision_layer = 16
 collision_mask = 3
 script = ExtResource("1_proj")
-max_lifetime = 3.0
+max_lifetime = 4.8
 
 [node name="Visual" type="Sprite2D" parent="."]
 texture_filter = 1

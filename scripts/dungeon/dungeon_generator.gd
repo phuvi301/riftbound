@@ -3,7 +3,7 @@ extends RefCounted
 ## Bộ sinh Dungeon bán ngẫu nhiên (Người C - Milestone M3).
 ## Sinh 5-7 phòng/tầng với nhánh rủi ro/phần thưởng, đảm bảo liên thông và có layout dự phòng.
 
-const ROOM_SPACING: Vector2 = Vector2(1400.0, 900.0)
+const ROOM_SPACING: Vector2 = Vector2(1024.0, 704.0)
 
 
 ## Trả về đường dẫn scene prefab tương ứng với loại phòng (B <-> C).

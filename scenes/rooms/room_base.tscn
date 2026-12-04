@@ -1,122 +1,147 @@
-[gd_scene load_steps=8 format=3 uid="uid://bvyy1eebm6q4t"]
+[gd_scene load_steps=10 format=3 uid="uid://bvyy1eebm6q4t"]
 
 [ext_resource type="Script" path="res://scripts/rooms/room_base.gd" id="1_room"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/door.tscn" id="2_door"]
 [ext_resource type="Texture2D" path="res://assets/tilesets/floor_1.png" id="3_floor1"]
 [ext_resource type="Texture2D" path="res://assets/tilesets/wall_panel.png" id="4_wall"]
+[ext_resource type="TileSet" path="res://assets/tilesets/asterion_station_tileset.tres" id="5_tileset"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_area"]
-size = Vector2(1152, 608)
+size = Vector2(808, 448)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h_half"]
-size = Vector2(576, 48)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_top_half"]
+size = Vector2(384, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_bottom_half"]
+size = Vector2(384, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_v_half"]
-size = Vector2(48, 296)
+size = Vector2(12, 224)
 
 [node name="RoomBase" type="Node2D"]
 script = ExtResource("1_room")
 
 [node name="Floor" type="ColorRect" parent="."]
-offset_left = -640.0
-offset_top = -360.0
-offset_right = 640.0
-offset_bottom = 360.0
+offset_left = -448.0
+offset_top = -288.0
+offset_right = 448.0
+offset_bottom = 288.0
 color = Color(0.08, 0.09, 0.12, 1)
 
 [node name="FloorTexture" type="TextureRect" parent="."]
 texture_filter = 1
 texture_repeat = 2
-offset_left = -640.0
-offset_top = -360.0
-offset_right = 640.0
-offset_bottom = 360.0
+offset_left = -448.0
+offset_top = -288.0
+offset_right = 448.0
+offset_bottom = 288.0
 texture = ExtResource("3_floor1")
 stretch_mode = 1
 
+[node name="FloorTileLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+tile_set = ExtResource("5_tileset")
+
+[node name="DecalTileLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+tile_set = ExtResource("5_tileset")
+
+[node name="WallShadows" type="Node2D" parent="."]
+
+[node name="WallTileLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+tile_set = ExtResource("5_tileset")
+
+[node name="TopCornerWallLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+tile_set = ExtResource("5_tileset")
+
 [node name="Decorations" type="Node2D" parent="."]
 
-[node name="CoreFrame" type="ReferenceRect" parent="Decorations"]
-offset_left = -140.0
-offset_top = -100.0
-offset_right = 140.0
-offset_bottom = 100.0
-border_color = Color(0, 0.72, 0.95, 0.45)
-border_width = 2.0
-editor_only = false
-
 [node name="BeaconTL" type="ColorRect" parent="Decorations"]
-offset_left = -540.0
-offset_top = -260.0
-offset_right = -524.0
-offset_bottom = -244.0
+offset_left = -360.0
+offset_top = -170.0
+offset_right = -344.0
+offset_bottom = -154.0
 color = Color(0, 0.72, 0.95, 0.7)
 
 [node name="BeaconTR" type="ColorRect" parent="Decorations"]
-offset_left = 524.0
-offset_top = -260.0
-offset_right = 540.0
-offset_bottom = -244.0
+offset_left = 344.0
+offset_top = -170.0
+offset_right = 360.0
+offset_bottom = -154.0
 color = Color(0, 0.72, 0.95, 0.7)
 
 [node name="BeaconBL" type="ColorRect" parent="Decorations"]
-offset_left = -540.0
-offset_top = 244.0
-offset_right = -524.0
-offset_bottom = 260.0
+offset_left = -360.0
+offset_top = 170.0
+offset_right = -344.0
+offset_bottom = 186.0
 color = Color(0, 0.72, 0.95, 0.7)
 
 [node name="BeaconBR" type="ColorRect" parent="Decorations"]
-offset_left = 524.0
-offset_top = 244.0
-offset_right = 540.0
-offset_bottom = 260.0
+offset_left = 344.0
+offset_top = 170.0
+offset_right = 360.0
+offset_bottom = 186.0
 color = Color(0, 0.72, 0.95, 0.7)
 
 [node name="Walls" type="StaticBody2D" parent="."]
 collision_mask = 0
 
 [node name="TopWallLeft" type="CollisionShape2D" parent="Walls"]
-position = Vector2(-352, -336)
-shape = SubResource("RectangleShape2D_wall_h_half")
+position = Vector2(-256, -256)
+shape = SubResource("RectangleShape2D_wall_top_half")
 
 [node name="TopWallRight" type="CollisionShape2D" parent="Walls"]
-position = Vector2(352, -336)
-shape = SubResource("RectangleShape2D_wall_h_half")
+position = Vector2(256, -256)
+shape = SubResource("RectangleShape2D_wall_top_half")
 
 [node name="BottomWallLeft" type="CollisionShape2D" parent="Walls"]
-position = Vector2(-352, 336)
-shape = SubResource("RectangleShape2D_wall_h_half")
+position = Vector2(-256, 272)
+shape = SubResource("RectangleShape2D_wall_bottom_half")
 
 [node name="BottomWallRight" type="CollisionShape2D" parent="Walls"]
-position = Vector2(352, 336)
-shape = SubResource("RectangleShape2D_wall_h_half")
+position = Vector2(256, 272)
+shape = SubResource("RectangleShape2D_wall_bottom_half")
 
 [node name="LeftWallTop" type="CollisionShape2D" parent="Walls"]
-position = Vector2(-616, -212)
+position = Vector2(-442, -176)
 shape = SubResource("RectangleShape2D_wall_v_half")
 
 [node name="LeftWallBottom" type="CollisionShape2D" parent="Walls"]
-position = Vector2(-616, 212)
+position = Vector2(-442, 176)
 shape = SubResource("RectangleShape2D_wall_v_half")
 
 [node name="RightWallTop" type="CollisionShape2D" parent="Walls"]
-position = Vector2(616, -212)
+position = Vector2(442, -176)
 shape = SubResource("RectangleShape2D_wall_v_half")
 
 [node name="RightWallBottom" type="CollisionShape2D" parent="Walls"]
-position = Vector2(616, 212)
+position = Vector2(442, 176)
 shape = SubResource("RectangleShape2D_wall_v_half")
+
+[node name="CornerTL" type="CollisionPolygon2D" parent="Walls"]
+polygon = PackedVector2Array(-436, -224, -404, -224, -436, -192)
+
+[node name="CornerTR" type="CollisionPolygon2D" parent="Walls"]
+polygon = PackedVector2Array(436, -224, 436, -192, 404, -224)
+
+[node name="CornerBL" type="CollisionPolygon2D" parent="Walls"]
+polygon = PackedVector2Array(-436, 256, -436, 224, -404, 256)
+
+[node name="CornerBR" type="CollisionPolygon2D" parent="Walls"]
+polygon = PackedVector2Array(436, 256, 404, 256, 436, 224)
 
 [node name="WallVisuals" type="Node2D" parent="."]
 
 [node name="TopLeft" type="TextureRect" parent="WallVisuals"]
 texture_filter = 1
 texture_repeat = 2
-offset_left = -640.0
-offset_top = -360.0
+offset_left = -448.0
+offset_top = -288.0
 offset_right = -64.0
-offset_bottom = -312.0
+offset_bottom = -224.0
 texture = ExtResource("4_wall")
 stretch_mode = 1
 
@@ -124,19 +149,19 @@ stretch_mode = 1
 texture_filter = 1
 texture_repeat = 2
 offset_left = 64.0
-offset_top = -360.0
-offset_right = 640.0
-offset_bottom = -312.0
+offset_top = -288.0
+offset_right = 448.0
+offset_bottom = -224.0
 texture = ExtResource("4_wall")
 stretch_mode = 1
 
 [node name="BottomLeft" type="TextureRect" parent="WallVisuals"]
 texture_filter = 1
 texture_repeat = 2
-offset_left = -640.0
-offset_top = 312.0
+offset_left = -448.0
+offset_top = 256.0
 offset_right = -64.0
-offset_bottom = 360.0
+offset_bottom = 288.0
 texture = ExtResource("4_wall")
 stretch_mode = 1
 
@@ -144,18 +169,18 @@ stretch_mode = 1
 texture_filter = 1
 texture_repeat = 2
 offset_left = 64.0
-offset_top = 312.0
-offset_right = 640.0
-offset_bottom = 360.0
+offset_top = 256.0
+offset_right = 448.0
+offset_bottom = 288.0
 texture = ExtResource("4_wall")
 stretch_mode = 1
 
 [node name="LeftTop" type="TextureRect" parent="WallVisuals"]
 texture_filter = 1
 texture_repeat = 2
-offset_left = -640.0
-offset_top = -360.0
-offset_right = -592.0
+offset_left = -448.0
+offset_top = -288.0
+offset_right = -416.0
 offset_bottom = -64.0
 texture = ExtResource("4_wall")
 stretch_mode = 1
@@ -163,19 +188,19 @@ stretch_mode = 1
 [node name="LeftBottom" type="TextureRect" parent="WallVisuals"]
 texture_filter = 1
 texture_repeat = 2
-offset_left = -640.0
+offset_left = -448.0
 offset_top = 64.0
-offset_right = -592.0
-offset_bottom = 360.0
+offset_right = -416.0
+offset_bottom = 288.0
 texture = ExtResource("4_wall")
 stretch_mode = 1
 
 [node name="RightTop" type="TextureRect" parent="WallVisuals"]
 texture_filter = 1
 texture_repeat = 2
-offset_left = 592.0
-offset_top = -360.0
-offset_right = 640.0
+offset_left = 416.0
+offset_top = -288.0
+offset_right = 448.0
 offset_bottom = -64.0
 texture = ExtResource("4_wall")
 stretch_mode = 1
@@ -183,10 +208,10 @@ stretch_mode = 1
 [node name="RightBottom" type="TextureRect" parent="WallVisuals"]
 texture_filter = 1
 texture_repeat = 2
-offset_left = 592.0
+offset_left = 416.0
 offset_top = 64.0
-offset_right = 640.0
-offset_bottom = 360.0
+offset_right = 448.0
+offset_bottom = 288.0
 texture = ExtResource("4_wall")
 stretch_mode = 1
 
@@ -195,6 +220,7 @@ collision_layer = 0
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea"]
+position = Vector2(0, 16)
 shape = SubResource("RectangleShape2D_area")
 
 [node name="SpawnPoints" type="Node2D" parent="."]
@@ -204,45 +230,59 @@ shape = SubResource("RectangleShape2D_area")
 [node name="EnemySpawns" type="Node2D" parent="SpawnPoints"]
 
 [node name="Spawn1" type="Marker2D" parent="SpawnPoints/EnemySpawns"]
-position = Vector2(-300, -150)
+position = Vector2(-240, -110)
 
 [node name="Spawn2" type="Marker2D" parent="SpawnPoints/EnemySpawns"]
-position = Vector2(300, -150)
+position = Vector2(240, -110)
 
 [node name="Spawn3" type="Marker2D" parent="SpawnPoints/EnemySpawns"]
-position = Vector2(0, 150)
+position = Vector2(0, 140)
 
 [node name="RewardSpawns" type="Node2D" parent="SpawnPoints"]
 
 [node name="ChestSpawn" type="Marker2D" parent="SpawnPoints/RewardSpawns"]
-position = Vector2(0, -50)
+position = Vector2(0, -30)
 
 [node name="Doors" type="Node2D" parent="."]
 
 [node name="DoorNorth" parent="Doors" instance=ExtResource("2_door")]
-position = Vector2(0, -336)
+position = Vector2(0, -256)
 
 [node name="DoorSouth" parent="Doors" instance=ExtResource("2_door")]
-position = Vector2(0, 336)
+position = Vector2(0, 272)
 direction = 1
 
 [node name="DoorWest" parent="Doors" instance=ExtResource("2_door")]
-position = Vector2(-616, 0)
+position = Vector2(-442, 0)
 rotation = 1.5708
 direction = 3
 
 [node name="DoorEast" parent="Doors" instance=ExtResource("2_door")]
-position = Vector2(616, 0)
+position = Vector2(442, 0)
 rotation = 1.5708
 direction = 2
 
+[node name="Props" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="BottomWallLayer" type="TileMapLayer" parent="."]
+z_index = 2
+texture_filter = 1
+tile_set = ExtResource("5_tileset")
+
+[node name="BottomCornerWallLayer" type="TileMapLayer" parent="."]
+z_index = 2
+texture_filter = 1
+tile_set = ExtResource("5_tileset")
+
 [node name="DebugUI" type="Control" parent="."]
+z_index = 5
 layout_mode = 3
 anchors_preset = 0
-offset_left = -600.0
-offset_top = -340.0
-offset_right = -100.0
-offset_bottom = -280.0
+offset_left = -410.0
+offset_top = -270.0
+offset_right = -10.0
+offset_bottom = -210.0
 
 [node name="StateLabel" type="Label" parent="DebugUI"]
 layout_mode = 0
