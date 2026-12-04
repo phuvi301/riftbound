@@ -36,15 +36,6 @@ stretch_mode = 1
 
 [node name="Decorations" type="Node2D" parent="."]
 
-[node name="CoreFrame" type="ReferenceRect" parent="Decorations"]
-offset_left = -140.0
-offset_top = -100.0
-offset_right = 140.0
-offset_bottom = 100.0
-border_color = Color(0, 0.72, 0.95, 0.45)
-border_width = 2.0
-editor_only = false
-
 [node name="BeaconTL" type="ColorRect" parent="Decorations"]
 offset_left = -540.0
 offset_top = -260.0

@@ -29,7 +29,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") or (event is InputEventKey and event.pressed and event.keycode == KEY_E):
 		# Chỉ mở cho máy cục bộ của người chơi đang đứng gần
 		if _player_nearby.get("peer_id") == NetworkManager.local_peer_id:
-			AudioManager.play_sfx("data_log")
+			AudioManager.play_sfx("datalog_open")
 			LoreManager.unlock_log(log_id)
 			var data: Dictionary = LoreManager.get_log_data(log_id)
 			var final_title: String = data.get("title", log_title)

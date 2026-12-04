@@ -9,8 +9,11 @@ const EXPANDED_SIZE: Vector2 = Vector2(540, 540)
 const ROOM_WORLD_SIZE: Vector2 = Vector2(1280.0, 720.0)
 const COMPACT_ROOM_SIZE: float = 28.0
 const COMPACT_GRID_STEP: float = 46.0
+const COMPACT_MIN_ROOM_SIZE: float = 14.0
 const EXPANDED_ROOM_SIZE: float = 56.0
 const EXPANDED_GRID_STEP: float = 92.0
+const EXPANDED_MIN_ROOM_SIZE: float = 24.0
+const FRAME_BORDER_RATIO: float = 0.05
 const MINIMAP_FRAME_TEX: Texture2D = preload("res://assets/sprites/ui/hud/minimap_frame.png")
 
 const COL_OUTLINE := Color("#0b0f14")
@@ -39,11 +42,17 @@ var _rooms_container: Node2D = null
 var _players_container: Node2D = null
 var _enemies_container: Node2D = null
 
-@onready var lbl_hint: Label = $LblHint
+@onready var frame_art: TextureRect = get_node_or_null("FrameArt")
+@onready var map_canvas: Control = get_node_or_null("MapCanvas")
+@onready var lbl_hint: Label = get_node_or_null("LblHint")
 
 
 func _ready() -> void:
 	clip_contents = true
+	if map_canvas != null:
+		map_canvas.clip_contents = true
+		if not map_canvas.draw.is_connected(_on_map_canvas_draw):
+			map_canvas.draw.connect(_on_map_canvas_draw)
 	_apply_mode_layout()
 
 
@@ -54,7 +63,10 @@ func setup(rooms_node: Node2D, players_node: Node2D, enemies_node: Node2D) -> vo
 
 
 func _process(_delta: float) -> void:
-	queue_redraw()
+	if map_canvas != null:
+		map_canvas.queue_redraw()
+	else:
+		queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -86,37 +98,95 @@ func _apply_mode_layout() -> void:
 		if lbl_hint:
 			lbl_hint.text = "[M] Mở rộng"
 
+	if frame_art != null:
+		frame_art.modulate = Color(1, 1, 1, 0.96 if is_expanded else 0.92)
+
+	# Căn khung vẽ bên trong đúng phần tối của minimap_frame.png và phía trên LblHint
+	var inset: float = maxf(10.0, roundf(size.x * FRAME_BORDER_RATIO))
+	var hint_h: float = 20.0 if is_expanded else 16.0
+	if map_canvas != null:
+		map_canvas.offset_left = inset
+		map_canvas.offset_top = inset
+		map_canvas.offset_right = -inset
+		map_canvas.offset_bottom = -(inset + hint_h)
+		map_canvas.queue_redraw()
+	if lbl_hint != null:
+		lbl_hint.offset_left = inset
+		lbl_hint.offset_right = -inset
+		lbl_hint.offset_top = -(inset + hint_h)
+		lbl_hint.offset_bottom = -inset
+
 
 func _draw() -> void:
-	# 1. Vẽ khung & nền lưới Minimap theo asset HUD mới
-	if MINIMAP_FRAME_TEX != null:
-		draw_texture_rect(MINIMAP_FRAME_TEX, Rect2(Vector2.ZERO, size), false, Color(1, 1, 1, 0.96 if is_expanded else 0.92))
-	else:
-		var bg_color := Color(0.03, 0.04, 0.07, 0.88) if is_expanded else Color(0.03, 0.04, 0.07, 0.75)
-		draw_rect(Rect2(Vector2.ZERO, size), bg_color, true)
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.25, 0.55, 0.8, 0.9), false, 2.0)
+	# Dự phòng khi không có node FrameArt / MapCanvas trong scene
+	if frame_art == null:
+		if MINIMAP_FRAME_TEX != null:
+			draw_texture_rect(MINIMAP_FRAME_TEX, Rect2(Vector2.ZERO, size), false, Color(1, 1, 1, 0.96 if is_expanded else 0.92))
+		else:
+			var bg_color := Color(0.03, 0.04, 0.07, 0.88) if is_expanded else Color(0.03, 0.04, 0.07, 0.75)
+			draw_rect(Rect2(Vector2.ZERO, size), bg_color, true)
+			draw_rect(Rect2(Vector2.ZERO, size), Color(0.25, 0.55, 0.8, 0.9), false, 2.0)
+	if map_canvas == null:
+		_draw_map_contents(self, size)
 
+
+func _on_map_canvas_draw() -> void:
+	if map_canvas != null:
+		_draw_map_contents(map_canvas, map_canvas.size)
+
+
+func _draw_map_contents(canvas: Control, canvas_size: Vector2) -> void:
 	var rooms: Array[RoomBase] = _collect_rooms()
 	if rooms.is_empty():
 		return
 
-	var room_px: float = EXPANDED_ROOM_SIZE if is_expanded else COMPACT_ROOM_SIZE
-	var grid_step: float = EXPANDED_GRID_STEP if is_expanded else COMPACT_GRID_STEP
-	var current_room: RoomBase = _find_player_room(rooms)
-	var focus_grid: Vector2 = _get_focus_grid_pos(rooms, current_room)
-	# Dịch tâm lên nhẹ chừa chỗ cho dòng chữ "[M] Mở rộng" phía dưới
-	var center_offset := Vector2(size.x * 0.5, (size.y - 14.0) * 0.5)
+	var base_room: float = EXPANDED_ROOM_SIZE if is_expanded else COMPACT_ROOM_SIZE
+	var base_step: float = EXPANDED_GRID_STEP if is_expanded else COMPACT_GRID_STEP
+	var min_room: float = EXPANDED_MIN_ROOM_SIZE if is_expanded else COMPACT_MIN_ROOM_SIZE
+	var pad: float = 14.0 if is_expanded else 8.0
+	var px: float = 2.0 if is_expanded else 1.0
 
-	# 2. Vẽ hành lang nối màu cyan mảnh giữa các phòng
+	var min_g := Vector2(INF, INF)
+	var max_g := Vector2(-INF, -INF)
 	for room in rooms:
-		_draw_room_corridors(room, focus_grid, center_offset, grid_step, room_px)
+		min_g.x = minf(min_g.x, float(room.grid_pos.x))
+		min_g.y = minf(min_g.y, float(room.grid_pos.y))
+		max_g.x = maxf(max_g.x, float(room.grid_pos.x))
+		max_g.y = maxf(max_g.y, float(room.grid_pos.y))
 
-	# 3. Vẽ từng phòng theo phong cách pixel HUD (minimap_panel.png)
+	# Tự động thu nhỏ room_px & grid_step để toàn bộ phòng nằm gọn trong vùng tối của khung
+	var usable := Vector2(maxf(canvas_size.x - pad * 2.0, 32.0), maxf(canvas_size.y - pad * 2.0, 32.0))
+	var grid_span: Vector2 = max_g - min_g
+	var base_w: float = grid_span.x * base_step + base_room + px * 2.0
+	var base_h: float = grid_span.y * base_step + base_room + px * 2.0
+	var fit_scale: float = minf(1.0, minf(usable.x / maxf(base_w, 1.0), usable.y / maxf(base_h, 1.0)))
+
+	var room_px: float = maxf(min_room, floorf(base_room * fit_scale * 0.5) * 2.0)
+	var min_step: float = room_px + (8.0 if is_expanded else 6.0)
+	var grid_step: float = maxf(min_step, floorf(base_step * fit_scale))
+
+	var total_w: float = grid_span.x * grid_step + room_px + px * 2.0
+	var total_h: float = grid_span.y * grid_step + room_px + px * 2.0
+	var fits_all: bool = (total_w <= usable.x + 1.0 and total_h <= usable.y + 1.0)
+
+	var current_room: RoomBase = _find_player_room(rooms)
+	var focus_grid: Vector2 = (min_g + max_g) * 0.5
+	if not fits_all and not is_expanded and current_room != null:
+		focus_grid = Vector2(current_room.grid_pos)
+
+	var center_offset: Vector2 = (canvas_size * 0.5).round()
+	var scale_ratio: float = clampf(room_px / base_room, 0.65, 1.0)
+
+	# 1. Vẽ hành lang nối màu cyan mảnh giữa các phòng
+	for room in rooms:
+		_draw_room_corridors(canvas, room, focus_grid, center_offset, grid_step, room_px)
+
+	# 2. Vẽ từng phòng theo phong cách pixel HUD (minimap_panel.png)
 	for room in rooms:
 		var is_current: bool = (room == current_room)
-		_draw_room(room, focus_grid, center_offset, grid_step, room_px, is_current)
+		_draw_room(canvas, room, focus_grid, center_offset, grid_step, room_px, is_current)
 
-	# 4. Vẽ Kẻ địch còn sống bằng chấm đỏ
+	# 3. Vẽ Kẻ địch còn sống bằng chấm đỏ
 	if _enemies_container:
 		for enemy in _enemies_container.get_children():
 			if not (enemy is Node2D) or not is_instance_valid(enemy) or enemy.is_queued_for_deletion():
@@ -129,14 +199,14 @@ func _draw() -> void:
 			if dmg == null or dmg.is_dead:
 				continue
 			var enemy_map_pos: Vector2 = _world_to_grid_map(enemy.global_position, rooms, focus_grid, center_offset, grid_step, room_px)
-			var dot_radius: float = 3.5 if is_expanded else 2.2
-			draw_circle(enemy_map_pos, dot_radius, Color("#FF2A55"))
+			var dot_radius: float = (3.5 if is_expanded else 2.2) * scale_ratio
+			canvas.draw_circle(enemy_map_pos, maxf(1.5, dot_radius), Color("#FF2A55"))
 
-	# 5. Vẽ Người chơi bằng mũi tên / điểm sáng trong phòng
+	# 4. Vẽ Người chơi bằng mũi tên / điểm sáng trong phòng
 	if _players_container:
 		for p in _players_container.get_children():
 			if p is CharacterBody2D and is_instance_valid(p):
-				_draw_player_arrow(p, rooms, focus_grid, center_offset, grid_step, room_px)
+				_draw_player_arrow(canvas, p, rooms, focus_grid, center_offset, grid_step, room_px, scale_ratio)
 
 
 func _collect_rooms() -> Array[RoomBase]:
@@ -160,7 +230,7 @@ func _find_player_room(rooms: Array[RoomBase]) -> RoomBase:
 	return best_room
 
 
-func _draw_room_corridors(room: RoomBase, focus_grid: Vector2, center_offset: Vector2, grid_step: float, room_px: float) -> void:
+func _draw_room_corridors(canvas: Control, room: RoomBase, focus_grid: Vector2, center_offset: Vector2, grid_step: float, room_px: float) -> void:
 	if not room.doors_container:
 		return
 	var from_center: Vector2 = _grid_to_map(Vector2(room.grid_pos), focus_grid, center_offset, grid_step)
@@ -185,10 +255,10 @@ func _draw_room_corridors(room: RoomBase, focus_grid: Vector2, center_offset: Ve
 			continue
 		var p0: Vector2 = (from_center + dir_vec * half_r).round()
 		var p1: Vector2 = (from_center + dir_vec * (grid_step * 0.5)).round()
-		draw_line(p0, p1, corridor_col, thickness, false)
+		canvas.draw_line(p0, p1, corridor_col, thickness, false)
 
 
-func _draw_room(room: RoomBase, focus_grid: Vector2, center_offset: Vector2, grid_step: float, room_px: float, is_current: bool) -> void:
+func _draw_room(canvas: Control, room: RoomBase, focus_grid: Vector2, center_offset: Vector2, grid_step: float, room_px: float, is_current: bool) -> void:
 	var center: Vector2 = _grid_to_map(Vector2(room.grid_pos), focus_grid, center_offset, grid_step).round()
 	var half: float = floorf(room_px * 0.5)
 	var top_left := Vector2(center.x - half, center.y - half)
@@ -219,74 +289,77 @@ func _draw_room(room: RoomBase, focus_grid: Vector2, center_offset: Vector2, gri
 			fill_col = COL_CURRENT_FILL
 
 	# Khung ngoài tối 1px bo góc pixel (cắt 4 góc)
-	_draw_pixel_rounded_box(top_left - Vector2(px, px), Vector2(room_px + px * 2.0, room_px + px * 2.0), px, COL_OUTLINE)
+	_draw_pixel_rounded_box(canvas, top_left - Vector2(px, px), Vector2(room_px + px * 2.0, room_px + px * 2.0), px, COL_OUTLINE)
 	# Viền màu chính bo góc pixel
-	_draw_pixel_rounded_box(top_left, Vector2(room_px, room_px), px, border_col)
+	_draw_pixel_rounded_box(canvas, top_left, Vector2(room_px, room_px), px, border_col)
 	# Viền bóng tối bên trong tạo độ sâu
 	var inset_border: float = px * 2.0
-	draw_rect(Rect2(top_left + Vector2(inset_border, inset_border), Vector2(room_px - inset_border * 2.0, room_px - inset_border * 2.0)), COL_OUTLINE, true)
+	canvas.draw_rect(Rect2(top_left + Vector2(inset_border, inset_border), Vector2(room_px - inset_border * 2.0, room_px - inset_border * 2.0)), COL_OUTLINE, true)
 	# Nền màu phòng bên trong
 	var inset_fill: float = px * 3.0
-	draw_rect(Rect2(top_left + Vector2(inset_fill, inset_fill), Vector2(room_px - inset_fill * 2.0, room_px - inset_fill * 2.0)), fill_col, true)
+	var inner_span: float = maxf(2.0, room_px - inset_fill * 2.0)
+	canvas.draw_rect(Rect2(top_left + Vector2(inset_fill, inset_fill), Vector2(inner_span, inner_span)), fill_col, true)
 
 	# Chi tiết đặc trưng theo loại phòng (giống minimap_panel.png)
 	if room.room_type == RoomBase.RoomType.ELITE:
-		_draw_corner_brackets(top_left + Vector2(inset_fill + px, inset_fill + px), room_px - (inset_fill + px) * 2.0, px, COL_ELITE_BRACKET)
+		var bracket_span: float = room_px - (inset_fill + px) * 2.0
+		if bracket_span >= 4.0:
+			_draw_corner_brackets(canvas, top_left + Vector2(inset_fill + px, inset_fill + px), bracket_span, px, COL_ELITE_BRACKET)
 	elif room.room_type == RoomBase.RoomType.BOSS:
-		_draw_boss_skull(center, px)
+		_draw_boss_skull(canvas, center, px, inner_span)
 	elif room.room_type == RoomBase.RoomType.SHOP or room.room_type == RoomBase.RoomType.REWARD:
-		_draw_shop_diamond(center, px)
+		_draw_shop_diamond(canvas, center, px, inner_span)
 
 
-func _draw_pixel_rounded_box(pos: Vector2, box_size: Vector2, corner: float, col: Color) -> void:
-	draw_rect(Rect2(pos.x + corner, pos.y, box_size.x - corner * 2.0, box_size.y), col, true)
-	draw_rect(Rect2(pos.x, pos.y + corner, box_size.x, box_size.y - corner * 2.0), col, true)
+func _draw_pixel_rounded_box(canvas: Control, pos: Vector2, box_size: Vector2, corner: float, col: Color) -> void:
+	canvas.draw_rect(Rect2(pos.x + corner, pos.y, box_size.x - corner * 2.0, box_size.y), col, true)
+	canvas.draw_rect(Rect2(pos.x, pos.y + corner, box_size.x, box_size.y - corner * 2.0), col, true)
 
 
-func _draw_corner_brackets(pos: Vector2, span: float, px: float, col: Color) -> void:
-	var arm: float = maxf(px * 2.0, floorf(span * 0.25))
+func _draw_corner_brackets(canvas: Control, pos: Vector2, span: float, px: float, col: Color) -> void:
+	var arm: float = minf(maxf(px * 2.0, floorf(span * 0.25)), floorf(span * 0.4))
 	var right: float = pos.x + span
 	var bottom: float = pos.y + span
 	# Góc trên-trái
-	draw_rect(Rect2(pos.x, pos.y, arm, px), col, true)
-	draw_rect(Rect2(pos.x, pos.y, px, arm), col, true)
+	canvas.draw_rect(Rect2(pos.x, pos.y, arm, px), col, true)
+	canvas.draw_rect(Rect2(pos.x, pos.y, px, arm), col, true)
 	# Góc trên-phải
-	draw_rect(Rect2(right - arm, pos.y, arm, px), col, true)
-	draw_rect(Rect2(right - px, pos.y, px, arm), col, true)
+	canvas.draw_rect(Rect2(right - arm, pos.y, arm, px), col, true)
+	canvas.draw_rect(Rect2(right - px, pos.y, px, arm), col, true)
 	# Góc dưới-trái
-	draw_rect(Rect2(pos.x, bottom - px, arm, px), col, true)
-	draw_rect(Rect2(pos.x, bottom - arm, px, arm), col, true)
+	canvas.draw_rect(Rect2(pos.x, bottom - px, arm, px), col, true)
+	canvas.draw_rect(Rect2(pos.x, bottom - arm, px, arm), col, true)
 	# Góc dưới-phải
-	draw_rect(Rect2(right - arm, bottom - px, arm, px), col, true)
-	draw_rect(Rect2(right - px, bottom - arm, px, arm), col, true)
+	canvas.draw_rect(Rect2(right - arm, bottom - px, arm, px), col, true)
+	canvas.draw_rect(Rect2(right - px, bottom - arm, px, arm), col, true)
 
 
-func _draw_boss_skull(center: Vector2, px: float) -> void:
-	var s: float = maxf(1.5, px * 1.1)
+func _draw_boss_skull(canvas: Control, center: Vector2, px: float, inner_span: float) -> void:
+	var s: float = minf(maxf(1.5, px * 1.1), maxf(1.0, inner_span / 7.5))
 	# Hộp sọ
-	draw_rect(Rect2(center.x - s * 3.0, center.y - s * 3.0, s * 6.0, s * 4.0), COL_SKULL_LIGHT, true)
-	draw_rect(Rect2(center.x - s * 2.0, center.y - s * 4.0, s * 4.0, s * 1.0), COL_SKULL_LIGHT, true)
+	canvas.draw_rect(Rect2(center.x - s * 3.0, center.y - s * 3.0, s * 6.0, s * 4.0), COL_SKULL_LIGHT, true)
+	canvas.draw_rect(Rect2(center.x - s * 2.0, center.y - s * 4.0, s * 4.0, s * 1.0), COL_SKULL_LIGHT, true)
 	# Hàm dưới & răng
-	draw_rect(Rect2(center.x - s * 2.0, center.y + s * 1.0, s * 4.0, s * 2.0), COL_SKULL_LIGHT, true)
-	draw_rect(Rect2(center.x - s * 1.0, center.y + s * 2.0, s * 0.8, s * 1.2), COL_SKULL_EYE, true)
-	draw_rect(Rect2(center.x + s * 0.3, center.y + s * 2.0, s * 0.8, s * 1.2), COL_SKULL_EYE, true)
+	canvas.draw_rect(Rect2(center.x - s * 2.0, center.y + s * 1.0, s * 4.0, s * 2.0), COL_SKULL_LIGHT, true)
+	canvas.draw_rect(Rect2(center.x - s * 1.0, center.y + s * 2.0, s * 0.8, s * 1.2), COL_SKULL_EYE, true)
+	canvas.draw_rect(Rect2(center.x + s * 0.3, center.y + s * 2.0, s * 0.8, s * 1.2), COL_SKULL_EYE, true)
 	# Hốc mắt
-	draw_rect(Rect2(center.x - s * 2.1, center.y - s * 1.6, s * 1.4, s * 1.6), COL_SKULL_EYE, true)
-	draw_rect(Rect2(center.x + s * 0.7, center.y - s * 1.6, s * 1.4, s * 1.6), COL_SKULL_EYE, true)
+	canvas.draw_rect(Rect2(center.x - s * 2.1, center.y - s * 1.6, s * 1.4, s * 1.6), COL_SKULL_EYE, true)
+	canvas.draw_rect(Rect2(center.x + s * 0.7, center.y - s * 1.6, s * 1.4, s * 1.6), COL_SKULL_EYE, true)
 
 
-func _draw_shop_diamond(center: Vector2, px: float) -> void:
-	var s: float = maxf(2.0, px * 1.6)
+func _draw_shop_diamond(canvas: Control, center: Vector2, px: float, inner_span: float) -> void:
+	var s: float = minf(maxf(2.0, px * 1.6), maxf(1.2, inner_span / 3.8))
 	var pts := PackedVector2Array([
 		center + Vector2(0, -s * 1.6),
 		center + Vector2(s * 1.4, 0),
 		center + Vector2(0, s * 1.6),
 		center + Vector2(-s * 1.4, 0),
 	])
-	draw_colored_polygon(pts, COL_SHOP_BORDER)
+	canvas.draw_colored_polygon(pts, COL_SHOP_BORDER)
 
 
-func _draw_player_arrow(player: CharacterBody2D, rooms: Array[RoomBase], focus_grid: Vector2, center_offset: Vector2, grid_step: float, room_px: float) -> void:
+func _draw_player_arrow(canvas: Control, player: CharacterBody2D, rooms: Array[RoomBase], focus_grid: Vector2, center_offset: Vector2, grid_step: float, room_px: float, scale_ratio: float) -> void:
 	var p_pos: Vector2 = _world_to_grid_map(player.global_position, rooms, focus_grid, center_offset, grid_step, room_px)
 	var p_peer_id: int = int(player.get("peer_id"))
 	var is_self: bool = (p_peer_id == NetworkManager.local_peer_id)
@@ -302,15 +375,15 @@ func _draw_player_arrow(player: CharacterBody2D, rooms: Array[RoomBase], focus_g
 	elif player.velocity.length_squared() > 10.0:
 		angle = player.velocity.angle()
 
-	var arrow_size: float = 6.5 if is_expanded else 4.2
+	var arrow_size: float = (6.5 if is_expanded else 4.2) * scale_ratio
 	var tip := Vector2(arrow_size * 1.35, 0).rotated(angle) + p_pos
 	var left_wing := Vector2(-arrow_size * 0.85, -arrow_size * 0.78).rotated(angle) + p_pos
 	var notch := Vector2(-arrow_size * 0.35, 0).rotated(angle) + p_pos
 	var right_wing := Vector2(-arrow_size * 0.85, arrow_size * 0.78).rotated(angle) + p_pos
 
 	var points := PackedVector2Array([tip, left_wing, notch, right_wing])
-	draw_colored_polygon(points, arrow_color)
-	draw_polyline(PackedVector2Array([tip, left_wing, notch, right_wing, tip]), outline_color, 1.2, false)
+	canvas.draw_colored_polygon(points, arrow_color)
+	canvas.draw_polyline(PackedVector2Array([tip, left_wing, notch, right_wing, tip]), outline_color, 1.2, false)
 
 
 func _get_local_player_pos() -> Vector2:
@@ -318,28 +391,6 @@ func _get_local_player_pos() -> Vector2:
 		for p in _players_container.get_children():
 			if p is CharacterBody2D and is_instance_valid(p) and p.get("peer_id") == NetworkManager.local_peer_id:
 				return p.global_position
-	return Vector2.ZERO
-
-
-func _get_focus_grid_pos(rooms: Array[RoomBase], current_room: RoomBase) -> Vector2:
-	if not rooms.is_empty():
-		var min_g := Vector2(INF, INF)
-		var max_g := Vector2(-INF, -INF)
-		for room in rooms:
-			min_g.x = minf(min_g.x, float(room.grid_pos.x))
-			min_g.y = minf(min_g.y, float(room.grid_pos.y))
-			max_g.x = maxf(max_g.x, float(room.grid_pos.x))
-			max_g.y = maxf(max_g.y, float(room.grid_pos.y))
-		var grid_center: Vector2 = (min_g + max_g) * 0.5
-		if is_expanded:
-			return grid_center
-		# Ở chế độ thu gọn: nếu toàn bộ tầng nằm gọn trong khung, căn giữa đẹp như minimap_panel;
-		# chỉ dịch theo phòng hiện tại nếu tầng rộng vượt khung.
-		var span_px: Vector2 = (max_g - min_g) * COMPACT_GRID_STEP + Vector2(COMPACT_ROOM_SIZE, COMPACT_ROOM_SIZE)
-		if span_px.x <= COMPACT_SIZE.x - 24.0 and span_px.y <= COMPACT_SIZE.y - 36.0:
-			return grid_center
-	if current_room != null:
-		return Vector2(current_room.grid_pos)
 	return Vector2.ZERO
 
 
@@ -359,7 +410,7 @@ func _world_to_grid_map(world_pos: Vector2, rooms: Array[RoomBase], focus_grid: 
 		return center_offset
 	var room_center: Vector2 = _grid_to_map(Vector2(nearest.grid_pos), focus_grid, center_offset, grid_step)
 	var rel: Vector2 = world_pos - nearest.global_position
-	var inner_half: float = maxf(4.0, room_px * 0.28)
+	var inner_half: float = maxf(3.0, room_px * 0.28)
 	var norm := Vector2(
 		clampf(rel.x / (ROOM_WORLD_SIZE.x * 0.5), -1.0, 1.0),
 		clampf(rel.y / (ROOM_WORLD_SIZE.y * 0.5), -1.0, 1.0)

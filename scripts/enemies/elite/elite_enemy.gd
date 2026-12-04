@@ -11,7 +11,7 @@ enum Pattern { CLAW_COMBO, CORE_BURST }
 ## Tầm ưu tiên tung đòn cào cận chiến (ngoài tầm này sẽ dùng Core Burst).
 @export var claw_range: float = 76.0
 @export var claw_lunge_speed: float = 190.0
-@export var claw_hitbox_offset: float = 24.0
+@export var claw_hitbox_offset: float = 14.0
 @export var claw_knockback: float = 170.0
 @export var core_burst_count: int = 5
 @export var core_burst_speed: float = 250.0
@@ -47,10 +47,13 @@ var _burst_start: float = 0.3
 var _burst_duration: float = 0.8
 
 const TELEGRAPH_RING_TEX: Texture2D = preload("res://assets/sprites/vfx/telegraph_ring.png")
+## Tâm lõi ngực trên sprite (anchor dưới chân ở (160, 300), scale 0.25 => ngực ở y ≈ -28).
+const CORE_OFFSET := Vector2(0.0, -28.0)
 
 var _telegraph_ring: Sprite2D
 
 @onready var hitbox: Area2D = get_node_or_null("AttackHitbox")
+@onready var hurtbox: Area2D = get_node_or_null("Hurtbox")
 
 
 func _get_redrawn_fps_overrides() -> Dictionary:
@@ -103,6 +106,7 @@ func _create_telegraph_ring() -> void:
 	_telegraph_ring = Sprite2D.new()
 	_telegraph_ring.texture = TELEGRAPH_RING_TEX
 	_telegraph_ring.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_telegraph_ring.position = CORE_OFFSET
 	_telegraph_ring.modulate = Color(1.0, 1.0, 1.0, 0.25)
 	_telegraph_ring.visible = false
 	_telegraph_ring.z_index = -1
@@ -210,9 +214,10 @@ func _fire_core_burst() -> void:
 	# Dành trước dãy hit_id riêng cho từng viên đạn trong vòng.
 	for _i in range(count - 1):
 		BaseEnemy.next_hit_id()
-	_spawn_bolt_ring(global_position, count, _burst_angle_offset, core_burst_speed, dmg, base_hit_id, false)
+	var burst_origin := global_position + CORE_OFFSET
+	_spawn_bolt_ring(burst_origin, count, _burst_angle_offset, core_burst_speed, dmg, base_hit_id, false)
 	if _is_online_host():
-		rpc("_rpc_spawn_bolt_ring", global_position, count, _burst_angle_offset, core_burst_speed, dmg, base_hit_id)
+		rpc("_rpc_spawn_bolt_ring", burst_origin, count, _burst_angle_offset, core_burst_speed, dmg, base_hit_id)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -226,6 +231,9 @@ func _spawn_bolt_ring(origin: Vector2, count: int, base_angle: float, speed: flo
 	var holder: Node = get_tree().current_scene if get_tree().current_scene != null else get_parent()
 	if holder == null:
 		return
+	var audio_mgr := get_node_or_null("/root/AudioManager")
+	if audio_mgr != null:
+		audio_mgr.play_sfx("gun_shot", -3.5, randf_range(0.76, 0.84))
 	for i in count:
 		var bolt := projectile_scene.instantiate() as Projectile
 		if bolt == null:
@@ -244,4 +252,8 @@ func _on_state_entered(new_state: State, old_state: State) -> void:
 		if _telegraph_ring:
 			_telegraph_ring.visible = false
 		if hitbox:
+			hitbox.position = Vector2.ZERO
 			hitbox.set_deferred("monitoring", false)
+	if new_state == State.DEAD and hurtbox:
+		hurtbox.set_deferred("monitorable", false)
+		hurtbox.set_deferred("collision_layer", 0)

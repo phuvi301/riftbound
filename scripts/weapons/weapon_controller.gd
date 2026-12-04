@@ -182,6 +182,9 @@ func _finish_reload() -> void:
 func _spawn_shot(aim_direction: Vector2) -> void:
 	var spawn_pos: Vector2 = muzzle_point.global_position if muzzle_point != null else global_position
 	VfxOneShot.spawn(get_tree(), &"muzzle_flash", spawn_pos, aim_direction.angle(), 0.7)
+	var audio_mgr := get_node_or_null("/root/AudioManager")
+	if audio_mgr != null:
+		audio_mgr.play_sfx("gun_shot", 0.0, randf_range(0.95, 1.06))
 	var spread_rad: float = deg_to_rad(get_effective_spread_deg())
 	var pellets: int = weapon_data.pellets
 	var dmg: float = get_effective_damage()
@@ -217,6 +220,9 @@ func _rpc_spawn_remote_shots(shots_payload: Array) -> void:
 		return
 
 	if not shots_payload.is_empty():
+		var audio_mgr := get_node_or_null("/root/AudioManager")
+		if audio_mgr != null:
+			audio_mgr.play_sfx("gun_shot", -4.0, randf_range(0.95, 1.06))
 		var first_shot: Dictionary = shots_payload[0]
 		VfxOneShot.spawn(
 			get_tree(),

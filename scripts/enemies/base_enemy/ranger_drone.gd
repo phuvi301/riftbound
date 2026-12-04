@@ -122,6 +122,9 @@ func _spawn_bolt(spawn_pos: Vector2, dir: Vector2, speed: float, dmg: float, hit
 	var bolt := projectile_scene.instantiate() as Projectile
 	if bolt == null:
 		return
+	var audio_mgr := get_node_or_null("/root/AudioManager")
+	if audio_mgr != null:
+		audio_mgr.play_sfx("gun_shot", -5.0, randf_range(0.82, 0.92))
 	bolt.visual_only = is_visual_only
 	bolt.hit_id = hit_id
 	# Gắn vào scene đang chạy; nếu chưa có (vd. scene được nhúng) thì gắn cạnh enemy.

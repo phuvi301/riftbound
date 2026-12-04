@@ -328,6 +328,9 @@ func _spawn_bolt_ring(origin: Vector2, count: int, base_angle: float, speed: flo
 	var holder: Node = get_tree().current_scene if get_tree().current_scene != null else get_parent()
 	if holder == null:
 		return
+	var audio_mgr := get_node_or_null("/root/AudioManager")
+	if audio_mgr != null:
+		audio_mgr.play_sfx("gun_shot", -2.5, randf_range(0.68, 0.76))
 	for i in count:
 		var bolt := projectile_scene.instantiate() as Projectile
 		if bolt == null:

@@ -2,16 +2,44 @@
 
 [ext_resource type="Script" path="res://scripts/ui/minimap.gd" id="1_minimap"]
 [ext_resource type="FontFile" path="res://assets/fonts/ChakraPetch-Bold.ttf" id="2_font_bold"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/hud/minimap_frame.png" id="3_frame"]
 
 [node name="Minimap" type="Control"]
 layout_mode = 3
 anchors_preset = 0
-offset_left = 1034.0
+offset_left = 1064.0
 offset_top = 16.0
 offset_right = 1264.0
-offset_bottom = 181.0
+offset_bottom = 216.0
 mouse_filter = 2
 script = ExtResource("1_minimap")
+
+[node name="FrameArt" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+modulate = Color(1, 1, 1, 0.92)
+texture = ExtResource("3_frame")
+expand_mode = 1
+
+[node name="MapCanvas" type="Control" parent="."]
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = -26.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="LblHint" type="Label" parent="."]
 layout_mode = 1
@@ -19,10 +47,10 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 8.0
-offset_top = -24.0
-offset_right = -8.0
-offset_bottom = -6.0
+offset_left = 10.0
+offset_top = -26.0
+offset_right = -10.0
+offset_bottom = -10.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.86, 0.94, 1, 0.96)
