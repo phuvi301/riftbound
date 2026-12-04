@@ -17,6 +17,7 @@ signal scrap_changed(new_amount: int)
 @onready var sprite: Sprite2D = $Sprite2D
 
 var scrap: int = 0
+var is_ui_open: bool = false
 var _is_dashing: bool = false
 var _dash_timer: float = 0.0
 var _dash_cooldown_timer: float = 0.0
@@ -82,7 +83,30 @@ func _start_dash(input_dir: Vector2) -> void:
 	dash_cooldown_changed.emit(_dash_cooldown_timer, dash_cooldown)
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if damageable.is_dead:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_1:
+				weapon_controller.switch_weapon(0)
+			KEY_2:
+				weapon_controller.switch_weapon(1)
+			KEY_3:
+				weapon_controller.switch_weapon(2)
+			KEY_4:
+				weapon_controller.switch_weapon(3)
+	elif event is InputEventMouseButton and event.pressed and not is_ui_open:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			weapon_controller.switch_weapon_delta(-1)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			weapon_controller.switch_weapon_delta(1)
+
+
 func _handle_combat_input() -> void:
+	if is_ui_open:
+		return
+
 	if Input.is_action_just_pressed("reload"):
 		weapon_controller.start_reload()
 

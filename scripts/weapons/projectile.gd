@@ -10,6 +10,7 @@ var damage: float = 12.0
 var team: StringName = &"player"
 var is_crit: bool = false
 var piercing: bool = false
+var chain_lightning: bool = false
 var hit_id: int = 0
 
 var _lifetime_timer: float = 0.0
@@ -71,9 +72,37 @@ func _try_damage_node(target: Node) -> bool:
 	}
 
 	if damageable.take_damage(hit_info):
+		if chain_lightning:
+			_trigger_chain_lightning(target, damageable)
 		if not piercing:
 			_has_hit = true
 			queue_free()
 		return true
 
 	return false
+
+
+func _trigger_chain_lightning(primary_target: Node, primary_dmg: Damageable) -> void:
+	var candidates: Array[Damageable] = []
+	for node: Node in get_tree().get_nodes_in_group("damageable"):
+		var d: Damageable = node as Damageable
+		if d == null or d == primary_dmg or d.is_dead or d.team == team:
+			continue
+		var parent_2d: Node2D = d.get_parent() as Node2D
+		if parent_2d == null:
+			continue
+		if parent_2d.global_position.distance_to(global_position) <= 95.0:
+			candidates.append(d)
+
+	var chained: int = 0
+	for d: Damageable in candidates:
+		if chained >= 2:
+			break
+		d.take_damage({
+			"amount": maxf(1.0, damage * 0.5),
+			"team": team,
+			"is_crit": false,
+			"hit_id": hit_id + 1000 + chained,
+			"knockback": Vector2.ZERO,
+		})
+		chained += 1

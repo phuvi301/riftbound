@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ModuleData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/module_data.gd" id="1_mod"]
+[ext_resource type="Texture2D" path="res://assets/sprites/modules/mod_mag_extended.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_mod")
+id = &"mag_extended"
+display_name = "Extended Mag"
+slot_type = 1
+description = "+6 Băng đạn, +20% Thời gian nạp"
+icon_texture = ExtResource("2_icon")
+damage_mult = 1.0
+damage_flat = 0.0
+fire_rate_mult = 1.0
+magazine_flat = 6
+reload_time_mult = 1.2
+spread_flat_deg = 0.0
+projectile_speed_mult = 1.0
+burst_count_add = 0
+chain_lightning = false
+piercing = false

@@ -13,6 +13,7 @@ enum SlotType {
 @export var display_name: String = ""
 @export var slot_type: SlotType = SlotType.BARREL
 @export_multiline var description: String = ""
+@export var icon_texture: Texture2D
 
 @export_group("Stat Modifiers")
 @export var damage_mult: float = 1.0

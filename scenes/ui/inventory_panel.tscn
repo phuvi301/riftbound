@@ -1,0 +1,103 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/inventory_panel.gd" id="1_inv"]
+
+[node name="InventoryPanel" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1_inv")
+
+[node name="Dimmer" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.05, 0.08, 0.72)
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PanelContainer" type="PanelContainer" parent="CenterContainer"]
+custom_minimum_size = Vector2(880, 480)
+layout_mode = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="CenterContainer/PanelContainer"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 16
+
+[node name="VBox" type="VBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "TRANG BỊ & LẮP GHÉP MODULE (MODULAR WEAPON)"
+
+[node name="CloseButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBox/HeaderRow"]
+layout_mode = 2
+text = "Đóng [Tab]"
+
+[node name="WeaponsRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HSeparator" type="HSeparator" parent="CenterContainer/PanelContainer/MarginContainer/VBox"]
+layout_mode = 2
+
+[node name="ContentRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 18
+
+[node name="SlotsColumn" type="VBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox/ContentRow"]
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+
+[node name="SlotsHeader" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBox/ContentRow/SlotsColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "4 Slot trên vũ khí hiện tại:"
+
+[node name="SlotsBox" type="VBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox/ContentRow/SlotsColumn"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="AvailableColumn" type="VBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox/ContentRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="AvailHeader" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBox/ContentRow/AvailableColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Kho 8 Module (Nhấn để gắn vào slot tương thích):"
+
+[node name="ScrollContainer" type="ScrollContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox/ContentRow/AvailableColumn"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ModulesGrid" type="GridContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox/ContentRow/AvailableColumn/ScrollContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="StatsPanel" type="PanelContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox"]
+layout_mode = 2
+
+[node name="StatsLabel" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBox/StatsPanel"]
+layout_mode = 2
+text = "Chỉ số..."
+autowrap_mode = 2

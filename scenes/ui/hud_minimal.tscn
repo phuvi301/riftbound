@@ -56,5 +56,5 @@ text = "Đạn: 12 / 12"
 layout_mode = 2
 size_flags_horizontal = 8
 size_flags_vertical = 0
-text = "WASD: Di chuyển | Chuột: Ngắm & Bắn | R: Nạp đạn | Space: Dash"
+text = "WASD: Di chuyển | Chuột: Ngắm & Bắn | 1-4 / Cuộn: Đổi súng | R: Nạp đạn | Space: Dash | Tab: Module"
 horizontal_alignment = 2
