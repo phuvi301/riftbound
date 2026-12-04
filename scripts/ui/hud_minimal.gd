@@ -5,6 +5,7 @@ extends CanvasLayer
 @onready var hp_bar: ProgressBar = $MarginContainer/TopLeft/HPBar
 @onready var hp_label: Label = $MarginContainer/TopLeft/HPLabel
 @onready var dash_label: Label = $MarginContainer/TopLeft/DashLabel
+@onready var pulse_label: Label = $MarginContainer/TopLeft/PulseLabel
 @onready var scrap_label: Label = $MarginContainer/TopLeft/ScrapLabel
 @onready var weapon_label: Label = $MarginContainer/BottomLeft/WeaponLabel
 @onready var ammo_label: Label = $MarginContainer/BottomLeft/AmmoLabel
@@ -19,6 +20,7 @@ func bind_player(player: Player) -> void:
 
 	_player.damageable.hp_changed.connect(_on_hp_changed)
 	_player.dash_cooldown_changed.connect(_on_dash_cooldown_changed)
+	_player.pulse_dash_cooldown_changed.connect(_on_pulse_dash_cooldown_changed)
 	_player.scrap_changed.connect(_on_scrap_changed)
 
 	var wc: WeaponController = _player.weapon_controller
@@ -29,6 +31,7 @@ func bind_player(player: Player) -> void:
 
 	_on_hp_changed(_player.damageable.current_hp, _player.damageable.max_hp)
 	_on_dash_cooldown_changed(0.0, _player.dash_cooldown)
+	_on_pulse_dash_cooldown_changed(0.0, _player.pulse_dash_cooldown)
 	_on_scrap_changed(_player.scrap)
 	if wc.weapon_data != null:
 		_on_weapon_changed(wc.weapon_data.display_name)
@@ -47,6 +50,13 @@ func _on_dash_cooldown_changed(remaining: float, _total: float) -> void:
 		dash_label.text = "Dash [Space]: Sẵn sàng"
 	else:
 		dash_label.text = "Dash [Space]: %.1fs" % remaining
+
+
+func _on_pulse_dash_cooldown_changed(remaining: float, _total: float) -> void:
+	if remaining <= 0.01:
+		pulse_label.text = "Pulse Dash [Q]: Sẵn sàng"
+	else:
+		pulse_label.text = "Pulse Dash [Q]: %.1fs" % remaining
 
 
 func _on_scrap_changed(new_amount: int) -> void:

@@ -3,7 +3,9 @@ extends Node2D
 
 @onready var player: Player = $Player
 @onready var hud: HUDMinimal = $HUDMinimal
+@onready var inventory_panel: InventoryPanel = $InventoryPanel
 
 
 func _ready() -> void:
 	hud.bind_player(player)
+	inventory_panel.bind_player(player)

@@ -17,11 +17,15 @@ func _ready() -> void:
 	layer.layer = 50
 	add_child(layer)
 	_label = Label.new()
-	_label.position = Vector2(12, 12)
 	_label.add_theme_font_size_override("font_size", 14)
 	_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	_label.add_theme_constant_override("outline_size", 4)
 	layer.add_child(_label)
+	_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_label.offset_left = -420
+	_label.offset_right = -12
+	_label.offset_top = 12
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 	_enc.wave_started.connect(func(i, total): _log("Đợt %d/%d bắt đầu" % [i + 1, total]))
 	_enc.wave_cleared.connect(func(i): _log("Đợt %d đã dọn" % [i + 1]))

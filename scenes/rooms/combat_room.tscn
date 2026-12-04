@@ -1,0 +1,132 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/rooms/room_base.tscn" id="1_base"]
+[ext_resource type="Script" path="res://scripts/rooms/combat_room.gd" id="2_combat"]
+[ext_resource type="Script" path="res://scripts/encounter/encounter.gd" id="3_enc"]
+[ext_resource type="Script" path="res://scripts/encounter/wave_data.gd" id="4_wave"]
+[ext_resource type="Script" path="res://scripts/encounter/wave_entry.gd" id="5_entry"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/melee_drone/melee_drone.tscn" id="6_melee"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/ranger_drone/ranger_drone.tscn" id="7_ranger"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/brute_golem/brute_golem.tscn" id="8_brute"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pillar"]
+size = Vector2(64, 64)
+
+[sub_resource type="Resource" id="WE_w1_melee"]
+script = ExtResource("5_entry")
+scene = ExtResource("6_melee")
+count = 3
+
+[sub_resource type="Resource" id="WD_1"]
+script = ExtResource("4_wave")
+entries = Array[ExtResource("5_entry")]([SubResource("WE_w1_melee")])
+
+[sub_resource type="Resource" id="WE_w2_melee"]
+script = ExtResource("5_entry")
+scene = ExtResource("6_melee")
+count = 2
+
+[sub_resource type="Resource" id="WE_w2_ranger"]
+script = ExtResource("5_entry")
+scene = ExtResource("7_ranger")
+count = 2
+
+[sub_resource type="Resource" id="WD_2"]
+script = ExtResource("4_wave")
+entries = Array[ExtResource("5_entry")]([SubResource("WE_w2_melee"), SubResource("WE_w2_ranger")])
+
+[sub_resource type="Resource" id="WE_w3_brute"]
+script = ExtResource("5_entry")
+scene = ExtResource("8_brute")
+count = 1
+
+[sub_resource type="Resource" id="WE_w3_ranger"]
+script = ExtResource("5_entry")
+scene = ExtResource("7_ranger")
+count = 2
+
+[sub_resource type="Resource" id="WD_3"]
+script = ExtResource("4_wave")
+entries = Array[ExtResource("5_entry")]([SubResource("WE_w3_brute"), SubResource("WE_w3_ranger")])
+
+[node name="CombatRoom" instance=ExtResource("1_base")]
+script = ExtResource("2_combat")
+room_id = &"combat_room"
+room_type = 1
+
+[node name="Spawn1" parent="SpawnPoints/EnemySpawns" index="0"]
+position = Vector2(-440, -210)
+
+[node name="Spawn2" parent="SpawnPoints/EnemySpawns" index="1"]
+position = Vector2(440, -210)
+
+[node name="Spawn3" parent="SpawnPoints/EnemySpawns" index="2"]
+position = Vector2(0, 220)
+
+[node name="Spawn4" type="Marker2D" parent="SpawnPoints/EnemySpawns"]
+position = Vector2(-440, 210)
+
+[node name="Spawn5" type="Marker2D" parent="SpawnPoints/EnemySpawns"]
+position = Vector2(440, 210)
+
+[node name="Spawn6" type="Marker2D" parent="SpawnPoints/EnemySpawns"]
+position = Vector2(0, -220)
+
+[node name="Obstacles" type="Node2D" parent="."]
+
+[node name="PillarNW" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
+position = Vector2(-240, -130)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/PillarNW"]
+shape = SubResource("RectangleShape2D_pillar")
+
+[node name="Visual" type="Polygon2D" parent="Obstacles/PillarNW"]
+color = Color(0.22, 0.28, 0.36, 1)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
+
+[node name="PillarNE" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
+position = Vector2(240, -130)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/PillarNE"]
+shape = SubResource("RectangleShape2D_pillar")
+
+[node name="Visual" type="Polygon2D" parent="Obstacles/PillarNE"]
+color = Color(0.22, 0.28, 0.36, 1)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
+
+[node name="PillarSW" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
+position = Vector2(-240, 130)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/PillarSW"]
+shape = SubResource("RectangleShape2D_pillar")
+
+[node name="Visual" type="Polygon2D" parent="Obstacles/PillarSW"]
+color = Color(0.22, 0.28, 0.36, 1)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
+
+[node name="PillarSE" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
+position = Vector2(240, 130)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/PillarSE"]
+shape = SubResource("RectangleShape2D_pillar")
+
+[node name="Visual" type="Polygon2D" parent="Obstacles/PillarSE"]
+color = Color(0.22, 0.28, 0.36, 1)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="."]
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="Encounter" type="Node" parent="."]
+script = ExtResource("3_enc")
+waves = Array[ExtResource("4_wave")]([SubResource("WD_1"), SubResource("WD_2"), SubResource("WD_3")])
+room_type = &"combat"
+spawn_points = NodePath("../SpawnPoints/EnemySpawns")
+spawn_parent = NodePath("../Enemies")
+min_spawn_distance = 180.0
+wave_delay = 1.0

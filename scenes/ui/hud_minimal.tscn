@@ -35,6 +35,10 @@ show_percentage = false
 layout_mode = 2
 text = "Dash [Space]: Sẵn sàng"
 
+[node name="PulseLabel" type="Label" parent="MarginContainer/TopLeft"]
+layout_mode = 2
+text = "Pulse Dash [Q]: Sẵn sàng"
+
 [node name="ScrapLabel" type="Label" parent="MarginContainer/TopLeft"]
 layout_mode = 2
 text = "Scrap: 0"
@@ -56,5 +60,5 @@ text = "Đạn: 12 / 12"
 layout_mode = 2
 size_flags_horizontal = 8
 size_flags_vertical = 0
-text = "WASD: Di chuyển | Chuột: Ngắm & Bắn | R: Nạp đạn | Space: Dash"
+text = "WASD: Di chuyển | Chuột: Ngắm & Bắn | 1-4 / Cuộn: Đổi súng | R: Nạp | Space: Dash | Q: Pulse Dash | Tab: Module"
 horizontal_alignment = 2

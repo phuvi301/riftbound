@@ -1,0 +1,114 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/rooms/room_base.tscn" id="1_base"]
+[ext_resource type="Script" path="res://scripts/rooms/combat_room.gd" id="2_combat"]
+[ext_resource type="Script" path="res://scripts/encounter/encounter.gd" id="3_enc"]
+[ext_resource type="Script" path="res://scripts/encounter/wave_data.gd" id="4_wave"]
+[ext_resource type="Script" path="res://scripts/encounter/wave_entry.gd" id="5_entry"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/melee_drone/melee_drone.tscn" id="6_melee"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/ranger_drone/ranger_drone.tscn" id="7_ranger"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/guardian/guardian.tscn" id="8_boss"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_corner_pillar"]
+size = Vector2(72, 72)
+
+[sub_resource type="Resource" id="WE_boss_guardian"]
+script = ExtResource("5_entry")
+scene = ExtResource("8_boss")
+count = 1
+
+[sub_resource type="Resource" id="WE_support_melee"]
+script = ExtResource("5_entry")
+scene = ExtResource("6_melee")
+count = 2
+
+[sub_resource type="Resource" id="WE_support_ranger"]
+script = ExtResource("5_entry")
+scene = ExtResource("7_ranger")
+count = 2
+
+[sub_resource type="Resource" id="WD_boss"]
+script = ExtResource("4_wave")
+entries = Array[ExtResource("5_entry")]([SubResource("WE_boss_guardian"), SubResource("WE_support_melee"), SubResource("WE_support_ranger")])
+
+[node name="BossRoom" instance=ExtResource("1_base")]
+script = ExtResource("2_combat")
+room_id = &"boss_room"
+room_type = 5
+
+[node name="Spawn1" parent="SpawnPoints/EnemySpawns" index="0"]
+position = Vector2(0, -210)
+
+[node name="Spawn2" parent="SpawnPoints/EnemySpawns" index="1"]
+position = Vector2(-470, -220)
+
+[node name="Spawn3" parent="SpawnPoints/EnemySpawns" index="2"]
+position = Vector2(470, -220)
+
+[node name="Spawn4" type="Marker2D" parent="SpawnPoints/EnemySpawns"]
+position = Vector2(-470, 220)
+
+[node name="Spawn5" type="Marker2D" parent="SpawnPoints/EnemySpawns"]
+position = Vector2(470, 220)
+
+[node name="Spawn6" type="Marker2D" parent="SpawnPoints/EnemySpawns"]
+position = Vector2(0, 220)
+
+[node name="Obstacles" type="Node2D" parent="."]
+
+[node name="CornerPillarNW" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
+position = Vector2(-340, -165)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CornerPillarNW"]
+shape = SubResource("RectangleShape2D_corner_pillar")
+
+[node name="Visual" type="Polygon2D" parent="Obstacles/CornerPillarNW"]
+color = Color(0.24, 0.22, 0.32, 1)
+polygon = PackedVector2Array(-36, -36, 36, -36, 36, 36, -36, 36)
+
+[node name="CornerPillarNE" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
+position = Vector2(340, -165)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CornerPillarNE"]
+shape = SubResource("RectangleShape2D_corner_pillar")
+
+[node name="Visual" type="Polygon2D" parent="Obstacles/CornerPillarNE"]
+color = Color(0.24, 0.22, 0.32, 1)
+polygon = PackedVector2Array(-36, -36, 36, -36, 36, 36, -36, 36)
+
+[node name="CornerPillarSW" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
+position = Vector2(-340, 165)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CornerPillarSW"]
+shape = SubResource("RectangleShape2D_corner_pillar")
+
+[node name="Visual" type="Polygon2D" parent="Obstacles/CornerPillarSW"]
+color = Color(0.24, 0.22, 0.32, 1)
+polygon = PackedVector2Array(-36, -36, 36, -36, 36, 36, -36, 36)
+
+[node name="CornerPillarSE" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
+position = Vector2(340, 165)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CornerPillarSE"]
+shape = SubResource("RectangleShape2D_corner_pillar")
+
+[node name="Visual" type="Polygon2D" parent="Obstacles/CornerPillarSE"]
+color = Color(0.24, 0.22, 0.32, 1)
+polygon = PackedVector2Array(-36, -36, 36, -36, 36, 36, -36, 36)
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="."]
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="Encounter" type="Node" parent="."]
+script = ExtResource("3_enc")
+waves = Array[ExtResource("4_wave")]([SubResource("WD_boss")])
+room_type = &"boss"
+spawn_points = NodePath("../SpawnPoints/EnemySpawns")
+spawn_parent = NodePath("../Enemies")
+min_spawn_distance = 220.0
+wave_delay = 1.5

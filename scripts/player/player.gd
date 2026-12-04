@@ -4,12 +4,18 @@ extends CharacterBody2D
 ## Điều khiển: WASD di chuyển, chuột ngắm, chuột trái bắn, Space dash, R nạp đạn.
 
 signal dash_cooldown_changed(remaining: float, total: float)
+signal pulse_dash_cooldown_changed(remaining: float, total: float)
 signal scrap_changed(new_amount: int)
 
 @export var move_speed: float = 240.0
 @export var dash_speed: float = 600.0
 @export var dash_duration: float = 0.16
 @export var dash_cooldown: float = 1.2
+@export var pulse_dash_speed: float = 720.0
+@export var pulse_dash_duration: float = 0.18
+@export var pulse_dash_cooldown: float = 4.0
+@export var pulse_dash_damage: float = 15.0
+@export var pulse_dash_radius: float = 56.0
 @export var peer_id: int = 1:
 	set(val):
 		peer_id = val
@@ -19,21 +25,49 @@ signal scrap_changed(new_amount: int)
 @onready var damageable: Damageable = $Damageable
 @onready var weapon_pivot: Node2D = $WeaponPivot
 @onready var weapon_controller: WeaponController = $WeaponPivot/WeaponController
-@onready var sprite: Sprite2D = $Sprite2D
+@onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 
 var scrap: int = 0
+var is_ui_open: bool = false
 var _is_dashing: bool = false
+var _is_pulse_dash: bool = false
 var _dash_timer: float = 0.0
 var _dash_cooldown_timer: float = 0.0
+var _pulse_cooldown_timer: float = 0.0
+var _hurt_anim_timer: float = 0.0
 var _dash_direction: Vector2 = Vector2.RIGHT
 var _sync_timer: float = 0.0
 const SYNC_INTERVAL: float = 0.05 # 20 Hz
 
 
 func _ready() -> void:
+	damageable.damaged.connect(_on_damaged)
 	damageable.died.connect(_on_died)
 	add_to_group("player")
 	_setup_multiplayer_authority()
+	call_deferred("_ensure_local_ui")
+
+
+func _ensure_local_ui() -> void:
+	if peer_id != NetworkManager.local_peer_id or not is_inside_tree():
+		return
+	var root_scene: Node = get_tree().current_scene
+	if root_scene == null:
+		return
+	if root_scene.find_child("HUDMinimal", true, false) == null:
+		var hud_scene: PackedScene = load("res://scenes/ui/hud_minimal.tscn") as PackedScene
+		if hud_scene != null:
+			var hud_inst: Node = hud_scene.instantiate()
+			add_child(hud_inst)
+			if hud_inst.has_method("bind_player"):
+				hud_inst.bind_player(self)
+	if root_scene.find_child("InventoryPanel", true, false) == null:
+		var inv_scene: PackedScene = load("res://scenes/ui/inventory_panel.tscn") as PackedScene
+		if inv_scene != null:
+			var inv_inst: Node = inv_scene.instantiate()
+			add_child(inv_inst)
+			if inv_inst.has_method("bind_player"):
+				inv_inst.bind_player(self)
 
 
 func _setup_multiplayer_authority() -> void:
@@ -73,22 +107,24 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity = Vector2.ZERO
 	move_and_slide()
+	_update_animation()
 
-	# Đồng bộ vị trí và góc xoay vũ khí sang peer khác
+	# Đồng bộ vị trí, góc xoay vũ khí và animation sang peer khác
 	_sync_timer += delta
 	if _sync_timer >= SYNC_INTERVAL and NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED and multiplayer.multiplayer_peer != null:
 		_sync_timer = 0.0
-		rpc("_rpc_sync_state", global_position, weapon_pivot.rotation, sprite.flip_h)
+		rpc("_rpc_sync_state", global_position, weapon_pivot.rotation, sprite.flip_h, sprite.animation)
 
 
 @rpc("any_peer", "call_remote", "unreliable")
-func _rpc_sync_state(pos: Vector2, aim_rot: float, facing_left: bool) -> void:
+func _rpc_sync_state(pos: Vector2, aim_rot: float, facing_left: bool, anim_name: StringName = &"idle") -> void:
 	if multiplayer.get_remote_sender_id() != peer_id:
 		return
 	global_position = pos
 	weapon_pivot.rotation = aim_rot
 	sprite.flip_h = facing_left
 	weapon_pivot.scale.y = -1.0 if facing_left else 1.0
+	_play_anim(anim_name)
 
 
 func teleport_to(pos: Vector2) -> void:
@@ -100,12 +136,51 @@ func _update_timers(delta: float) -> void:
 	if _is_dashing:
 		_dash_timer -= delta
 		if _dash_timer <= 0.0:
+			var was_pulse: bool = _is_pulse_dash
 			_is_dashing = false
-			sprite.modulate = Color.WHITE
+			_is_pulse_dash = false
+			_restore_coop_tint()
+			if was_pulse:
+				_trigger_pulse_burst()
 
 	if _dash_cooldown_timer > 0.0:
 		_dash_cooldown_timer = maxf(0.0, _dash_cooldown_timer - delta)
 		dash_cooldown_changed.emit(_dash_cooldown_timer, dash_cooldown)
+
+	if _pulse_cooldown_timer > 0.0:
+		_pulse_cooldown_timer = maxf(0.0, _pulse_cooldown_timer - delta)
+		pulse_dash_cooldown_changed.emit(_pulse_cooldown_timer, pulse_dash_cooldown)
+
+	if _hurt_anim_timer > 0.0:
+		_hurt_anim_timer = maxf(0.0, _hurt_anim_timer - delta)
+
+
+func _play_anim(anim_name: StringName) -> void:
+	if sprite == null or sprite.sprite_frames == null:
+		return
+	if not sprite.sprite_frames.has_animation(anim_name):
+		return
+	if sprite.animation != anim_name:
+		sprite.play(anim_name)
+
+
+func _update_animation() -> void:
+	if damageable.is_dead:
+		_play_anim(&"death")
+	elif _is_dashing:
+		_play_anim(&"dash")
+	elif _hurt_anim_timer > 0.0:
+		_play_anim(&"hurt")
+	elif velocity.length_squared() > 4.0:
+		_play_anim(&"move")
+	else:
+		_play_anim(&"idle")
+
+
+func _restore_coop_tint() -> void:
+	if sprite == null:
+		return
+	sprite.modulate = Color("#00D2FF") if peer_id == 1 else Color("#FF9F00")
 
 
 func _aim_at_mouse() -> void:
@@ -120,18 +195,23 @@ func _aim_at_mouse() -> void:
 func _handle_movement() -> void:
 	var input_dir: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 
-	if Input.is_action_just_pressed("dash") and not _is_dashing and _dash_cooldown_timer <= 0.0:
+	if not is_ui_open and Input.is_action_just_pressed("skill") and not _is_dashing and _pulse_cooldown_timer <= 0.0:
+		_start_pulse_dash(input_dir)
+		return
+
+	if not is_ui_open and Input.is_action_just_pressed("dash") and not _is_dashing and _dash_cooldown_timer <= 0.0:
 		_start_dash(input_dir)
 		return
 
 	if _is_dashing:
-		velocity = _dash_direction * dash_speed
+		velocity = _dash_direction * (pulse_dash_speed if _is_pulse_dash else dash_speed)
 	else:
 		velocity = input_dir * move_speed
 
 
 func _start_dash(input_dir: Vector2) -> void:
 	_is_dashing = true
+	_is_pulse_dash = false
 	_dash_timer = dash_duration
 	_dash_cooldown_timer = dash_cooldown
 	_dash_direction = input_dir.normalized() if input_dir.length_squared() > 0.01 else Vector2.RIGHT.rotated(weapon_pivot.rotation)
@@ -140,7 +220,61 @@ func _start_dash(input_dir: Vector2) -> void:
 	dash_cooldown_changed.emit(_dash_cooldown_timer, dash_cooldown)
 
 
+func _start_pulse_dash(input_dir: Vector2) -> void:
+	_is_dashing = true
+	_is_pulse_dash = true
+	_dash_timer = pulse_dash_duration
+	_pulse_cooldown_timer = pulse_dash_cooldown
+	_dash_direction = input_dir.normalized() if input_dir.length_squared() > 0.01 else Vector2.RIGHT.rotated(weapon_pivot.rotation)
+	damageable.set_temporary_invulnerable(pulse_dash_duration)
+	sprite.modulate = Color(0.4, 1.8, 2.0, 0.9)
+	pulse_dash_cooldown_changed.emit(_pulse_cooldown_timer, pulse_dash_cooldown)
+
+
+func _trigger_pulse_burst() -> void:
+	VfxOneShot.spawn(get_tree(), &"pulse_burst", global_position, 0.0, 1.4)
+	for node: Node in get_tree().get_nodes_in_group("damageable"):
+		var d: Damageable = node as Damageable
+		if d == null or d.is_dead or d.team == &"player":
+			continue
+		var target_2d: Node2D = d.get_parent() as Node2D
+		if target_2d == null:
+			continue
+		var diff: Vector2 = target_2d.global_position - global_position
+		if diff.length() <= pulse_dash_radius:
+			d.take_damage({
+				"amount": pulse_dash_damage,
+				"team": &"player",
+				"is_crit": false,
+				"hit_id": get_instance_id() + int(Time.get_ticks_msec()),
+				"knockback": diff.normalized() * 140.0,
+			})
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if damageable.is_dead or peer_id != NetworkManager.local_peer_id:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_1:
+				weapon_controller.switch_weapon(0)
+			KEY_2:
+				weapon_controller.switch_weapon(1)
+			KEY_3:
+				weapon_controller.switch_weapon(2)
+			KEY_4:
+				weapon_controller.switch_weapon(3)
+	elif event is InputEventMouseButton and event.pressed and not is_ui_open:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			weapon_controller.switch_weapon_delta(-1)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			weapon_controller.switch_weapon_delta(1)
+
+
 func _handle_combat_input() -> void:
+	if is_ui_open:
+		return
+
 	if Input.is_action_just_pressed("reload"):
 		weapon_controller.start_reload()
 
@@ -162,13 +296,24 @@ func add_scrap(amount: int) -> void:
 	scrap_changed.emit(scrap)
 
 
+func _on_damaged(_final_amount: float, _hit_info: Dictionary) -> void:
+	if not damageable.is_dead:
+		_hurt_anim_timer = 0.16
+		if sprite != null:
+			sprite.play(&"hurt")
+
+
 func _on_died(_hit_info: Dictionary) -> void:
 	velocity = Vector2.ZERO
-	sprite.modulate = Color(0.4, 0.4, 0.45, 0.7)
+	weapon_pivot.visible = false
+	_play_anim(&"death")
+	sprite.modulate = Color(0.65, 0.65, 0.7, 0.85)
 
 
 func revive() -> void:
 	damageable.is_dead = false
 	damageable.current_hp = damageable.max_hp
 	damageable.hp_changed.emit(damageable.current_hp, damageable.max_hp)
+	weapon_pivot.visible = true
+	_play_anim(&"idle")
 	_setup_multiplayer_authority()

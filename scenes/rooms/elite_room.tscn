@@ -1,0 +1,159 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/rooms/room_base.tscn" id="1_base"]
+[ext_resource type="Script" path="res://scripts/rooms/combat_room.gd" id="2_combat"]
+[ext_resource type="Script" path="res://scripts/encounter/encounter.gd" id="3_enc"]
+[ext_resource type="Script" path="res://scripts/encounter/wave_data.gd" id="4_wave"]
+[ext_resource type="Script" path="res://scripts/encounter/wave_entry.gd" id="5_entry"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/melee_drone/melee_drone.tscn" id="6_melee"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/ranger_drone/ranger_drone.tscn" id="7_ranger"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/brute_golem/brute_golem.tscn" id="8_brute"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/elite/elite_enemy.tscn" id="9_elite_enemy"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_cover_v"]
+size = Vector2(48, 128)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pillar"]
+size = Vector2(56, 56)
+
+[sub_resource type="Resource" id="WE_w1_elite_enemy"]
+script = ExtResource("5_entry")
+scene = ExtResource("9_elite_enemy")
+count = 1
+
+[sub_resource type="Resource" id="WE_w1_ranger"]
+script = ExtResource("5_entry")
+scene = ExtResource("7_ranger")
+count = 2
+
+[sub_resource type="Resource" id="WE_w1_melee"]
+script = ExtResource("5_entry")
+scene = ExtResource("6_melee")
+count = 1
+
+[sub_resource type="Resource" id="WD_1"]
+script = ExtResource("4_wave")
+entries = Array[ExtResource("5_entry")]([SubResource("WE_w1_elite_enemy"), SubResource("WE_w1_ranger"), SubResource("WE_w1_melee")])
+
+[sub_resource type="Resource" id="WE_w2_elite_enemy"]
+script = ExtResource("5_entry")
+scene = ExtResource("9_elite_enemy")
+count = 1
+
+[sub_resource type="Resource" id="WE_w2_brute"]
+script = ExtResource("5_entry")
+scene = ExtResource("8_brute")
+count = 1
+
+[sub_resource type="Resource" id="WE_w2_ranger"]
+script = ExtResource("5_entry")
+scene = ExtResource("7_ranger")
+count = 2
+
+[sub_resource type="Resource" id="WD_2"]
+script = ExtResource("4_wave")
+entries = Array[ExtResource("5_entry")]([SubResource("WE_w2_elite_enemy"), SubResource("WE_w2_brute"), SubResource("WE_w2_ranger")])
+
+[node name="EliteRoom" instance=ExtResource("1_base")]
+script = ExtResource("2_combat")
+room_id = &"elite_room"
+room_type = 2
+
+[node name="Spawn1" parent="SpawnPoints/EnemySpawns" index="0"]
+position = Vector2(-490, -230)
+
+[node name="Spawn2" parent="SpawnPoints/EnemySpawns" index="1"]
+position = Vector2(490, -230)
+
+[node name="Spawn3" parent="SpawnPoints/EnemySpawns" index="2"]
+position = Vector2(0, 230)
+
+[node name="Spawn4" type="Marker2D" parent="SpawnPoints/EnemySpawns"]
+position = Vector2(-490, 230)
+
+[node name="Spawn5" type="Marker2D" parent="SpawnPoints/EnemySpawns"]
+position = Vector2(490, 230)
+
+[node name="Spawn6" type="Marker2D" parent="SpawnPoints/EnemySpawns"]
+position = Vector2(0, -230)
+
+[node name="Obstacles" type="Node2D" parent="."]
+
+[node name="CoverWest" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
+position = Vector2(-260, 0)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CoverWest"]
+shape = SubResource("RectangleShape2D_cover_v")
+
+[node name="Visual" type="Polygon2D" parent="Obstacles/CoverWest"]
+color = Color(0.24, 0.3, 0.38, 1)
+polygon = PackedVector2Array(-24, -64, 24, -64, 24, 64, -24, 64)
+
+[node name="CoverEast" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
+position = Vector2(260, 0)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CoverEast"]
+shape = SubResource("RectangleShape2D_cover_v")
+
+[node name="Visual" type="Polygon2D" parent="Obstacles/CoverEast"]
+color = Color(0.24, 0.3, 0.38, 1)
+polygon = PackedVector2Array(-24, -64, 24, -64, 24, 64, -24, 64)
+
+[node name="PillarNW" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
+position = Vector2(-380, -170)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/PillarNW"]
+shape = SubResource("RectangleShape2D_pillar")
+
+[node name="Visual" type="Polygon2D" parent="Obstacles/PillarNW"]
+color = Color(0.22, 0.28, 0.36, 1)
+polygon = PackedVector2Array(-28, -28, 28, -28, 28, 28, -28, 28)
+
+[node name="PillarNE" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
+position = Vector2(380, -170)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/PillarNE"]
+shape = SubResource("RectangleShape2D_pillar")
+
+[node name="Visual" type="Polygon2D" parent="Obstacles/PillarNE"]
+color = Color(0.22, 0.28, 0.36, 1)
+polygon = PackedVector2Array(-28, -28, 28, -28, 28, 28, -28, 28)
+
+[node name="PillarSW" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
+position = Vector2(-380, 170)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/PillarSW"]
+shape = SubResource("RectangleShape2D_pillar")
+
+[node name="Visual" type="Polygon2D" parent="Obstacles/PillarSW"]
+color = Color(0.22, 0.28, 0.36, 1)
+polygon = PackedVector2Array(-28, -28, 28, -28, 28, 28, -28, 28)
+
+[node name="PillarSE" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
+position = Vector2(380, 170)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/PillarSE"]
+shape = SubResource("RectangleShape2D_pillar")
+
+[node name="Visual" type="Polygon2D" parent="Obstacles/PillarSE"]
+color = Color(0.22, 0.28, 0.36, 1)
+polygon = PackedVector2Array(-28, -28, 28, -28, 28, 28, -28, 28)
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="."]
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="Encounter" type="Node" parent="."]
+script = ExtResource("3_enc")
+waves = Array[ExtResource("4_wave")]([SubResource("WD_1"), SubResource("WD_2")])
+room_type = &"elite"
+spawn_points = NodePath("../SpawnPoints/EnemySpawns")
+spawn_parent = NodePath("../Enemies")
+min_spawn_distance = 200.0
+wave_delay = 1.2

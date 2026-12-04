@@ -23,6 +23,7 @@ const MAX_TRACKED_HITS: int = 32
 
 
 func _ready() -> void:
+	add_to_group("damageable")
 	current_hp = max_hp
 
 

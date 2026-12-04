@@ -13,7 +13,15 @@ const LAYER_WORLD := 1    # Environment
 const LAYER_PLAYER := 2   # Player
 const KNOCKBACK_DECAY := 8.0
 
+@export_group("Visual")
+## Khóa enemy trong `assets/sprites/enemies/sheet-index.json` (ưu tiên nếu khác rỗng).
+@export var redrawn_enemy_key: String = ""
+## Tương thích ngược với các scene cũ dùng thuộc tính `redrawn_art`.
+@export_enum("legacy", "melee", "ranger", "golem", "elite", "boss") var redrawn_art: String = "legacy"
+
 @export_group("Stats")
+## Resource chỉ số dùng chung (nếu gán sẽ ghi đè các chỉ số bên dưới trong _ready).
+@export var stats: EnemyStats
 @export var max_health: float = 100.0
 @export var armor: float = 0.0
 @export var move_speed: float = 100.0
@@ -50,6 +58,15 @@ var target: Node2D = null
 var damageable: Damageable
 ## AnimatedSprite2D tên "Visual" (nếu scene có). Cần các animation: idle, move, attack, death.
 var visual: AnimatedSprite2D
+var _directional_art: bool = false
+var _facing_dir: Vector2 = Vector2.DOWN
+var _facing: StringName = &"s"
+var _redrawn_meta: Dictionary = {}
+
+const NET_SYNC_INTERVAL: float = 0.05
+const NET_INTERP_SPEED: float = 16.0
+const NET_SNAP_DISTANCE: float = 160.0
+const _DIR_SECTORS: PackedStringArray = ["e", "se", "s", "sw", "w", "nw", "n", "ne"]
 
 var _state_time: float = 0.0
 var _cooldown_left: float = 0.0
@@ -59,7 +76,10 @@ var _stun_duration: float = 0.0
 var _knockback: Vector2 = Vector2.ZERO
 var _detect_shape := CircleShape2D.new()
 var _net_sync_timer: float = 0.0
-const NET_SYNC_INTERVAL: float = 0.05
+var _net_target_pos: Vector2 = Vector2.ZERO
+var _has_net_target_pos: bool = false
+var _synced_hp: float = 0.0
+var _is_dying: bool = false
 
 @onready var nav_agent: NavigationAgent2D = get_node_or_null("NavigationAgent2D")
 
@@ -74,10 +94,18 @@ static func next_hit_id() -> int:
 
 func _ready() -> void:
 	add_to_group("enemies")
+	_apply_stats()
 	if is_elite:
 		_apply_elite()
+	if nav_agent:
+		nav_agent.max_speed = move_speed
+		if is_elite:
+			nav_agent.radius *= elite_scale
+		if not nav_agent.velocity_computed.is_connected(_on_velocity_computed):
+			nav_agent.velocity_computed.connect(_on_velocity_computed)
 	visual = get_node_or_null("Visual") as AnimatedSprite2D
 	if visual:
+		_configure_redrawn_art()
 		# Có sprite thật thì ẩn placeholder.
 		var placeholder := get_node_or_null("Sprite2D") as CanvasItem
 		if placeholder:
@@ -92,6 +120,8 @@ func _ready() -> void:
 	damageable.armor = armor
 	damageable.team = &"enemy"
 	damageable.current_hp = max_health
+	_synced_hp = damageable.current_hp
+	_net_target_pos = global_position
 	damageable.hp_changed.connect(func(cur, mx): health_changed.emit(cur, mx))
 	damageable.hp_changed.connect(func(_cur, _mx): _update_label())
 	damageable.damaged.connect(_on_damaged)
@@ -99,11 +129,32 @@ func _ready() -> void:
 	_update_label()
 
 
+## Cập nhật mốc HP đồng bộ (gọi sau khi EnemyScaler đổi max_hp/current_hp).
+func sync_hp_cache() -> void:
+	if damageable:
+		_synced_hp = damageable.current_hp
+		_update_label()
+
+
+func _is_online_host() -> bool:
+	return NetworkManager.is_host and NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED and multiplayer.multiplayer_peer != null
+
+
+func _is_remote_client() -> bool:
+	return not NetworkManager.is_host and NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED
+
+
 func _physics_process(delta: float) -> void:
-	if state == State.DEAD:
+	if state == State.DEAD or _is_dying:
 		return
 
-	if not NetworkManager.is_host and NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED:
+	if _is_remote_client():
+		# Client chỉ nội suy vị trí mượt theo gói đồng bộ từ Host, không chạy AI.
+		if _has_net_target_pos:
+			if global_position.distance_to(_net_target_pos) > NET_SNAP_DISTANCE:
+				global_position = _net_target_pos
+			else:
+				global_position = global_position.lerp(_net_target_pos, clampf(NET_INTERP_SPEED * delta, 0.0, 1.0))
 		return
 
 	_state_time += delta
@@ -123,31 +174,82 @@ func _physics_process(delta: float) -> void:
 		State.STUNNED:
 			_process_stunned()
 
-	velocity += _knockback
-	move_and_slide()
-	_update_visual()
+	if nav_agent and nav_agent.avoidance_enabled and state == State.CHASE:
+		nav_agent.set_velocity(velocity)
+	else:
+		if nav_agent and nav_agent.avoidance_enabled:
+			nav_agent.set_velocity(Vector2.ZERO)
+		velocity += _knockback
+		move_and_slide()
+		_update_visual()
 
-	if NetworkManager.is_host and NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED and multiplayer.multiplayer_peer != null:
+	if _is_online_host():
 		_net_sync_timer += delta
 		if _net_sync_timer >= NET_SYNC_INTERVAL:
 			_net_sync_timer = 0.0
-			var flip_val: bool = visual.flip_h if visual else false
-			var anim_val: StringName = visual.animation if visual else &"idle"
-			rpc("_rpc_sync_enemy_state", global_position, damageable.current_hp, flip_val, anim_val)
+			_broadcast_enemy_state()
 
 
-@rpc("authority", "call_remote", "unreliable")
-func _rpc_sync_enemy_state(pos: Vector2, hp: float, flip_h: bool, anim_name: StringName) -> void:
-	global_position = pos
+func _broadcast_enemy_state() -> void:
+	if not is_inside_tree():
+		return
+	var flip_val: bool = visual.flip_h if visual else false
+	var anim_val: StringName = visual.animation if visual else &"idle"
+	var hp_val: float = damageable.current_hp if damageable else 0.0
+	rpc("_rpc_sync_enemy_state", int(state), global_position, hp_val, flip_val, anim_val)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _rpc_sync_enemy_state(synced_state: int, pos: Vector2, hp: float, flip_h: bool, anim_name: StringName) -> void:
+	if state == State.DEAD or _is_dying:
+		return
+	if synced_state == State.DEAD:
+		die()
+		return
+	if synced_state != int(state) and synced_state >= 0 and synced_state < State.size():
+		var old_state: State = state
+		state = synced_state as State
+		_state_time = 0.0
+		state_changed.emit(old_state, state)
+	if not _has_net_target_pos:
+		global_position = pos
+		_has_net_target_pos = true
+	_net_target_pos = pos
+	_synced_hp = hp
 	if damageable:
+		var prev_hp: float = damageable.current_hp
 		damageable.current_hp = hp
+		if not is_equal_approx(prev_hp, hp):
+			health_changed.emit(hp, damageable.max_hp)
 		_update_label()
 	if visual:
-		visual.flip_h = flip_h
+		visual.flip_h = false if _directional_art else flip_h
+		if _directional_art:
+			var suffix := String(anim_name).get_slice("_", String(anim_name).get_slice_count("_") - 1)
+			if suffix in _DIR_SECTORS:
+				_facing = StringName(suffix)
 		_play_anim(anim_name)
 
 
 # ---------------------------------------------------------------- Elite / chỉ số
+
+func _apply_stats() -> void:
+	if stats == null:
+		return
+	max_health = stats.max_health
+	armor = stats.armor
+	move_speed = stats.move_speed
+	detect_range = stats.detect_range
+	lose_range = stats.lose_range
+	attack_range = stats.attack_range
+	attack_cooldown = stats.attack_cooldown
+	attack_duration = stats.attack_duration
+	recover_time = stats.recover_time
+	require_line_of_sight = stats.require_line_of_sight
+	attack_damage = stats.attack_damage
+	if nav_agent:
+		nav_agent.radius = stats.avoidance_radius
+
 
 func _apply_elite() -> void:
 	max_health *= elite_health_mult
@@ -175,22 +277,124 @@ func make_hit_info(amount: float, knockback: Vector2 = Vector2.ZERO, hit_id: int
 
 # ---------------------------------------------------------------- Hình ảnh
 
-func _play_anim(anim: StringName, from_start: bool = false) -> void:
-	if visual == null or not visual.sprite_frames or not visual.sprite_frames.has_animation(anim):
+func _get_effective_redrawn_key() -> String:
+	if not redrawn_enemy_key.is_empty():
+		return redrawn_enemy_key
+	if redrawn_art != "legacy" and not redrawn_art.is_empty():
+		return redrawn_art
+	return ""
+
+
+## Kiểm tra enemy này có đang dùng spritesheet 8 hướng hay không.
+func uses_redrawn_sprites() -> bool:
+	return _directional_art and not _redrawn_meta.is_empty()
+
+
+## Khóa/đổi hướng mặt 8 chiều hiện tại (dùng khi bắt đầu đòn đánh).
+func set_facing_dir(dir: Vector2) -> void:
+	if dir.length_squared() > 0.0001:
+		_facing_dir = dir.normalized()
+		_facing = StringName(_dir_suffix(_facing_dir))
+
+
+func get_facing_dir() -> Vector2:
+	return _facing_dir
+
+
+## Chuyển vector hướng 2D sang hậu tố 8 hướng (`s`, `sw`, `w`, `nw`, `n`, `ne`, `e`, `se`).
+static func _dir_suffix(dir: Vector2) -> String:
+	if dir.length_squared() < 0.0001:
+		return "s"
+	var idx: int = posmod(int(round(dir.angle() / (PI * 0.25))), 8)
+	return _DIR_SECTORS[idx]
+
+
+## Tính thời lượng (giây) của `frame_count` khung hình ở tốc độ `anim_fps`.
+static func get_anim_phase_time(anim_fps: float, frame_count: int) -> float:
+	return float(frame_count) / maxf(anim_fps, 0.001)
+
+
+## Lấy cửa sổ thời gian của một phase (`first_frame`, `last_frame`, `start_time`, `end_time`).
+func get_redrawn_phase_window(state_name: String, phase_name: String) -> Dictionary:
+	return RedrawnSpriteLoader.get_phase_window(_redrawn_meta, state_name, phase_name)
+
+
+## Lấy tổng thời lượng (giây) của một animation state từ sheet-index.json.
+func get_redrawn_state_duration(state_name: String) -> float:
+	return RedrawnSpriteLoader.get_state_duration(_redrawn_meta, state_name)
+
+
+func _configure_redrawn_art() -> void:
+	var key := _get_effective_redrawn_key()
+	if key.is_empty():
 		return
-	if visual.animation != anim or from_start or not visual.is_playing():
-		visual.play(anim)
+	_redrawn_meta = RedrawnSpriteLoader.apply_to_visual(visual, key, _get_redrawn_fps_overrides())
+	if _redrawn_meta.is_empty():
+		return
+	_directional_art = true
+	if key in ["elite", "boss"]:
+		modulate = Color.WHITE
+
+
+func _resolve_anim_name(base_anim: StringName) -> StringName:
+	if visual == null or visual.sprite_frames == null:
+		return &""
+	if visual.sprite_frames.has_animation(base_anim):
+		return base_anim
+	if _directional_art:
+		var directional := StringName("%s_%s" % [String(base_anim), String(_facing)])
+		if visual.sprite_frames.has_animation(directional):
+			return directional
+	return &""
+
+
+func _play_anim(base_anim: StringName, from_start: bool = false) -> void:
+	if visual == null or visual.sprite_frames == null:
+		return
+	var resolved := _resolve_anim_name(base_anim)
+	if resolved == &"":
+		return
+	if _directional_art:
+		visual.flip_h = false
+		RedrawnSpriteLoader.apply_state_transform(visual, _redrawn_meta, resolved)
+	if visual.animation != resolved or from_start or not visual.is_playing():
+		# Giữ nguyên khung hiện tại khi đổi hướng giữa vòng lặp (vd. move_e -> move_se).
+		var keep_frame: bool = (
+			_directional_art
+			and not from_start
+			and visual.is_playing()
+			and String(visual.animation).begins_with(String(base_anim) + "_")
+		)
+		var prev_frame: int = visual.frame
+		var prev_progress: float = visual.frame_progress
+		visual.play(resolved)
+		if from_start:
+			visual.set_frame_and_progress(0, 0.0)
+		elif keep_frame:
+			var max_f: int = visual.sprite_frames.get_frame_count(resolved)
+			if max_f > 0:
+				visual.set_frame_and_progress(mini(prev_frame, max_f - 1), prev_progress)
 
 
 ## Chọn animation theo trạng thái và quay mặt theo hướng mục tiêu / hướng đi.
 func _update_visual() -> void:
 	if visual == null:
 		return
-	var face_x := velocity.x
+	var face_vec := velocity
 	if target != null and is_instance_valid(target):
-		face_x = target.global_position.x - global_position.x
-	if absf(face_x) > 1.0:
-		visual.flip_h = face_x < 0.0
+		if not _directional_art or _get_effective_redrawn_key() == "ranger" or velocity.length_squared() <= 25.0:
+			face_vec = target.global_position - global_position
+	if _directional_art:
+		visual.flip_h = false
+		if state != State.ATTACK and face_vec.length_squared() > 1.0:
+			set_facing_dir(face_vec)
+		if state == State.CHASE:
+			_play_anim(&"move" if velocity.length() > 5.0 else &"idle")
+		elif state == State.IDLE or state == State.RECOVER or state == State.STUNNED:
+			_play_anim(&"idle")
+		return
+	if absf(face_vec.x) > 1.0:
+		visual.flip_h = face_vec.x < 0.0
 	if state == State.CHASE:
 		_play_anim(&"move" if velocity.length() > 5.0 else &"idle")
 
@@ -209,9 +413,14 @@ func change_state(new_state: State) -> void:
 		State.IDLE, State.RECOVER, State.STUNNED:
 			_play_anim(&"idle")
 		State.ATTACK:
+			if _directional_art and target != null and is_instance_valid(target):
+				set_facing_dir(target.global_position - global_position)
 			_play_anim(&"attack", true)
 	state_changed.emit(old, new_state)
 	_on_state_entered(new_state, old)
+	if new_state != State.DEAD and _is_online_host():
+		_net_sync_timer = 0.0
+		_broadcast_enemy_state()
 
 
 func _process_idle(delta: float) -> void:
@@ -262,7 +471,7 @@ func _process_stunned() -> void:
 
 ## Làm enemy choáng (dùng cho đòn của Nova, module, hoặc debug).
 func stun(duration: float) -> void:
-	if state == State.DEAD:
+	if state == State.DEAD or _is_dying or _is_remote_client():
 		return
 	_stun_duration = duration
 	if state == State.STUNNED:
@@ -326,20 +535,36 @@ func _nav_map_ready() -> bool:
 	return NavigationServer2D.map_get_iteration_id(nav_agent.get_navigation_map()) > 0
 
 
+func _on_velocity_computed(safe_velocity: Vector2) -> void:
+	if state != State.CHASE or not is_physics_processing() or _is_remote_client():
+		return
+	velocity = safe_velocity + _knockback
+	move_and_slide()
+	_update_visual()
+
+
 # ---------------------------------------------------------------- Sát thương / chết
 
 func _on_damaged(_final_amount: float, hit_info: Dictionary) -> void:
-	if not NetworkManager.is_host and NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED and multiplayer.multiplayer_peer != null:
-		rpc_id(1, "_rpc_request_damage", hit_info)
+	if _is_remote_client():
+		# Hoàn lại HP cục bộ trên client để không trừ máu/chết sớm; chuyển đòn lên Host xử lý.
+		if damageable:
+			damageable.current_hp = _synced_hp
+			damageable.is_dead = false
+		if multiplayer.multiplayer_peer != null:
+			rpc_id(1, "_rpc_request_damage", hit_info)
 		return
+	if damageable:
+		_synced_hp = damageable.current_hp
 	var kb: Vector2 = hit_info.get("knockback", Vector2.ZERO)
 	_knockback += kb
 
 
 @rpc("any_peer", "call_remote", "reliable")
 func _rpc_request_damage(hit_info: Dictionary) -> void:
-	if NetworkManager.is_host and damageable:
-		damageable.take_damage(hit_info)
+	if not NetworkManager.is_host or state == State.DEAD or _is_dying or damageable == null:
+		return
+	damageable.take_damage(hit_info)
 
 
 ## Tiện ích test: gây damage lên enemy qua đúng contract hit_info.
@@ -348,28 +573,49 @@ func take_hit(hit_info: Dictionary) -> bool:
 
 
 func is_dead() -> bool:
-	return state == State.DEAD
+	return state == State.DEAD or _is_dying
 
 
 func _on_damageable_died(_hit_info: Dictionary) -> void:
+	if _is_remote_client():
+		if damageable:
+			damageable.is_dead = false
+		return
 	die()
 
 
 func die() -> void:
-	if state == State.DEAD:
+	if _is_dying or state == State.DEAD:
 		return
-	if NetworkManager.is_host and NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED and multiplayer.multiplayer_peer != null:
+	_is_dying = true
+	if _is_online_host():
 		rpc("_rpc_sync_enemy_died")
+	if damageable:
+		damageable.current_hp = 0.0
+		damageable.is_dead = true
+		_synced_hp = 0.0
 	change_state(State.DEAD)
 	set_physics_process(false)
+	if nav_agent:
+		nav_agent.avoidance_enabled = false
 	set_deferred("collision_layer", 0)
 	var label := get_node_or_null("HpLabel") as CanvasItem
 	if label:
 		label.visible = false
 	died.emit(self)
-	if visual and visual.sprite_frames and visual.sprite_frames.has_animation(&"death"):
-		visual.play(&"death")
-		await visual.animation_finished
+	if visual and visual.sprite_frames:
+		var death := StringName("death_" + _facing) if _directional_art else &"death"
+		if visual.sprite_frames.has_animation(death):
+			_play_anim(death, true)
+			await visual.animation_finished
+			if _directional_art and is_inside_tree():
+				var remains := Sprite2D.new()
+				remains.texture = visual.sprite_frames.get_frame_texture(death, visual.sprite_frames.get_frame_count(death) - 1)
+				remains.offset = visual.offset
+				remains.texture_filter = visual.texture_filter
+				remains.z_index = -1
+				get_parent().add_child(remains)
+				remains.global_transform = visual.global_transform
 	if is_inside_tree():
 		queue_free()
 
@@ -394,6 +640,11 @@ func _update_label() -> void:
 func _on_state_entered(new_state: State, _old_state: State) -> void:
 	if new_state == State.ATTACK:
 		_perform_attack()
+
+
+## Lớp con ghi đè để chỉnh FPS riêng cho từng state trong redrawn spritesheet (vd. {"attack": 12.0}).
+func _get_redrawn_fps_overrides() -> Dictionary:
+	return {}
 
 
 ## Lớp con ghi đè: thực hiện đòn đánh (cận chiến, bắn đạn, lao...). Mặc định không làm gì.
