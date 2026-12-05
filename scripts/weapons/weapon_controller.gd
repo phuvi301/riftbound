@@ -7,6 +7,7 @@ signal reload_started(duration: float)
 signal reload_finished
 signal weapon_changed(weapon_name: String)
 signal modules_changed
+signal shot_fired(spread_deg: float)
 
 @export var weapon_data: WeaponData
 @export var loadout_weapons: Array[WeaponData] = []
@@ -371,20 +372,24 @@ func _spawn_shot(aim_direction: Vector2) -> void:
 
 	var shots_payload: Array = []
 
+	var proj_parent: Node = get_tree().current_scene if get_tree().current_scene != null else get_tree().root
 	for i in range(pellets):
 		var angle_offset: float = randf_range(-spread_rad * 0.5, spread_rad * 0.5)
 		var shot_dir: Vector2 = aim_direction.rotated(angle_offset)
 		var proj: Projectile = projectile_scene.instantiate() as Projectile
-		get_tree().current_scene.add_child(proj)
+		proj_parent.add_child(proj)
 		proj.piercing = pierce
 		proj.chain_lightning = chain
 		proj.setup(spawn_pos, shot_dir, spd, dmg, &"player")
+		proj.reset_physics_interpolation()
 		shots_payload.append({
 			"pos": spawn_pos,
 			"dir": shot_dir,
 			"spd": spd,
 			"pierce": pierce
 		})
+
+	shot_fired.emit(get_effective_spread_deg())
 
 	if NetworkManager.connection_state != NetworkManager.ConnectionState.DISCONNECTED and multiplayer.multiplayer_peer != null:
 		rpc("_rpc_spawn_remote_shots", shots_payload)
@@ -409,9 +414,10 @@ func _rpc_spawn_remote_shots(shots_payload: Array) -> void:
 			0.7
 		)
 
+	var remote_parent: Node = get_tree().current_scene if get_tree().current_scene != null else get_tree().root
 	for item in shots_payload:
 		var proj: Projectile = projectile_scene.instantiate() as Projectile
-		get_tree().current_scene.add_child(proj)
+		remote_parent.add_child(proj)
 		proj.visual_only = true
 		proj.piercing = bool(item.get("pierce", false))
 		proj.setup(
@@ -421,6 +427,7 @@ func _rpc_spawn_remote_shots(shots_payload: Array) -> void:
 			0.0,
 			&"player"
 		)
+		proj.reset_physics_interpolation()
 
 
 func get_stats_summary(preview_module: ModuleData = null) -> Dictionary:

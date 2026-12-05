@@ -24,8 +24,10 @@ const SFX_CLIPS: Dictionary = {
 	"data_log": "res://assets/audio/sfx/datalog_open.wav",
 	"datalog_open": "res://assets/audio/sfx/datalog_open.wav",
 	"rift_seal": "res://assets/audio/sfx/rift_seal.wav",
-	"gun_shot": "res://assets/audio/sfx/gun_shot.mp3",
-	"shoot": "res://assets/audio/sfx/gun_shot.mp3",
+	"gun_shot": "res://assets/audio/sfx/gun_shot.wav",
+	"shoot": "res://assets/audio/sfx/gun_shot.wav",
+	"coin_collect": "res://assets/audio/sfx/coin_collect.wav",
+	"pickup": "res://assets/audio/sfx/coin_collect.wav",
 }
 
 const SFX_POOL_SIZE: int = 12
@@ -38,8 +40,11 @@ const BGM_PATH_VOLUME_DB: Dictionary = {
 	"res://assets/audio/bgm/boss_battle.ogg": -6.0,
 }
 const SFX_BASE_VOLUME_DB: Dictionary = {
-	"gun_shot": -5.0,
-	"shoot": -5.0,
+	"ui_click": 5.0,
+	"gun_shot": 4.0,
+	"shoot": 4.0,
+	"coin_collect": 2.0,
+	"pickup": 2.0,
 	"datalog_open": 2.0,
 	"data_log": 2.0,
 }

@@ -66,4 +66,8 @@ func _on_body_entered(body: Node2D) -> void:
 		PickupKind.SCRAP:
 			p.add_scrap(int(value) if value > 0.0 else 5)
 
+	var audio_mgr := get_node_or_null("/root/AudioManager")
+	if audio_mgr != null and audio_mgr.has_method("play_sfx"):
+		audio_mgr.play_sfx("coin_collect", 0.0, randf_range(0.95, 1.08))
+
 	queue_free()

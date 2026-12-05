@@ -651,7 +651,7 @@ func _on_buy_slot(slot_idx: int) -> void:
 					feedback = "Đã kích hoạt nâng cấp!"
 
 	slot["sold"] = true
-	_play_ui_sfx(0.0, 1.15)
+	_play_sfx("coin_collect", 0.0, 1.05)
 	_set_status(feedback, Color(0.42, 1.0, 0.68, 1.0))
 	_refresh()
 
@@ -674,6 +674,10 @@ func _load_optional_texture(primary_path: String, fallback_path: String) -> Text
 
 
 func _play_ui_sfx(volume_db_offset: float = 0.0, pitch_scale: float = 1.0) -> void:
+	_play_sfx("ui_click", volume_db_offset, pitch_scale)
+
+
+func _play_sfx(sfx_key: String, volume_db_offset: float = 0.0, pitch_scale: float = 1.0) -> void:
 	var audio_mgr := get_node_or_null("/root/AudioManager")
 	if audio_mgr != null and audio_mgr.has_method("play_sfx"):
-		audio_mgr.play_sfx("ui_click", volume_db_offset, pitch_scale)
+		audio_mgr.play_sfx(sfx_key, volume_db_offset, pitch_scale)

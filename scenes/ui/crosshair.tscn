@@ -1,0 +1,16 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/crosshair.gd" id="1_crosshair"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/crosshair.png" id="2_tex"]
+
+[node name="PlayerCrosshair" type="CanvasLayer"]
+layer = 100
+process_mode = 3
+physics_interpolation_mode = 2
+script = ExtResource("1_crosshair")
+
+[node name="ReticleSprite" type="Sprite2D" parent="."]
+visible = false
+physics_interpolation_mode = 2
+texture_filter = 1
+texture = ExtResource("2_tex")
