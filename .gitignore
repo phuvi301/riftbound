@@ -1,6 +1,7 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+builds/
 
 # Agent instructions & local tooling (local only)
 CLAUDE.md
