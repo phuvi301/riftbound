@@ -16,3 +16,11 @@ extends Resource
 @export var energy_cost: float = 0.0
 @export var automatic: bool = false
 @export var sprite_texture: Texture2D
+
+@export_group("Visual")
+## Tỷ lệ hiển thị súng khi cầm trên tay.
+@export var hand_scale: Vector2 = Vector2(0.36, 0.36)
+## Độ lệch vị trí sprite súng trong không gian WeaponPivot.
+@export var hand_offset: Vector2 = Vector2(12.0, 2.5)
+## Vị trí đầu nòng (MuzzlePoint) trong không gian WeaponPivot.
+@export var muzzle_offset: Vector2 = Vector2(18.5, -1.0)

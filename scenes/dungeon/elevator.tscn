@@ -1,7 +1,8 @@
-[gd_scene load_steps=4 format=3 uid="uid://c53o1w6a3eqv1"]
+[gd_scene load_steps=5 format=3 uid="uid://c53o1w6a3eqv1"]
 
 [ext_resource type="Script" path="res://scripts/dungeon/elevator.gd" id="1_elevator"]
 [ext_resource type="Texture2D" path="res://assets/sprites/environment/elevator_active.png" id="2_elev_active"]
+[ext_resource type="Script" path="res://scripts/ui/world_prompt.gd" id="3_world_prompt"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_pad"]
 size = Vector2(96, 96)
@@ -10,6 +11,7 @@ size = Vector2(96, 96)
 script = ExtResource("1_elevator")
 
 [node name="PlatformSprite" type="Sprite2D" parent="."]
+z_index = -1
 texture_filter = 1
 texture = ExtResource("2_elev_active")
 
@@ -20,14 +22,14 @@ collision_mask = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TriggerArea"]
 shape = SubResource("RectangleShape2D_pad")
 
-[node name="LblPrompt" type="Label" parent="."]
+[node name="LblPrompt" type="PanelContainer" parent="."]
 visible = false
-offset_left = -100.0
-offset_top = -90.0
-offset_right = 100.0
-offset_bottom = -55.0
-theme_override_font_sizes/font_size = 12
+z_index = 20
+texture_filter = 2
+scale = Vector2(0.5, 0.5)
+mouse_filter = 2
+script = ExtResource("3_world_prompt")
 text = "THANG MÁY TẦNG 2
 [E] Kích hoạt"
-horizontal_alignment = 1
-vertical_alignment = 1
+anchor_position = Vector2(0, -52)
+accent_color = Color(0.239, 0.878, 0.98, 1)

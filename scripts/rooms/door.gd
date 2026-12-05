@@ -31,7 +31,7 @@ const TEX_SEALED: Texture2D = preload("res://assets/sprites/environment/door_sea
 @onready var trigger_area: Area2D = $TriggerArea
 @onready var static_collider: CollisionShape2D = $StaticBody2D/CollisionShape2D
 @onready var door_sprite: Sprite2D = $DoorSprite
-@onready var label: Label = $Label
+@onready var label: Label = get_node_or_null("Label") as Label
 
 var _is_transitioning: bool = false
 var is_connected_door: bool = true
@@ -39,6 +39,8 @@ var is_connected_door: bool = true
 
 func _ready() -> void:
 	trigger_area.body_entered.connect(_on_trigger_body_entered)
+	if label:
+		label.visible = false
 	_update_door_state()
 
 
@@ -58,8 +60,6 @@ func set_connected(connected: bool) -> void:
 	else:
 		if trigger_area:
 			trigger_area.set_deferred("monitoring", true)
-		if label:
-			label.visible = true
 		_update_door_state()
 
 
@@ -90,7 +90,7 @@ func _update_door_state() -> void:
 	if door_sprite:
 		door_sprite.texture = TEX_LOCKED if is_locked else TEX_OPEN
 
-	if label:
+	if label and label.visible:
 		var dir_str: String = Direction.keys()[direction]
 		label.text = "%s [%s]" % [dir_str, "KHÓA" if is_locked else "MỞ"]
 

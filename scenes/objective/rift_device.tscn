@@ -1,7 +1,8 @@
-[gd_scene load_steps=4 format=3 uid="uid://ci7y2wkq0vla4"]
+[gd_scene load_steps=5 format=3 uid="uid://ci7y2wkq0vla4"]
 
 [ext_resource type="Script" path="res://scripts/objective/rift_device.gd" id="1_rift"]
 [ext_resource type="Texture2D" path="res://assets/sprites/environment/rift_device_locked.png" id="2_rift_locked"]
+[ext_resource type="Script" path="res://scripts/ui/world_prompt.gd" id="3_world_prompt"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_zone"]
 radius = 64.0
@@ -10,6 +11,7 @@ radius = 64.0
 script = ExtResource("1_rift")
 
 [node name="DeviceSprite" type="Sprite2D" parent="."]
+z_index = -1
 texture_filter = 1
 texture = ExtResource("2_rift_locked")
 
@@ -20,17 +22,17 @@ collision_mask = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TriggerArea"]
 shape = SubResource("CircleShape2D_zone")
 
-[node name="LblPrompt" type="Label" parent="."]
+[node name="LblPrompt" type="PanelContainer" parent="."]
 visible = false
-offset_left = -120.0
-offset_top = -75.0
-offset_right = 120.0
-offset_bottom = -40.0
-theme_override_font_sizes/font_size = 11
+z_index = 20
+texture_filter = 2
+scale = Vector2(0.5, 0.5)
+mouse_filter = 2
+script = ExtResource("3_world_prompt")
 text = "THIẾT BỊ PHONG ẤN RIFT
 [BỊ KHÓA - CẦN HẠ BOSS]"
-horizontal_alignment = 1
-vertical_alignment = 1
+anchor_position = Vector2(0, -38)
+accent_color = Color(1, 0.4, 0.4, 1)
 
 [node name="Timer" type="Timer" parent="."]
 one_shot = true

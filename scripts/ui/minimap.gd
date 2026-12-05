@@ -411,8 +411,9 @@ func _world_to_grid_map(world_pos: Vector2, rooms: Array[RoomBase], focus_grid: 
 	var room_center: Vector2 = _grid_to_map(Vector2(nearest.grid_pos), focus_grid, center_offset, grid_step)
 	var rel: Vector2 = world_pos - nearest.global_position
 	var inner_half: float = maxf(3.0, room_px * 0.28)
+	var room_world_size: Vector2 = nearest.get_room_world_size() if nearest.has_method("get_room_world_size") else ROOM_WORLD_SIZE
 	var norm := Vector2(
-		clampf(rel.x / (ROOM_WORLD_SIZE.x * 0.5), -1.0, 1.0),
-		clampf(rel.y / (ROOM_WORLD_SIZE.y * 0.5), -1.0, 1.0)
+		clampf(rel.x / maxf(1.0, room_world_size.x * 0.5), -1.0, 1.0),
+		clampf(rel.y / maxf(1.0, room_world_size.y * 0.5), -1.0, 1.0)
 	)
 	return room_center + norm * inner_half

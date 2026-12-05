@@ -1,6 +1,13 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/shop_panel.gd" id="1_shop"]
+[ext_resource type="Theme" path="res://resources/ui/riftbound_ui_theme.tres" id="2_theme"]
+[ext_resource type="FontFile" path="res://assets/fonts/ChakraPetch-Bold.ttf" id="3_font_bold"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/hud/scrap_icon.png" id="4_scrap"]
+
+[sub_resource type="StyleBoxLine" id="StyleBoxLine_sep"]
+color = Color(0.22, 0.88, 1, 0.55)
+thickness = 2
 
 [node name="ShopPanel" type="CanvasLayer"]
 layer = 12
@@ -12,7 +19,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.03, 0.05, 0.08, 0.72)
+color = Color(0.03, 0.05, 0.08, 0.74)
 
 [node name="CenterContainer" type="CenterContainer" parent="."]
 anchors_preset = 15
@@ -20,59 +27,96 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("2_theme")
 
-[node name="PanelContainer" type="PanelContainer" parent="CenterContainer"]
-custom_minimum_size = Vector2(460, 280)
+[node name="RootPanel" type="PanelContainer" parent="CenterContainer"]
+custom_minimum_size = Vector2(900, 440)
 layout_mode = 2
 
-[node name="MarginContainer" type="MarginContainer" parent="CenterContainer/PanelContainer"]
+[node name="FrameArt" type="TextureRect" parent="CenterContainer/RootPanel"]
+visible = false
+texture_filter = 1
 layout_mode = 2
-theme_override_constants/margin_left = 18
-theme_override_constants/margin_top = 16
-theme_override_constants/margin_right = 18
-theme_override_constants/margin_bottom = 16
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
 
-[node name="VBox" type="VBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer"]
+[node name="MarginContainer" type="MarginContainer" parent="CenterContainer/RootPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 34
+theme_override_constants/margin_top = 46
+theme_override_constants/margin_right = 34
+theme_override_constants/margin_bottom = 44
+
+[node name="VBox" type="VBoxContainer" parent="CenterContainer/RootPanel/MarginContainer"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="HeaderRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox"]
+[node name="HeaderRow" type="HBoxContainer" parent="CenterContainer/RootPanel/MarginContainer/VBox"]
 layout_mode = 2
+theme_override_constants/separation = 14
 
-[node name="Title" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBox/HeaderRow"]
+[node name="TitleLabel" type="Label" parent="CenterContainer/RootPanel/MarginContainer/VBox/HeaderRow"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.32, 0.95, 1, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.09, 1)
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("3_font_bold")
+theme_override_font_sizes/font_size = 20
+text = "TRẠM TIẾP TẾ — TẦNG 1"
+vertical_alignment = 1
+
+[node name="ScrapBadge" type="HBoxContainer" parent="CenterContainer/RootPanel/MarginContainer/VBox/HeaderRow"]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="ScrapIcon" type="TextureRect" parent="CenterContainer/RootPanel/MarginContainer/VBox/HeaderRow/ScrapBadge"]
+texture_filter = 1
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("4_scrap")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ScrapLabel" type="Label" parent="CenterContainer/RootPanel/MarginContainer/VBox/HeaderRow/ScrapBadge"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.25, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.09, 1)
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("3_font_bold")
 theme_override_font_sizes/font_size = 18
-text = "TRẠM TIẾP TẾ (SHOP)"
+text = "0"
+vertical_alignment = 1
 
-[node name="ScrapLabel" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBox/HeaderRow"]
+[node name="CloseButton" type="Button" parent="CenterContainer/RootPanel/MarginContainer/VBox/HeaderRow"]
+custom_minimum_size = Vector2(156, 38)
 layout_mode = 2
-text = "Scrap: 0"
+focus_mode = 0
+theme_override_fonts/font = ExtResource("3_font_bold")
+theme_override_font_sizes/font_size = 13
+text = "Đóng [ESC / E]"
 
-[node name="CloseButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBox/HeaderRow"]
+[node name="HeaderSep" type="HSeparator" parent="CenterContainer/RootPanel/MarginContainer/VBox"]
 layout_mode = 2
-text = "Đóng"
+theme_override_styles/separator = SubResource("StyleBoxLine_sep")
 
-[node name="ItemsBox" type="VBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBox"]
+[node name="CardsRow" type="HBoxContainer" parent="CenterContainer/RootPanel/MarginContainer/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 8
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+alignment = 1
 
-[node name="BtnBuyHP" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBox/ItemsBox"]
-custom_minimum_size = Vector2(0, 38)
+[node name="StatusLabel" type="Label" parent="CenterContainer/RootPanel/MarginContainer/VBox"]
 layout_mode = 2
-text = "HP Cell (+30 HP) — 15 Scrap"
-
-[node name="BtnBuyShield" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBox/ItemsBox"]
-custom_minimum_size = Vector2(0, 38)
-layout_mode = 2
-text = "Shield Cell (+2 Giáp, +10 HP) — 20 Scrap"
-
-[node name="BtnBuyModule" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBox/ItemsBox"]
-custom_minimum_size = Vector2(0, 38)
-layout_mode = 2
-text = "Module Ngẫu Nhiên (Tự gắn vào súng) — 30 Scrap"
-
-[node name="StatusLabel" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBox"]
-layout_mode = 2
-text = "Chọn vật phẩm cần mua:"
+theme_override_colors/font_color = Color(0.84, 0.93, 1, 0.95)
+theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.09, 1)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("3_font_bold")
+theme_override_font_sizes/font_size = 13
+text = "Chọn vật phẩm cần mua bằng Scrap:"
+horizontal_alignment = 1
 autowrap_mode = 2

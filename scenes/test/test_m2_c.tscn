@@ -11,11 +11,14 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/main_menu.tscn" id="9_main_menu"]
 
 [node name="TestM2C" type="Node2D"]
+y_sort_enabled = true
 script = ExtResource("1_test")
 
 [node name="Dungeon" type="Node2D" parent="."]
+y_sort_enabled = true
 
 [node name="Floor1" type="Node2D" parent="Dungeon"]
+y_sort_enabled = true
 
 [node name="Room1" parent="Dungeon/Floor1" instance=ExtResource("2_room")]
 room_type = 0
@@ -33,6 +36,7 @@ room_type = 3
 
 [node name="Floor2" type="Node2D" parent="Dungeon"]
 visible = false
+y_sort_enabled = true
 position = Vector2(0, 1200)
 
 [node name="Room1" parent="Dungeon/Floor2" instance=ExtResource("2_room")]
@@ -62,6 +66,7 @@ target_floor = 3
 
 [node name="Floor3" type="Node2D" parent="Dungeon"]
 visible = false
+y_sort_enabled = true
 position = Vector2(0, 2400)
 
 [node name="Room1" parent="Dungeon/Floor3" instance=ExtResource("2_room")]
@@ -76,8 +81,10 @@ room_type = 5
 [node name="RiftDevice" parent="Dungeon/Floor3/Room2" instance=ExtResource("5_rift")]
 
 [node name="Players" type="Node2D" parent="."]
+y_sort_enabled = true
 
 [node name="Enemies" type="Node2D" parent="."]
+y_sort_enabled = true
 
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
 layer = 5

@@ -13,19 +13,7 @@ extends CanvasLayer
 @onready var close_btn: Button = $CenterContainer/RootVBox/TopBar/CloseButton
 
 var _player: Player = null
-var _available_modules: Array[ModuleData] = []
 var _hovered_module: ModuleData = null
-
-const MODULE_PATHS: Array[String] = [
-	"res://resources/modules/barrel_heavy.tres",
-	"res://resources/modules/barrel_choke.tres",
-	"res://resources/modules/mag_extended.tres",
-	"res://resources/modules/mag_quick.tres",
-	"res://resources/modules/core_energy.tres",
-	"res://resources/modules/core_pierce.tres",
-	"res://resources/modules/trigger_burst.tres",
-	"res://resources/modules/trigger_rapid.tres",
-]
 
 const FONT_BOLD: FontFile = preload("res://assets/fonts/ChakraPetch-Bold.ttf")
 
@@ -48,16 +36,15 @@ const SLOT_SHORT_NAMES := {
 func _ready() -> void:
 	visible = false
 	close_btn.pressed.connect(toggle_panel)
-	for path: String in MODULE_PATHS:
-		var mod: ModuleData = load(path) as ModuleData
-		if mod != null:
-			_available_modules.append(mod)
 
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("inventory"):
 		var focused: Control = get_viewport().gui_get_focus_owner()
 		if focused is LineEdit or focused is TextEdit:
+			return
+		# Không mở đè lên giao diện khác (như ShopPanel)
+		if not visible and _player != null and _player.is_ui_open:
 			return
 		toggle_panel()
 		get_viewport().set_input_as_handled()
@@ -196,11 +183,40 @@ func _build_slot_rows() -> void:
 
 func _build_available_modules() -> void:
 	for c: Node in modules_grid.get_children():
+		modules_grid.remove_child(c)
 		c.queue_free()
 
 	var wc: WeaponController = _player.weapon_controller
-	for mod: ModuleData in _available_modules:
-		var is_equipped: bool = (wc.modules.get(mod.slot_type, null) == mod)
+	var display_modules: Array[ModuleData] = []
+	var seen_ids: Dictionary = {}
+
+	for mod: ModuleData in wc.owned_modules:
+		if mod != null and not seen_ids.has(mod.id):
+			seen_ids[mod.id] = true
+			display_modules.append(mod)
+
+	for equipped: ModuleData in wc.modules.values():
+		if equipped != null and not seen_ids.has(equipped.id):
+			seen_ids[equipped.id] = true
+			display_modules.append(equipped)
+
+	if display_modules.is_empty():
+		var empty_lbl := Label.new()
+		empty_lbl.text = "Chưa có module — mua tại Trạm Tiếp Tế"
+		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty_lbl.custom_minimum_size = Vector2(0, 96)
+		empty_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		empty_lbl.add_theme_font_override("font", FONT_BOLD)
+		empty_lbl.add_theme_font_size_override("font_size", 12)
+		empty_lbl.add_theme_color_override("font_color", Color(0.72, 0.84, 0.94, 0.85))
+		modules_grid.add_child(empty_lbl)
+		return
+
+	for mod: ModuleData in display_modules:
+		var equipped_slot: ModuleData = wc.modules.get(mod.slot_type, null)
+		var is_equipped: bool = (equipped_slot != null and equipped_slot.id == mod.id)
 		var btn: Button = Button.new()
 		btn.custom_minimum_size = Vector2(0, 58)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL

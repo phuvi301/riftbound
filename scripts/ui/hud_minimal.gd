@@ -33,6 +33,8 @@ func bind_player(player: Player) -> void:
 
 	if not _player.damageable.hp_changed.is_connected(_on_hp_changed):
 		_player.damageable.hp_changed.connect(_on_hp_changed)
+	if not _player.damageable.armor_changed.is_connected(_on_armor_changed):
+		_player.damageable.armor_changed.connect(_on_armor_changed)
 	if not _player.dash_cooldown_changed.is_connected(_on_dash_cooldown_changed):
 		_player.dash_cooldown_changed.connect(_on_dash_cooldown_changed)
 	if not _player.pulse_dash_cooldown_changed.is_connected(_on_pulse_dash_cooldown_changed):
@@ -51,6 +53,7 @@ func bind_player(player: Player) -> void:
 		wc.weapon_changed.connect(_on_weapon_changed)
 
 	_on_hp_changed(_player.damageable.current_hp, _player.damageable.max_hp)
+	_on_armor_changed(_player.damageable.armor, _player.damageable.max_armor)
 	_on_dash_cooldown_changed(0.0, _player.dash_cooldown)
 	_on_pulse_dash_cooldown_changed(0.0, _player.pulse_dash_cooldown)
 	_on_scrap_changed(_player.scrap)
@@ -65,12 +68,21 @@ func _on_hp_changed(current: float, max_hp: float) -> void:
 	hp_bar.value = clampf(current, 0.0, hp_bar.max_value)
 	hp_label.text = "HP: %.0f / %.0f" % [current, max_hp]
 
-	var armor_val: float = _player.damageable.armor if _player != null else 0.0
+
+func refresh_vitals() -> void:
+	if _player == null or _player.damageable == null:
+		return
+	_on_hp_changed(_player.damageable.current_hp, _player.damageable.max_hp)
+	_on_armor_changed(_player.damageable.armor, _player.damageable.max_armor)
+
+
+func _on_armor_changed(current_armor: float, max_armor: float) -> void:
+	var display_max: float = maxf(max_armor, current_armor)
 	if armor_bar:
-		armor_bar.max_value = maxf(armor_val, 5.0)
-		armor_bar.value = clampf(armor_val, 0.0, armor_bar.max_value)
+		armor_bar.max_value = maxf(display_max, 1.0)
+		armor_bar.value = clampf(current_armor, 0.0, armor_bar.max_value)
 	if armor_label:
-		armor_label.text = "ARMOR: %.0f" % armor_val
+		armor_label.text = "ARMOR: %.0f / %.0f" % [current_armor, display_max]
 
 
 func _on_dash_cooldown_changed(remaining: float, _total: float) -> void:

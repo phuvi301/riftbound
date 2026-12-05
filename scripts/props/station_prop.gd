@@ -10,6 +10,8 @@ extends StaticBody2D
 @export var anim_phase: float = 0.0
 @export var solid: bool = true
 @export var combat_alarm_mode: bool = false
+@export var col_size_override: Vector2 = Vector2.ZERO
+@export var col_offset_override: Vector2 = Vector2.ZERO
 
 var _sprite: Sprite2D = null
 var _collider: CollisionShape2D = null
@@ -32,7 +34,9 @@ func setup(
 	p_fps: float = 6.0,
 	p_phase: float = 0.0,
 	p_solid: bool = true,
-	p_combat_alarm: bool = false
+	p_combat_alarm: bool = false,
+	p_col_size: Vector2 = Vector2.ZERO,
+	p_col_offset: Vector2 = Vector2.ZERO
 ) -> void:
 	sprite_texture = tex
 	hframes_count = maxi(1, p_hframes)
@@ -40,6 +44,8 @@ func setup(
 	anim_phase = maxf(0.0, p_phase)
 	solid = p_solid
 	combat_alarm_mode = p_combat_alarm
+	col_size_override = p_col_size
+	col_offset_override = p_col_offset
 	if is_inside_tree():
 		_apply_collision_flags()
 		_build_visuals_and_collider()
@@ -126,16 +132,22 @@ func _build_visuals_and_collider() -> void:
 
 	# Collider chân đế chỉ tạo cho vật thể rắn (solid = true)
 	if solid:
-		var col_w: float = maxf(12.0, round(frame_w * 0.82))
-		var col_h: float = maxf(10.0, round(frame_h * 0.44))
+		var col_size: Vector2 = col_size_override
+		if col_size == Vector2.ZERO:
+			var col_w: float = maxf(12.0, round(frame_w * 0.82))
+			var col_h: float = clampf(round(frame_h * 0.34), 10.0, 14.0)
+			col_size = Vector2(col_w, col_h)
+		var col_pos: Vector2 = col_offset_override
+		if col_pos == Vector2.ZERO:
+			col_pos = Vector2(0.0, -col_size.y * 0.5 - 1.0)
 		if _collider == null:
 			_collider = CollisionShape2D.new()
 			_collider.name = "CollisionShape2D"
 			add_child(_collider)
 		var rect_shape := RectangleShape2D.new()
-		rect_shape.size = Vector2(col_w, col_h)
+		rect_shape.size = col_size
 		_collider.shape = rect_shape
-		_collider.position = Vector2(0.0, -col_h * 0.5)
+		_collider.position = col_pos
 
 
 func _process(delta: float) -> void:

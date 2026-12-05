@@ -59,8 +59,8 @@ func _on_body_entered(body: Node2D) -> void:
 				return
 			p.damageable.heal(value if value > 0.0 else 25.0)
 		PickupKind.SHIELD_CELL:
-			p.damageable.armor += 2.0
-			p.damageable.heal(10.0)
+			p.add_max_armor(2)
+			p.damageable.heal(value if value > 0.0 else 10.0)
 		PickupKind.SCRAP_CACHE:
 			p.add_scrap(int(value) if value > 0.0 else 25)
 		PickupKind.SCRAP:

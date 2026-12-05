@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/components/damageable.gd" id="2_dmg"]
@@ -7,8 +7,13 @@
 [ext_resource type="SpriteFrames" path="res://assets/sprites/player/nova.tres" id="5_nova_frames"]
 [ext_resource type="Texture2D" path="res://assets/sprites/weapons/pistol.png" id="6_pistol_tex"]
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_nova"]
-radius = 10.0
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_nova_foot"]
+radius = 4.5
+height = 14.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_nova_hurtbox"]
+radius = 9.0
+height = 26.0
 
 [node name="Player" type="CharacterBody2D"]
 collision_layer = 2
@@ -16,22 +21,36 @@ collision_mask = 1
 script = ExtResource("1_player")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-shape = SubResource("CircleShape2D_nova")
+position = Vector2(0, -3)
+rotation = 1.5708
+shape = SubResource("CapsuleShape2D_nova_foot")
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+monitorable = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+position = Vector2(0, -15)
+shape = SubResource("CapsuleShape2D_nova_hurtbox")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
 sprite_frames = ExtResource("5_nova_frames")
 animation = &"idle"
 autoplay = "idle"
+offset = Vector2(0, -16)
 
 [node name="WeaponPivot" type="Node2D" parent="."]
+position = Vector2(0, -14)
 
 [node name="WeaponSprite" type="Sprite2D" parent="WeaponPivot"]
-position = Vector2(12, 1)
-scale = Vector2(0.55, 0.55)
+position = Vector2(12, 2.5)
+scale = Vector2(0.36, 0.36)
 texture = ExtResource("6_pistol_tex")
 
 [node name="MuzzlePoint" type="Marker2D" parent="WeaponPivot"]
-position = Vector2(22, 0)
+position = Vector2(18.5, -1)
 
 [node name="WeaponController" type="Node2D" parent="WeaponPivot" node_paths=PackedStringArray("muzzle_point", "weapon_sprite")]
 script = ExtResource("3_wc")
@@ -42,11 +61,13 @@ weapon_sprite = NodePath("../WeaponSprite")
 [node name="Damageable" type="Node" parent="."]
 script = ExtResource("2_dmg")
 max_hp = 100.0
+max_armor = 5.0
 armor = 5.0
 team = &"player"
 invulnerable_duration = 0.25
 
 [node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(0, -14)
 zoom = Vector2(2, 2)
 position_smoothing_enabled = true
 position_smoothing_speed = 8.0

@@ -11,7 +11,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/props/room_pillar.png" id="9_pillar"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_corner_pillar"]
-size = Vector2(72, 72)
+size = Vector2(60, 32)
 
 [sub_resource type="Resource" id="WE_boss_guardian"]
 script = ExtResource("5_entry")
@@ -56,58 +56,68 @@ position = Vector2(320, 160)
 position = Vector2(0, 165)
 
 [node name="Obstacles" type="Node2D" parent="."]
+y_sort_enabled = true
 
 [node name="CornerPillarNW" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
-position = Vector2(-260, -110)
+position = Vector2(-260, -76)
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CornerPillarNW"]
+position = Vector2(0, -18)
 shape = SubResource("RectangleShape2D_corner_pillar")
 
 [node name="Visual" type="Sprite2D" parent="Obstacles/CornerPillarNW"]
 texture_filter = 1
+position = Vector2(0, -34)
 scale = Vector2(1.15, 1.15)
 texture = ExtResource("9_pillar")
 
 [node name="CornerPillarNE" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
-position = Vector2(260, -110)
+position = Vector2(260, -76)
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CornerPillarNE"]
+position = Vector2(0, -18)
 shape = SubResource("RectangleShape2D_corner_pillar")
 
 [node name="Visual" type="Sprite2D" parent="Obstacles/CornerPillarNE"]
 texture_filter = 1
+position = Vector2(0, -34)
 scale = Vector2(1.15, 1.15)
 texture = ExtResource("9_pillar")
 
 [node name="CornerPillarSW" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
-position = Vector2(-260, 130)
+position = Vector2(-260, 164)
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CornerPillarSW"]
+position = Vector2(0, -18)
 shape = SubResource("RectangleShape2D_corner_pillar")
 
 [node name="Visual" type="Sprite2D" parent="Obstacles/CornerPillarSW"]
 texture_filter = 1
+position = Vector2(0, -34)
 scale = Vector2(1.15, 1.15)
 texture = ExtResource("9_pillar")
 
 [node name="CornerPillarSE" type="StaticBody2D" parent="Obstacles" groups=["nav_obstacles"]]
-position = Vector2(260, 130)
+position = Vector2(260, 164)
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CornerPillarSE"]
+position = Vector2(0, -18)
 shape = SubResource("RectangleShape2D_corner_pillar")
 
 [node name="Visual" type="Sprite2D" parent="Obstacles/CornerPillarSE"]
 texture_filter = 1
+position = Vector2(0, -34)
 scale = Vector2(1.15, 1.15)
 texture = ExtResource("9_pillar")
 
 [node name="NavigationRegion2D" type="NavigationRegion2D" parent="."]
 
 [node name="Enemies" type="Node2D" parent="."]
+y_sort_enabled = true
 
 [node name="Encounter" type="Node" parent="."]
 script = ExtResource("3_enc")

@@ -15,15 +15,10 @@ radius = 38.0
 script = ExtResource("2_script")
 stats = ExtResource("3_stats")
 redrawn_enemy_key = "boss"
+show_overhead_hp_bar = false
 
 [node name="CollisionShape2D" parent="." index="1"]
 shape = SubResource("CircleShape2D_boss_body")
-
-[node name="HpLabel" parent="." index="4"]
-offset_left = -56.0
-offset_top = -64.0
-offset_right = 56.0
-offset_bottom = -46.0
 
 [node name="Visual" type="AnimatedSprite2D" parent="." index="5"]
 

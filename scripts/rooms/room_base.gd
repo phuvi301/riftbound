@@ -43,6 +43,12 @@ signal encounter_requested(room: RoomBase)
 @export var room_id: StringName = &"room_1"
 @export var room_type: RoomType = RoomType.COMBAT
 @export var grid_pos: Vector2i = Vector2i.ZERO
+@export_group("Room Bounds (Tiles 32x32)")
+@export var grid_min_x: int = -14
+@export var grid_max_x: int = 13
+@export var grid_min_y: int = -9
+@export var grid_max_y: int = 8
+@export_group("")
 @export var current_state: RoomState = RoomState.UNVISITED:
 	set(val):
 		if current_state != val:
@@ -77,6 +83,9 @@ const FLOOR_MIN_X: int = -13
 const FLOOR_MAX_X: int = 12
 const FLOOR_MIN_Y: int = -7
 const FLOOR_MAX_Y: int = 7
+const TILE_SIZE: float = 32.0
+const ROOM_HALF_SPAN_X_TILES: int = 16 # ±512px (nửa ROOM_SPACING.x = 1024)
+const ROOM_HALF_SPAN_Y_TILES: int = 11 # ±352px (nửa ROOM_SPACING.y = 704)
 const DOOR_SPAN_CELLS: Array[int] = [-2, -1, 0, 1]
 
 const FLOOR_BASE_TILES: Array[Vector2i] = [
@@ -185,22 +194,22 @@ const IMP_TRANS_RIBBED := Vector2i(3, 0)
 
 # Danh mục vật thể rắn (tĩnh + hoạt ảnh 4 frame) và clutter sàn không va chạm (solid = false)
 const PROP_CATALOG: Dictionary = {
-	&"crate_steel": {"path": "res://assets/sprites/props/crate_steel.png", "hframes": 1, "fps": 1.0, "radius": 20.0, "solid": true},
-	&"crate_hazard": {"path": "res://assets/sprites/props/crate_hazard.png", "hframes": 1, "fps": 1.0, "radius": 20.0, "solid": true},
-	&"crate_damaged": {"path": "res://assets/sprites/props/crate_damaged.png", "hframes": 1, "fps": 1.0, "radius": 20.0, "solid": true},
-	&"crate_open": {"path": "res://assets/sprites/props/crate_open.png", "hframes": 1, "fps": 1.0, "radius": 20.0, "solid": true},
-	&"barricade": {"path": "res://assets/sprites/props/barricade.png", "hframes": 1, "fps": 1.0, "radius": 34.0, "solid": true},
-	&"pillar_bollard": {"path": "res://assets/sprites/props/pillar_bollard.png", "hframes": 1, "fps": 1.0, "radius": 16.0, "solid": true},
-	&"barrel_cyan": {"path": "res://assets/sprites/props/barrel_cyan.png", "hframes": 1, "fps": 1.0, "radius": 16.0, "solid": true},
-	&"barrel_orange": {"path": "res://assets/sprites/props/barrel_orange.png", "hframes": 1, "fps": 1.0, "radius": 16.0, "solid": true},
-	&"barrel_rift": {"path": "res://assets/sprites/props/barrel_rift.png", "hframes": 1, "fps": 1.0, "radius": 16.0, "solid": true},
-	&"vending_machine": {"path": "res://assets/sprites/props/vending_machine.png", "hframes": 1, "fps": 1.0, "radius": 24.0, "solid": true},
-	&"desk_broken": {"path": "res://assets/sprites/props/desk_broken.png", "hframes": 1, "fps": 1.0, "radius": 30.0, "solid": true},
-	&"crystal_rift": {"path": "res://assets/sprites/props/crystal_rift.png", "hframes": 1, "fps": 1.0, "radius": 22.0, "solid": true},
-	&"lab_tube": {"path": "res://assets/sprites/props/lab_tube_sheet.png", "hframes": 4, "fps": 6.0, "radius": 24.0, "solid": true},
-	&"server_rack": {"path": "res://assets/sprites/props/server_rack_sheet.png", "hframes": 4, "fps": 5.0, "radius": 22.0, "solid": true},
-	&"computer_desk": {"path": "res://assets/sprites/props/computer_desk_sheet.png", "hframes": 4, "fps": 6.0, "radius": 32.0, "solid": true},
-	&"spark_generator": {"path": "res://assets/sprites/props/spark_generator_sheet.png", "hframes": 4, "fps": 8.0, "radius": 24.0, "solid": true},
+	&"crate_steel": {"path": "res://assets/sprites/props/crate_steel.png", "hframes": 1, "fps": 1.0, "radius": 20.0, "solid": true, "col_size": Vector2(24, 12), "col_offset": Vector2(0, -7)},
+	&"crate_hazard": {"path": "res://assets/sprites/props/crate_hazard.png", "hframes": 1, "fps": 1.0, "radius": 20.0, "solid": true, "col_size": Vector2(28, 12), "col_offset": Vector2(0, -7)},
+	&"crate_damaged": {"path": "res://assets/sprites/props/crate_damaged.png", "hframes": 1, "fps": 1.0, "radius": 20.0, "solid": true, "col_size": Vector2(27, 12), "col_offset": Vector2(0, -7)},
+	&"crate_open": {"path": "res://assets/sprites/props/crate_open.png", "hframes": 1, "fps": 1.0, "radius": 20.0, "solid": true, "col_size": Vector2(26, 12), "col_offset": Vector2(0, -7)},
+	&"barricade": {"path": "res://assets/sprites/props/barricade.png", "hframes": 1, "fps": 1.0, "radius": 34.0, "solid": true, "col_size": Vector2(56, 10), "col_offset": Vector2(0, -6)},
+	&"pillar_bollard": {"path": "res://assets/sprites/props/pillar_bollard.png", "hframes": 1, "fps": 1.0, "radius": 16.0, "solid": true, "col_size": Vector2(16, 10), "col_offset": Vector2(0, -6)},
+	&"barrel_cyan": {"path": "res://assets/sprites/props/barrel_cyan.png", "hframes": 1, "fps": 1.0, "radius": 16.0, "solid": true, "col_size": Vector2(16, 10), "col_offset": Vector2(0, -6)},
+	&"barrel_orange": {"path": "res://assets/sprites/props/barrel_orange.png", "hframes": 1, "fps": 1.0, "radius": 16.0, "solid": true, "col_size": Vector2(16, 10), "col_offset": Vector2(0, -6)},
+	&"barrel_rift": {"path": "res://assets/sprites/props/barrel_rift.png", "hframes": 1, "fps": 1.0, "radius": 16.0, "solid": true, "col_size": Vector2(16, 10), "col_offset": Vector2(0, -6)},
+	&"vending_machine": {"path": "res://assets/sprites/props/vending_machine.png", "hframes": 1, "fps": 1.0, "radius": 24.0, "solid": true, "col_size": Vector2(26, 14), "col_offset": Vector2(0, -8)},
+	&"desk_broken": {"path": "res://assets/sprites/props/desk_broken.png", "hframes": 1, "fps": 1.0, "radius": 30.0, "solid": true, "col_size": Vector2(46, 12), "col_offset": Vector2(0, -8)},
+	&"crystal_rift": {"path": "res://assets/sprites/props/crystal_rift.png", "hframes": 1, "fps": 1.0, "radius": 22.0, "solid": true, "col_size": Vector2(22, 12), "col_offset": Vector2(0, -8)},
+	&"lab_tube": {"path": "res://assets/sprites/props/lab_tube_sheet.png", "hframes": 4, "fps": 6.0, "radius": 24.0, "solid": true, "col_size": Vector2(26, 14), "col_offset": Vector2(0, -9)},
+	&"server_rack": {"path": "res://assets/sprites/props/server_rack_sheet.png", "hframes": 4, "fps": 5.0, "radius": 22.0, "solid": true, "col_size": Vector2(22, 14), "col_offset": Vector2(0, -9)},
+	&"computer_desk": {"path": "res://assets/sprites/props/computer_desk_sheet.png", "hframes": 4, "fps": 6.0, "radius": 32.0, "solid": true, "col_size": Vector2(46, 12), "col_offset": Vector2(0, -8)},
+	&"spark_generator": {"path": "res://assets/sprites/props/spark_generator_sheet.png", "hframes": 4, "fps": 8.0, "radius": 24.0, "solid": true, "col_size": Vector2(30, 12), "col_offset": Vector2(0, -8)},
 	&"alarm_beacon": {"path": "res://assets/sprites/props/alarm_beacon_sheet.png", "hframes": 4, "fps": 6.0, "radius": 14.0, "solid": false, "combat_alarm": true},
 	&"cable_coil": {"path": "res://assets/sprites/props/cable_coil.png", "hframes": 1, "fps": 1.0, "radius": 14.0, "solid": false},
 	&"wire_spark_floor": {"path": "res://assets/sprites/props/wire_spark_floor.png", "hframes": 1, "fps": 1.0, "radius": 15.0, "solid": false},
@@ -226,7 +235,9 @@ static var _prop_texture_cache: Dictionary = {}
 @onready var enemy_spawns: Node2D = $SpawnPoints/EnemySpawns
 @onready var reward_spawns: Node2D = $SpawnPoints/RewardSpawns
 @onready var room_area: Area2D = $RoomArea
-@onready var state_label: Label = $DebugUI/StateLabel
+@onready var walls_body: StaticBody2D = get_node_or_null("Walls") as StaticBody2D
+@onready var debug_ui: Control = get_node_or_null("DebugUI") as Control
+@onready var state_label: Label = get_node_or_null("DebugUI/StateLabel") as Label
 @onready var floor_rect: ColorRect = $Floor
 @onready var floor_texture: TextureRect = get_node_or_null("FloorTexture")
 @onready var wall_visuals: Node2D = get_node_or_null("WallVisuals")
@@ -259,6 +270,7 @@ var last_layout_validation: Dictionary = {}
 
 
 func _ready() -> void:
+	_apply_room_geometry()
 	_build_outer_hull()
 	_build_corridor_visuals()
 	_build_room_tiles()
@@ -272,6 +284,201 @@ func _ready() -> void:
 			child.door_traversed.connect(_on_door_traversed)
 
 	_update_ui()
+
+
+# ==============================================================================
+# THAM SỐ HÌNH HỌC PHÒNG ĐỘNG (HỖ TRỢ PHÒNG CHUẨN 28x18 & PHÒNG COMPACT 16x12)
+# ==============================================================================
+
+func _top_wall_upper_y() -> int:
+	return grid_min_y
+
+
+func _top_wall_face_y() -> int:
+	return grid_min_y + 1
+
+
+func _bottom_wall_y() -> int:
+	return grid_max_y
+
+
+func _floor_min_x() -> int:
+	return grid_min_x + 1
+
+
+func _floor_max_x() -> int:
+	return grid_max_x - 1
+
+
+func _floor_min_y() -> int:
+	return grid_min_y + 2
+
+
+func _floor_max_y() -> int:
+	return grid_max_y - 1
+
+
+func _diag_cell_tl() -> Vector2i:
+	return Vector2i(_floor_min_x(), _top_wall_face_y())
+
+
+func _diag_cell_tr() -> Vector2i:
+	return Vector2i(_floor_max_x(), _top_wall_face_y())
+
+
+func _diag_cell_bl() -> Vector2i:
+	return Vector2i(_floor_min_x(), _floor_max_y())
+
+
+func _diag_cell_br() -> Vector2i:
+	return Vector2i(_floor_max_x(), _floor_max_y())
+
+
+func _outer_left() -> float:
+	return float(grid_min_x) * TILE_SIZE
+
+
+func _outer_right() -> float:
+	return float(grid_max_x + 1) * TILE_SIZE
+
+
+func _outer_top() -> float:
+	return float(grid_min_y) * TILE_SIZE
+
+
+func _outer_bottom() -> float:
+	return float(grid_max_y + 1) * TILE_SIZE
+
+
+func _inner_left() -> float:
+	return _outer_left() + 12.0
+
+
+func _inner_right() -> float:
+	return _outer_right() - 12.0
+
+
+func _inner_top() -> float:
+	return _outer_top() + 64.0
+
+
+func _inner_bottom() -> float:
+	return _outer_bottom() - 32.0
+
+
+func _is_compact_room() -> bool:
+	return (grid_max_x - grid_min_x + 1) < 24 or (grid_max_y - grid_min_y + 1) < 16
+
+
+## Kích thước thế giới thực tế của phòng theo biên ô gạch (dùng cho Minimap / Camera).
+func get_room_world_size() -> Vector2:
+	return Vector2(
+		float(grid_max_x - grid_min_x + 1) * TILE_SIZE,
+		float(grid_max_y - grid_min_y + 1) * TILE_SIZE
+	)
+
+
+func _set_rect_collider(parent_node: Node, node_name: String, center: Vector2, rect_size: Vector2) -> void:
+	if parent_node == null:
+		return
+	var col: CollisionShape2D = parent_node.get_node_or_null(node_name) as CollisionShape2D
+	if col == null:
+		return
+	# Luôn tạo RectangleShape2D mới để không làm biến dạng SubResource dùng chung giữa các phòng
+	var shape := RectangleShape2D.new()
+	shape.size = rect_size
+	col.shape = shape
+	col.position = center
+
+
+func _set_poly_collider(parent_node: Node, node_name: String, pts: PackedVector2Array) -> void:
+	if parent_node == null:
+		return
+	var poly: CollisionPolygon2D = parent_node.get_node_or_null(node_name) as CollisionPolygon2D
+	if poly == null:
+		return
+	poly.polygon = pts
+
+
+func _apply_room_geometry() -> void:
+	var outer_left: float = _outer_left()
+	var outer_right: float = _outer_right()
+	var outer_top: float = _outer_top()
+	var outer_bottom: float = _outer_bottom()
+	var inner_left: float = _inner_left()
+	var inner_right: float = _inner_right()
+	var inner_top: float = _inner_top()
+	var inner_bottom: float = _inner_bottom()
+
+	# 1. Cập nhật 8 đoạn tường thẳng + 4 góc vát 45° với shape riêng cho từng phòng
+	if walls_body != null:
+		var top_left_w: float = maxf(32.0, -64.0 - outer_left)
+		var top_right_w: float = maxf(32.0, outer_right - 64.0)
+		var side_top_h: float = maxf(32.0, -64.0 - outer_top)
+		var side_bot_h: float = maxf(32.0, outer_bottom - 64.0)
+
+		_set_rect_collider(walls_body, "TopWallLeft", Vector2((outer_left - 64.0) * 0.5, outer_top + 32.0), Vector2(top_left_w, 64.0))
+		_set_rect_collider(walls_body, "TopWallRight", Vector2((64.0 + outer_right) * 0.5, outer_top + 32.0), Vector2(top_right_w, 64.0))
+		_set_rect_collider(walls_body, "BottomWallLeft", Vector2((outer_left - 64.0) * 0.5, outer_bottom - 16.0), Vector2(top_left_w, 32.0))
+		_set_rect_collider(walls_body, "BottomWallRight", Vector2((64.0 + outer_right) * 0.5, outer_bottom - 16.0), Vector2(top_right_w, 32.0))
+		_set_rect_collider(walls_body, "LeftWallTop", Vector2(outer_left + 6.0, (outer_top - 64.0) * 0.5), Vector2(12.0, side_top_h))
+		_set_rect_collider(walls_body, "LeftWallBottom", Vector2(outer_left + 6.0, (64.0 + outer_bottom) * 0.5), Vector2(12.0, side_bot_h))
+		_set_rect_collider(walls_body, "RightWallTop", Vector2(outer_right - 6.0, (outer_top - 64.0) * 0.5), Vector2(12.0, side_top_h))
+		_set_rect_collider(walls_body, "RightWallBottom", Vector2(outer_right - 6.0, (64.0 + outer_bottom) * 0.5), Vector2(12.0, side_bot_h))
+
+		_set_poly_collider(walls_body, "CornerTL", PackedVector2Array([
+			Vector2(inner_left, inner_top),
+			Vector2(inner_left + 32.0, inner_top),
+			Vector2(inner_left, inner_top + 32.0)
+		]))
+		_set_poly_collider(walls_body, "CornerTR", PackedVector2Array([
+			Vector2(inner_right, inner_top),
+			Vector2(inner_right, inner_top + 32.0),
+			Vector2(inner_right - 32.0, inner_top)
+		]))
+		_set_poly_collider(walls_body, "CornerBL", PackedVector2Array([
+			Vector2(inner_left, inner_bottom),
+			Vector2(inner_left, inner_bottom - 32.0),
+			Vector2(inner_left + 32.0, inner_bottom)
+		]))
+		_set_poly_collider(walls_body, "CornerBR", PackedVector2Array([
+			Vector2(inner_right, inner_bottom),
+			Vector2(inner_right - 32.0, inner_bottom),
+			Vector2(inner_right, inner_bottom - 32.0)
+		]))
+
+	# 2. Cập nhật vùng phát hiện vào phòng RoomArea (tạo shape mới độc lập)
+	if room_area != null:
+		var area_w: float = maxf(64.0, (inner_right - inner_left) - 64.0)
+		var area_h: float = maxf(64.0, (inner_bottom - inner_top) - 32.0)
+		var area_center := Vector2((inner_left + inner_right) * 0.5, (inner_top + inner_bottom) * 0.5)
+		_set_rect_collider(room_area, "CollisionShape2D", area_center, Vector2(area_w, area_h))
+
+	# 3. Đồng bộ nền dự phòng Floor / FloorTexture theo kích thước phòng
+	if floor_rect != null:
+		floor_rect.offset_left = outer_left
+		floor_rect.offset_top = outer_top
+		floor_rect.offset_right = outer_right
+		floor_rect.offset_bottom = outer_bottom
+	if floor_texture != null:
+		floor_texture.offset_left = outer_left
+		floor_texture.offset_top = outer_top
+		floor_texture.offset_right = outer_right
+		floor_texture.offset_bottom = outer_bottom
+
+	# 4. Căn vị trí DebugUI theo góc trên-trái tường phòng
+	if debug_ui != null:
+		debug_ui.offset_left = outer_left + 38.0
+		debug_ui.offset_top = outer_top + 18.0
+		debug_ui.offset_right = outer_left + 438.0
+		debug_ui.offset_bottom = outer_top + 78.0
+
+	# 5. Căn sẵn 4 cửa theo tường phòng (khi load scene độc lập trước configure_doors)
+	if doors_container != null:
+		for child in doors_container.get_children():
+			if child is Door:
+				var d: Door = child as Door
+				_sync_door_wall_alignment(d, d.is_connected_door)
 
 
 func _make_tiled_rect(rect: Rect2, tex: Texture2D, tint: Color = Color.WHITE) -> TextureRect:
@@ -306,16 +513,21 @@ func _make_shadow_polygon(points: PackedVector2Array, color: Color) -> Polygon2D
 func _build_outer_hull() -> void:
 	_outer_hull = Node2D.new()
 	_outer_hull.name = "OuterHull"
-	_outer_hull.z_index = -5
+	_outer_hull.z_index = -6
 	add_child(_outer_hull)
 
 	# Khớp khít ROOM_SPACING (1024x704) để vỏ tàu hai phòng kề nhau nối phẳng tại ±512 / ±352 không đè nhau
 	_outer_hull_deck = _make_tiled_rect(Rect2(-512, -352, 1024, 704), WALL_PANEL_TEX, Color(0.24, 0.27, 0.34, 1.0))
 	_outer_hull.add_child(_outer_hull_deck)
 
+	var outer_left: float = _outer_left()
+	var outer_right: float = _outer_right()
+	var outer_top: float = _outer_top()
+	var outer_bottom: float = _outer_bottom()
+
 	var bevel := ReferenceRect.new()
-	bevel.position = Vector2(-454, -294)
-	bevel.size = Vector2(908, 588)
+	bevel.position = Vector2(outer_left - 6.0, outer_top - 6.0)
+	bevel.size = Vector2((outer_right - outer_left) + 12.0, (outer_bottom - outer_top) + 12.0)
 	bevel.border_color = Color(0.02, 0.03, 0.05, 0.95)
 	bevel.border_width = 6.0
 	bevel.editor_only = false
@@ -328,6 +540,7 @@ func _build_corridor_visuals() -> void:
 	if wall_tile_layer != null:
 		_corridor_vwall_left_layer = TileMapLayer.new()
 		_corridor_vwall_left_layer.name = "CorridorVWallLeftLayer"
+		_corridor_vwall_left_layer.z_index = -2
 		_corridor_vwall_left_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_corridor_vwall_left_layer.tile_set = wall_tile_layer.tile_set
 		_corridor_vwall_left_layer.position = Vector2(20.0, 0.0)
@@ -335,6 +548,7 @@ func _build_corridor_visuals() -> void:
 
 		_corridor_vwall_right_layer = TileMapLayer.new()
 		_corridor_vwall_right_layer.name = "CorridorVWallRightLayer"
+		_corridor_vwall_right_layer.z_index = -2
 		_corridor_vwall_right_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_corridor_vwall_right_layer.tile_set = wall_tile_layer.tile_set
 		_corridor_vwall_right_layer.position = Vector2(-20.0, 0.0)
@@ -345,22 +559,33 @@ func _build_corridor_visuals() -> void:
 	add_child(_corridors_container)
 
 	# Collider tường hành lang khớp pixel-to-pixel với gạch tileset mới và trung điểm ROOM_SPACING (x=±512, y=±352)
+	var outer_left: float = _outer_left()
+	var outer_right: float = _outer_right()
+	var outer_top: float = _outer_top()
+	var outer_bottom: float = _outer_bottom()
+	var half_span_x: float = float(ROOM_HALF_SPAN_X_TILES) * TILE_SIZE
+	var half_span_y: float = float(ROOM_HALF_SPAN_Y_TILES) * TILE_SIZE
+	var east_len: float = maxf(0.0, half_span_x - outer_right)
+	var west_len: float = maxf(0.0, outer_left + half_span_x)
+	var south_len: float = maxf(0.0, half_span_y - outer_bottom)
+	var north_len: float = maxf(0.0, outer_top + half_span_y)
+
 	var specs := {
 		Door.Direction.EAST: {
 			"name": "CorridorEast",
-			"walls": [Rect2(448, -128, 64, 64), Rect2(448, 64, 64, 32)],
+			"walls": [Rect2(outer_right, -128.0, east_len, 64.0), Rect2(outer_right, 64.0, east_len, 32.0)],
 		},
 		Door.Direction.WEST: {
 			"name": "CorridorWest",
-			"walls": [Rect2(-512, -128, 64, 64), Rect2(-512, 64, 64, 32)],
+			"walls": [Rect2(-half_span_x, -128.0, west_len, 64.0), Rect2(-half_span_x, 64.0, west_len, 32.0)],
 		},
 		Door.Direction.SOUTH: {
 			"name": "CorridorSouth",
-			"walls": [Rect2(-76, 288, 12, 64), Rect2(64, 288, 12, 64)],
+			"walls": [Rect2(-76.0, outer_bottom, 12.0, south_len), Rect2(64.0, outer_bottom, 12.0, south_len)],
 		},
 		Door.Direction.NORTH: {
 			"name": "CorridorNorth",
-			"walls": [Rect2(-76, -352, 12, 64), Rect2(64, -352, 12, 64)],
+			"walls": [Rect2(-76.0, -half_span_y, 12.0, north_len), Rect2(64.0, -half_span_y, 12.0, north_len)],
 		},
 	}
 
@@ -417,15 +642,19 @@ func _sync_door_wall_alignment(door: Door, is_connected: bool) -> void:
 	# Cửa không kết nối: ẩn sprite cửa kín (để lộ tường gạch liền mạch) và đẩy barrier 48px phẳng sau mặt trong tường
 	if door.door_sprite != null:
 		door.door_sprite.visible = is_connected
+	var outer_left: float = _outer_left()
+	var outer_right: float = _outer_right()
+	var outer_top: float = _outer_top()
+	var outer_bottom: float = _outer_bottom()
 	match door.direction:
 		Door.Direction.NORTH:
-			door.position = Vector2(0.0, -256.0) if is_connected else Vector2(0.0, -248.0)
+			door.position = Vector2(0.0, outer_top + 32.0) if is_connected else Vector2(0.0, outer_top + 40.0)
 		Door.Direction.SOUTH:
-			door.position = Vector2(0.0, 272.0) if is_connected else Vector2(0.0, 280.0)
+			door.position = Vector2(0.0, outer_bottom - 16.0) if is_connected else Vector2(0.0, outer_bottom - 8.0)
 		Door.Direction.WEST:
-			door.position = Vector2(-442.0, 0.0) if is_connected else Vector2(-460.0, 0.0)
+			door.position = Vector2(outer_left + 6.0, 0.0) if is_connected else Vector2(outer_left - 12.0, 0.0)
 		Door.Direction.EAST:
-			door.position = Vector2(442.0, 0.0) if is_connected else Vector2(460.0, 0.0)
+			door.position = Vector2(outer_right - 6.0, 0.0) if is_connected else Vector2(outer_right + 12.0, 0.0)
 
 
 func get_door(dir: int) -> Door:
@@ -574,26 +803,31 @@ func _stamp_2x2(layer: TileMapLayer, origin: Vector2i, source_id: int, atlas_ori
 
 
 func _classify_cell_zone(cell: Vector2i, conn_n: bool, conn_s: bool, conn_w: bool, conn_e: bool) -> SpatialZone:
+	var fmin_x: int = _floor_min_x()
+	var fmax_x: int = _floor_max_x()
+	var fmin_y: int = _floor_min_y()
+	var fmax_y: int = _floor_max_y()
+
 	# 1. ZONE_DOORWAY: vùng đệm 3 ô sâu quanh mỗi cửa đang kết nối
-	if conn_n and cell.x in DOOR_SPAN_CELLS and cell.y >= FLOOR_MIN_Y and cell.y <= FLOOR_MIN_Y + 2:
+	if conn_n and cell.x in DOOR_SPAN_CELLS and cell.y >= fmin_y and cell.y <= fmin_y + 2:
 		return SpatialZone.DOORWAY
-	if conn_s and cell.x in DOOR_SPAN_CELLS and cell.y <= FLOOR_MAX_Y and cell.y >= FLOOR_MAX_Y - 2:
+	if conn_s and cell.x in DOOR_SPAN_CELLS and cell.y <= fmax_y and cell.y >= fmax_y - 2:
 		return SpatialZone.DOORWAY
-	if conn_w and cell.y in DOOR_SPAN_CELLS and cell.x >= FLOOR_MIN_X and cell.x <= FLOOR_MIN_X + 2:
+	if conn_w and cell.y in DOOR_SPAN_CELLS and cell.x >= fmin_x and cell.x <= fmin_x + 2:
 		return SpatialZone.DOORWAY
-	if conn_e and cell.y in DOOR_SPAN_CELLS and cell.x <= FLOOR_MAX_X and cell.x >= FLOOR_MAX_X - 2:
+	if conn_e and cell.y in DOOR_SPAN_CELLS and cell.x <= fmax_x and cell.x >= fmax_x - 2:
 		return SpatialZone.DOORWAY
 
 	# 2. ZONE_CORNER: 4 góc vát bát giác (vùng 3x3 trong lòng mỗi góc)
-	var near_left: bool = cell.x <= FLOOR_MIN_X + 2
-	var near_right: bool = cell.x >= FLOOR_MAX_X - 2
-	var near_top: bool = cell.y <= FLOOR_MIN_Y + 2
-	var near_bottom: bool = cell.y >= FLOOR_MAX_Y - 2
+	var near_left: bool = cell.x <= fmin_x + 2
+	var near_right: bool = cell.x >= fmax_x - 2
+	var near_top: bool = cell.y <= fmin_y + 2
+	var near_bottom: bool = cell.y >= fmax_y - 2
 	if (near_left or near_right) and (near_top or near_bottom):
 		return SpatialZone.CORNER
 
 	# 3. ZONE_PERIMETER: sát tường 1 ô (trừ cửa & góc)
-	if cell.x == FLOOR_MIN_X or cell.x == FLOOR_MAX_X or cell.y == FLOOR_MIN_Y or cell.y == FLOOR_MAX_Y:
+	if cell.x == fmin_x or cell.x == fmax_x or cell.y == fmin_y or cell.y == fmax_y:
 		return SpatialZone.PERIMETER
 
 	# 4. ZONE_FOCAL_POI: tâm phòng Spawn / Reward / Shop / Boss
@@ -602,7 +836,11 @@ func _classify_cell_zone(cell: Vector2i, conn_n: bool, conn_s: bool, conn_w: boo
 			return SpatialZone.FOCAL_POI
 
 	# 5. ZONE_COMBAT_CORE: tâm chiến đấu phòng Combat / Elite (>= 85% sàn tối sạch, <= 5% ô phát sáng)
-	if cell.x >= -6 and cell.x <= 5 and cell.y >= -3 and cell.y <= 3:
+	var core_min_x: int = maxi(-6, fmin_x + 1)
+	var core_max_x: int = mini(5, fmax_x - 1)
+	var core_min_y: int = maxi(-3, fmin_y + 1)
+	var core_max_y: int = mini(3, fmax_y - 1)
+	if cell.x >= core_min_x and cell.x <= core_max_x and cell.y >= core_min_y and cell.y <= core_max_y:
 		return SpatialZone.COMBAT_CORE
 
 	# 6. ZONE_COVER_RING: vành đai che chắn chiến thuật (cách tường 2–4 ô)
@@ -610,10 +848,14 @@ func _classify_cell_zone(cell: Vector2i, conn_n: bool, conn_s: bool, conn_w: boo
 
 
 func _stamp_grate_pad(origin: Vector2i, size: Vector2i, rng: RandomNumberGenerator, reserved: Dictionary) -> void:
+	var fmin_x: int = _floor_min_x()
+	var fmax_x: int = _floor_max_x()
+	var fmin_y: int = _floor_min_y()
+	var fmax_y: int = _floor_max_y()
 	for dy in range(size.y):
 		for dx in range(size.x):
 			var c := Vector2i(origin.x + dx, origin.y + dy)
-			if c.x < FLOOR_MIN_X or c.x > FLOOR_MAX_X or c.y < FLOOR_MIN_Y or c.y > FLOOR_MAX_Y:
+			if c.x < fmin_x or c.x > fmax_x or c.y < fmin_y or c.y > fmax_y:
 				continue
 			if reserved.has(c):
 				continue
@@ -622,11 +864,15 @@ func _stamp_grate_pad(origin: Vector2i, size: Vector2i, rng: RandomNumberGenerat
 
 
 func _stamp_conduit_line(start_cell: Vector2i, end_cell: Vector2i, rng: RandomNumberGenerator, reserved: Dictionary) -> void:
+	var fmin_x: int = _floor_min_x()
+	var fmax_x: int = _floor_max_x()
+	var fmin_y: int = _floor_min_y()
+	var fmax_y: int = _floor_max_y()
 	var cur: Vector2i = start_cell
 	var safety: int = 0
 	while cur != end_cell and safety < 64:
 		safety += 1
-		if cur.x >= FLOOR_MIN_X and cur.x <= FLOOR_MAX_X and cur.y >= FLOOR_MIN_Y and cur.y <= FLOOR_MAX_Y:
+		if cur.x >= fmin_x and cur.x <= fmax_x and cur.y >= fmin_y and cur.y <= fmax_y:
 			if not reserved.has(cur):
 				var is_vert: bool = (cur.y != end_cell.y)
 				var tile: Vector2i = _pick_tile(rng, FLOOR_CONDUIT_PIPE_V_TILES) if is_vert else _pick_tile(rng, FLOOR_CONDUIT_PIPE_H_TILES)
@@ -650,6 +896,10 @@ func _stamp_rift_cluster(
 	allow_perimeter: bool
 ) -> int:
 	# Chỉ tạo cụm Rift liền mạch 2–5 ô ở ZONE_CORNER (và ZONE_PERIMETER ở Tầng 3/Boss), tuyệt đối không chấm 1x1
+	var fmin_x: int = _floor_min_x()
+	var fmax_x: int = _floor_max_x()
+	var fmin_y: int = _floor_min_y()
+	var fmax_y: int = _floor_max_y()
 	var cluster: Array[Vector2i] = []
 	var frontier: Array[Vector2i] = [seed_cell]
 	var visited: Dictionary = {seed_cell: true}
@@ -659,7 +909,7 @@ func _stamp_rift_cluster(
 		var idx: int = rng.randi_range(0, frontier.size() - 1)
 		var cell: Vector2i = frontier[idx]
 		frontier.remove_at(idx)
-		if cell.x < FLOOR_MIN_X or cell.x > FLOOR_MAX_X or cell.y < FLOOR_MIN_Y or cell.y > FLOOR_MAX_Y:
+		if cell.x < fmin_x or cell.x > fmax_x or cell.y < fmin_y or cell.y > fmax_y:
 			continue
 		if reserved.has(cell):
 			continue
@@ -725,15 +975,24 @@ func _rebuild_tile_layers() -> void:
 	var conn_w: bool = _is_dir_connected(Door.Direction.WEST)
 	var conn_e: bool = _is_dir_connected(Door.Direction.EAST)
 
+	var fmin_x: int = _floor_min_x()
+	var fmax_x: int = _floor_max_x()
+	var fmin_y: int = _floor_min_y()
+	var fmax_y: int = _floor_max_y()
+	var top_upper_y: int = _top_wall_upper_y()
+	var top_face_y: int = _top_wall_face_y()
+	var bot_wall_y: int = _bottom_wall_y()
+	var is_compact: bool = _is_compact_room()
+
 	# Các ô cắt bỏ ngoài góc vát 45° bát giác (không lót sàn để không lòi góc vuông)
 	var corner_cutout: Dictionary = {
-		Vector2i(-13, -8): true, Vector2i(12, -8): true,
-		Vector2i(-13, 8): true, Vector2i(12, 8): true
+		Vector2i(fmin_x, top_face_y): true, Vector2i(fmax_x, top_face_y): true,
+		Vector2i(fmin_x, bot_wall_y): true, Vector2i(fmax_x, bot_wall_y): true
 	}
 
 	# 1. Nền sàn nội thất theo Spatial Zone: ZONE_COMBAT_CORE >= 90% nền tối sạch; ngoài rìa ~76% Base / ~24% Worn
-	for y in range(TOP_WALL_FACE_Y, BOTTOM_WALL_Y + 1):
-		for x in range(FLOOR_MIN_X, FLOOR_MAX_X + 1):
+	for y in range(top_face_y, bot_wall_y + 1):
+		for x in range(fmin_x, fmax_x + 1):
 			var cell := Vector2i(x, y)
 			if corner_cutout.has(cell):
 				continue
@@ -742,9 +1001,9 @@ func _rebuild_tile_layers() -> void:
 			var atlas: Vector2i = _pick_tile(rng, FLOOR_BASE_TILES) if rng.randf() < base_ratio else _pick_tile(rng, FLOOR_WORN_TILES)
 			_set_tile_safe(floor_tile_layer, cell, SRC_FLOORS, atlas)
 
-	# Mở rộng sàn vào cột biên x = -14 và x = 13 (y = -6..6) dưới phần trong suốt 20px của tường dọc mỏng 12px
-	for y in range(FLOOR_MIN_Y + 1, FLOOR_MAX_Y):
-		for side_x in [GRID_MIN_X, GRID_MAX_X]:
+	# Mở rộng sàn vào cột biên grid_min_x / grid_max_x dưới phần trong suốt 20px của tường dọc mỏng 12px
+	for y in range(fmin_y + 1, fmax_y):
+		for side_x in [grid_min_x, grid_max_x]:
 			var side_atlas: Vector2i = _pick_tile(rng, FLOOR_BASE_TILES) if rng.randf() < 0.72 else _pick_tile(rng, FLOOR_WORN_TILES)
 			_set_tile_safe(floor_tile_layer, Vector2i(side_x, y), SRC_FLOORS, side_atlas)
 
@@ -754,63 +1013,63 @@ func _rebuild_tile_layers() -> void:
 	# Lót sàn tại ngưỡng cửa 4 ô đang kết nối để nối liền với hành lang
 	if conn_n:
 		for x in DOOR_SPAN_CELLS:
-			_set_tile_safe(floor_tile_layer, Vector2i(x, TOP_WALL_UPPER_Y), SRC_FLOORS, _pick_tile(rng, FLOOR_BASE_TILES))
-			_set_tile_safe(floor_tile_layer, Vector2i(x, TOP_WALL_FACE_Y), SRC_FLOORS, _pick_tile(rng, FLOOR_BASE_TILES))
+			_set_tile_safe(floor_tile_layer, Vector2i(x, top_upper_y), SRC_FLOORS, _pick_tile(rng, FLOOR_BASE_TILES))
+			_set_tile_safe(floor_tile_layer, Vector2i(x, top_face_y), SRC_FLOORS, _pick_tile(rng, FLOOR_BASE_TILES))
 	if conn_s:
 		for x in DOOR_SPAN_CELLS:
-			_set_tile_safe(floor_tile_layer, Vector2i(x, BOTTOM_WALL_Y), SRC_FLOORS, _pick_tile(rng, FLOOR_BASE_TILES))
+			_set_tile_safe(floor_tile_layer, Vector2i(x, bot_wall_y), SRC_FLOORS, _pick_tile(rng, FLOOR_BASE_TILES))
 	if conn_w:
 		for y in DOOR_SPAN_CELLS:
-			_set_tile_safe(floor_tile_layer, Vector2i(GRID_MIN_X, y), SRC_FLOORS, _pick_tile(rng, FLOOR_BASE_TILES))
+			_set_tile_safe(floor_tile_layer, Vector2i(grid_min_x, y), SRC_FLOORS, _pick_tile(rng, FLOOR_BASE_TILES))
 	if conn_e:
 		for y in DOOR_SPAN_CELLS:
-			_set_tile_safe(floor_tile_layer, Vector2i(GRID_MAX_X, y), SRC_FLOORS, _pick_tile(rng, FLOOR_BASE_TILES))
+			_set_tile_safe(floor_tile_layer, Vector2i(grid_max_x, y), SRC_FLOORS, _pick_tile(rng, FLOOR_BASE_TILES))
 
 	# 2. ZONE_DOORWAY & Tấm chuyển tiếp 64x32 (Source 5 / Row 6) + dải Metal Grate liền mạch
 	# Xóa ô kề phải (-1, y) và (1, y) đã lót ở bước 1 để gạch 64x32 (texture_origin = (-16, 0)) hiển thị trọn vẹn không bị cắt đôi
 	var north_trans_left: Vector2i = _pick_improved_transition_tile(rng, conn_n, is_heavy_rift)
 	var north_trans_right: Vector2i = _pick_improved_transition_tile(rng, conn_n, is_heavy_rift)
-	floor_tile_layer.erase_cell(Vector2i(-1, FLOOR_MIN_Y))
-	floor_tile_layer.erase_cell(Vector2i(1, FLOOR_MIN_Y))
-	_set_tile_safe(floor_tile_layer, Vector2i(-2, FLOOR_MIN_Y), SRC_IMPROVED_TRANSITIONS, north_trans_left)
-	_set_tile_safe(floor_tile_layer, Vector2i(0, FLOOR_MIN_Y), SRC_IMPROVED_TRANSITIONS, north_trans_right)
+	floor_tile_layer.erase_cell(Vector2i(-1, fmin_y))
+	floor_tile_layer.erase_cell(Vector2i(1, fmin_y))
+	_set_tile_safe(floor_tile_layer, Vector2i(-2, fmin_y), SRC_IMPROVED_TRANSITIONS, north_trans_left)
+	_set_tile_safe(floor_tile_layer, Vector2i(0, fmin_y), SRC_IMPROVED_TRANSITIONS, north_trans_right)
 	for x in DOOR_SPAN_CELLS:
-		reserved[Vector2i(x, FLOOR_MIN_Y)] = true
+		reserved[Vector2i(x, fmin_y)] = true
 	if conn_n:
 		for x in DOOR_SPAN_CELLS:
-			var c_gr := Vector2i(x, FLOOR_MIN_Y + 1)
+			var c_gr := Vector2i(x, fmin_y + 1)
 			_set_tile_safe(floor_tile_layer, c_gr, SRC_FLOORS, _pick_tile(rng, FLOOR_GRATE_TILES))
 			reserved[c_gr] = true
 
 	var south_trans_left: Vector2i = _pick_improved_transition_tile(rng, conn_s, is_heavy_rift)
 	var south_trans_right: Vector2i = _pick_improved_transition_tile(rng, conn_s, is_heavy_rift)
-	floor_tile_layer.erase_cell(Vector2i(-1, FLOOR_MAX_Y))
-	floor_tile_layer.erase_cell(Vector2i(1, FLOOR_MAX_Y))
-	_set_tile_safe(floor_tile_layer, Vector2i(-2, FLOOR_MAX_Y), SRC_IMPROVED_TRANSITIONS, south_trans_left, TileSetAtlasSource.TRANSFORM_FLIP_V)
-	_set_tile_safe(floor_tile_layer, Vector2i(0, FLOOR_MAX_Y), SRC_IMPROVED_TRANSITIONS, south_trans_right, TileSetAtlasSource.TRANSFORM_FLIP_V)
+	floor_tile_layer.erase_cell(Vector2i(-1, fmax_y))
+	floor_tile_layer.erase_cell(Vector2i(1, fmax_y))
+	_set_tile_safe(floor_tile_layer, Vector2i(-2, fmax_y), SRC_IMPROVED_TRANSITIONS, south_trans_left, TileSetAtlasSource.TRANSFORM_FLIP_V)
+	_set_tile_safe(floor_tile_layer, Vector2i(0, fmax_y), SRC_IMPROVED_TRANSITIONS, south_trans_right, TileSetAtlasSource.TRANSFORM_FLIP_V)
 	for x in DOOR_SPAN_CELLS:
-		reserved[Vector2i(x, FLOOR_MAX_Y)] = true
+		reserved[Vector2i(x, fmax_y)] = true
 	if conn_s:
 		for x in DOOR_SPAN_CELLS:
-			var c_gr := Vector2i(x, FLOOR_MAX_Y - 1)
+			var c_gr := Vector2i(x, fmax_y - 1)
 			_set_tile_safe(floor_tile_layer, c_gr, SRC_FLOORS, _pick_tile(rng, FLOOR_GRATE_TILES))
 			reserved[c_gr] = true
 
-	# Ngưỡng cửa Tây/Đông: giữ nền sạch dưới cánh cửa 48px (x = -14/13) để không lòi viền vàng 2px, đặt lưới grate ở x = -13/12
+	# Ngưỡng cửa Tây/Đông: giữ nền sạch dưới cánh cửa 48px để không lòi viền vàng 2px, đặt lưới grate ở cột kế trong
 	if conn_w:
 		for y in DOOR_SPAN_CELLS:
-			var c_base := Vector2i(GRID_MIN_X, y)
+			var c_base := Vector2i(grid_min_x, y)
 			_set_tile_safe(floor_tile_layer, c_base, SRC_FLOORS, _pick_tile(rng, FLOOR_BASE_TILES))
 			reserved[c_base] = true
-			var c_gr := Vector2i(FLOOR_MIN_X, y)
+			var c_gr := Vector2i(fmin_x, y)
 			_set_tile_safe(floor_tile_layer, c_gr, SRC_FLOORS, _pick_tile(rng, FLOOR_GRATE_TILES))
 			reserved[c_gr] = true
 	if conn_e:
 		for y in DOOR_SPAN_CELLS:
-			var c_base := Vector2i(GRID_MAX_X, y)
+			var c_base := Vector2i(grid_max_x, y)
 			_set_tile_safe(floor_tile_layer, c_base, SRC_FLOORS, _pick_tile(rng, FLOOR_BASE_TILES))
 			reserved[c_base] = true
-			var c_gr := Vector2i(FLOOR_MAX_X, y)
+			var c_gr := Vector2i(fmax_x, y)
 			_set_tile_safe(floor_tile_layer, c_gr, SRC_FLOORS, _pick_tile(rng, FLOOR_GRATE_TILES))
 			reserved[c_gr] = true
 
@@ -818,11 +1077,11 @@ func _rebuild_tile_layers() -> void:
 	if room_type in [RoomType.SPAWN, RoomType.BOSS, RoomType.REWARD]:
 		_stamp_2x2(floor_tile_layer, Vector2i(-1, -1), SRC_FLOORS, Vector2i(2, 4), reserved)
 		if not conn_n:
-			_stamp_conduit_line(Vector2i(0, FLOOR_MIN_Y), Vector2i(0, -1), rng, reserved)
+			_stamp_conduit_line(Vector2i(0, fmin_y), Vector2i(0, -1), rng, reserved)
 		if not conn_s:
-			_stamp_conduit_line(Vector2i(-1, FLOOR_MAX_Y), Vector2i(-1, 1), rng, reserved)
+			_stamp_conduit_line(Vector2i(-1, fmax_y), Vector2i(-1, 1), rng, reserved)
 	elif room_type == RoomType.SHOP:
-		# Sàn kỹ thuật viền cảnh báo nhẹ tại tâm phòng Shop
+		# Sàn kỹ thuật viền cảnh báo nhẹ tại tâm phòng Shop (ngay dưới ShopStation)
 		for dx in [-1, 0]:
 			var c_top := Vector2i(dx, -1)
 			var c_bot := Vector2i(dx, 0)
@@ -831,13 +1090,13 @@ func _rebuild_tile_layers() -> void:
 			reserved[c_top] = true
 			reserved[c_bot] = true
 
-	# 4. Cụm 2x2 Energy Conduit cho Tầng 2–3 ở ZONE_COVER_RING (ngoài Combat Core) kèm ống dẫn nối tường
-	if _current_floor_num >= 2:
+	# 4. Cụm 2x2 Energy Conduit cho Tầng 2–3 ở ZONE_COVER_RING (bỏ qua ở phòng nhỏ / Shop)
+	if _current_floor_num >= 2 and not is_compact and room_type != RoomType.SHOP:
 		var conduit_spots: Array[Dictionary] = [
-			{"origin": Vector2i(-10, -5), "wall": Vector2i(-10, FLOOR_MIN_Y)},
-			{"origin": Vector2i(8, -5), "wall": Vector2i(8, FLOOR_MIN_Y)},
-			{"origin": Vector2i(-10, 4), "wall": Vector2i(-10, FLOOR_MAX_Y)},
-			{"origin": Vector2i(8, 4), "wall": Vector2i(8, FLOOR_MAX_Y)}
+			{"origin": Vector2i(-10, -5), "wall": Vector2i(-10, fmin_y)},
+			{"origin": Vector2i(8, -5), "wall": Vector2i(8, fmin_y)},
+			{"origin": Vector2i(-10, 4), "wall": Vector2i(-10, fmax_y)},
+			{"origin": Vector2i(8, 4), "wall": Vector2i(8, fmax_y)}
 		]
 		var target_conduits: int = 2 if _current_floor_num == 2 else 3
 		var placed_conduits: int = 0
@@ -847,31 +1106,45 @@ func _rebuild_tile_layers() -> void:
 				break
 			var cfg: Dictionary = conduit_spots[(start_idx + i) % conduit_spots.size()]
 			var origin: Vector2i = cfg["origin"]
-			var can_place: bool = true
-			for dy in range(2):
-				for dx in range(2):
-					if reserved.has(Vector2i(origin.x + dx, origin.y + dy)):
-						can_place = false
-						break
+			var can_place: bool = (
+				origin.x >= fmin_x + 1 and origin.x + 1 <= fmax_x - 1
+				and origin.y >= fmin_y + 1 and origin.y + 1 <= fmax_y - 1
+			)
+			if can_place:
+				for dy in range(2):
+					for dx in range(2):
+						if reserved.has(Vector2i(origin.x + dx, origin.y + dy)):
+							can_place = false
+							break
 			if can_place:
 				_stamp_2x2(floor_tile_layer, origin, SRC_FLOORS, Vector2i(2, 2), reserved)
 				_stamp_conduit_line(cfg["wall"], origin, rng, reserved)
 				placed_conduits += 1
 
-	# 5. Anti-"Salt & Pepper": chỉ đặt METAL_GRATE thành bệ 3x2 liền mạch dưới máy móc sát tường
-	var machine_pads: Array[Vector2i] = [
-		Vector2i(-10, FLOOR_MIN_Y), Vector2i(7, FLOOR_MIN_Y),
-		Vector2i(-10, FLOOR_MAX_Y - 1), Vector2i(7, FLOOR_MAX_Y - 1)
-	]
-	for pad_origin in machine_pads:
-		_stamp_grate_pad(pad_origin, Vector2i(3, 2), rng, reserved)
+	# 5. Anti-"Salt & Pepper": chỉ đặt METAL_GRATE thành bệ liền mạch dưới máy móc sát tường
+	if not is_compact:
+		var machine_pads: Array[Vector2i] = [
+			Vector2i(-10, fmin_y), Vector2i(7, fmin_y),
+			Vector2i(-10, fmax_y - 1), Vector2i(7, fmax_y - 1)
+		]
+		for pad_origin in machine_pads:
+			_stamp_grate_pad(pad_origin, Vector2i(3, 2), rng, reserved)
+	else:
+		# Phòng nhỏ (Shop 16x12): bệ grate 2x1 gọn gàng sát tường Bắc/Nam dưới kệ đồ
+		var compact_pads: Array[Vector2i] = [
+			Vector2i(fmin_x + 2, fmin_y), Vector2i(fmax_x - 3, fmin_y),
+			Vector2i(fmin_x + 2, fmax_y), Vector2i(fmax_x - 3, fmax_y)
+		]
+		for pad_origin in compact_pads:
+			_stamp_grate_pad(pad_origin, Vector2i(2, 1), rng, reserved)
 
 	# 6. Tiến trình Rift Cracks theo 3 Tầng (cụm liền mạch 2–5 ô, TUYỆT ĐỐI không rải hạt 1x1):
 	# - Tầng 1 (trừ Boss): 0% Rift
 	# - Tầng 2: ~5% cụm nhỏ ở góc
 	# - Tầng 3 & Boss: 15–20% cụm lớn ở góc và sát tường
 	var corner_seeds: Array[Vector2i] = [
-		Vector2i(-12, -6), Vector2i(11, -6), Vector2i(-12, 6), Vector2i(11, 6)
+		Vector2i(fmin_x + 1, fmin_y + 1), Vector2i(fmax_x - 1, fmin_y + 1),
+		Vector2i(fmin_x + 1, fmax_y - 1), Vector2i(fmax_x - 1, fmax_y - 1)
 	]
 	if _current_floor_num == 2 and not is_boss:
 		var num_clusters: int = rng.randi_range(1, 2)
@@ -881,10 +1154,14 @@ func _rebuild_tile_layers() -> void:
 	elif is_heavy_rift:
 		for seed_c in corner_seeds:
 			_stamp_rift_cluster(rng, seed_c, rng.randi_range(3, 5), reserved, conn_n, conn_s, conn_w, conn_e, true)
+		var edge_lx: int = maxi(fmin_x + 2, mini(-4, int((fmin_x - 2) / 2)))
+		var edge_rx: int = mini(fmax_x - 2, maxi(3, int((fmax_x + 1) / 2)))
+		var edge_ty: int = maxi(fmin_y + 2, mini(-3, fmin_y + 3))
+		var edge_by: int = mini(fmax_y - 2, maxi(2, fmax_y - 3))
 		var edge_seeds: Array[Vector2i] = [
-			Vector2i(-7, FLOOR_MIN_Y), Vector2i(6, FLOOR_MIN_Y),
-			Vector2i(-7, FLOOR_MAX_Y), Vector2i(6, FLOOR_MAX_Y),
-			Vector2i(FLOOR_MIN_X, -4), Vector2i(FLOOR_MAX_X, 4)
+			Vector2i(edge_lx, fmin_y), Vector2i(edge_rx, fmin_y),
+			Vector2i(edge_lx, fmax_y), Vector2i(edge_rx, fmax_y),
+			Vector2i(fmin_x, edge_ty), Vector2i(fmax_x, edge_by)
 		]
 		for es in edge_seeds:
 			if rng.randf() < 0.65:
@@ -893,8 +1170,8 @@ func _rebuild_tile_layers() -> void:
 	# 7. Mảnh vỡ & Decal nhỏ gần tường/góc trên DecalTileLayer (tránh Combat Core & Doorway)
 	if decal_tile_layer != null:
 		var decal_chance: float = 0.05 if _current_floor_num == 1 else (0.09 if _current_floor_num == 2 else 0.14)
-		for y in range(FLOOR_MIN_Y, FLOOR_MAX_Y + 1):
-			for x in range(FLOOR_MIN_X, FLOOR_MAX_X + 1):
+		for y in range(fmin_y, fmax_y + 1):
+			for x in range(fmin_x, fmax_x + 1):
 				var cell := Vector2i(x, y)
 				if reserved.has(cell):
 					continue
@@ -902,59 +1179,68 @@ func _rebuild_tile_layers() -> void:
 				if (z == SpatialZone.PERIMETER or z == SpatialZone.CORNER) and rng.randf() < decal_chance:
 					_set_tile_safe(decal_tile_layer, cell, SRC_FLOORS, _pick_tile(rng, DECAL_DEBRIS_TILES))
 
-	# 8. Tường trên 3/4 cao đều 2 ô (64px: Row 0 bọc trên ở y = -9 + Row 1 mặt dưới ở y = -8), khớp phẳng cửa sổ 2x2
+	# 8. Tường trên 3/4 cao đều 2 ô (64px: Row 0 bọc trên ở top_upper_y + Row 1 mặt dưới ở top_face_y), khớp phẳng cửa sổ 2x2
 	var window_cols: Dictionary = {}
 	if room_type in [RoomType.SPAWN, RoomType.SHOP]:
-		# Giữ nguyên cửa sổ không gian 2x2 (Source 1) hai bên cửa Bắc (y = -9 và y = -8)
-		var window_origins: Array[Dictionary] = [
-			{"x": -10, "atlas": Vector2i(0, 2)},
-			{"x": -6, "atlas": Vector2i(2, 2)},
-			{"x": 4, "atlas": Vector2i(0, 2)},
-			{"x": 8, "atlas": Vector2i(2, 2)}
-		]
+		# Giữ nguyên cửa sổ không gian 2x2 (Source 1) hai bên cửa Bắc (co giãn 4 hoặc 2 cửa sổ theo bề rộng phòng)
+		var window_origins: Array[Dictionary] = []
+		if not is_compact:
+			window_origins = [
+				{"x": -10, "atlas": Vector2i(0, 2)},
+				{"x": -6, "atlas": Vector2i(2, 2)},
+				{"x": 4, "atlas": Vector2i(0, 2)},
+				{"x": 8, "atlas": Vector2i(2, 2)}
+			]
+		else:
+			var left_wx: int = grid_min_x + 3
+			var right_wx: int = grid_max_x - 4
+			if left_wx + 1 < -2:
+				window_origins.append({"x": left_wx, "atlas": Vector2i(0, 2)})
+			if right_wx > 1:
+				window_origins.append({"x": right_wx, "atlas": Vector2i(2, 2)})
 		var dummy_res: Dictionary = {}
 		for w_cfg in window_origins:
 			var wx: int = w_cfg["x"]
 			window_cols[wx] = true
 			window_cols[wx + 1] = true
-			_stamp_2x2(wall_tile_layer, Vector2i(wx, TOP_WALL_UPPER_Y), SRC_WALLS, w_cfg["atlas"], dummy_res)
+			_stamp_2x2(wall_tile_layer, Vector2i(wx, top_upper_y), SRC_WALLS, w_cfg["atlas"], dummy_res)
 
-	# Tường Bắc thẳng trải từ x = -11..10 (chừa 3 ô mỗi bên cho góc vát 96x96 tại -13 và 12)
-	for x in range(GRID_MIN_X + 3, GRID_MAX_X - 2):
+	# Tường Bắc thẳng trải giữa 2 góc vát 96x96
+	for x in range(grid_min_x + 3, grid_max_x - 2):
 		if conn_n and (x in DOOR_SPAN_CELLS):
 			continue
 		if window_cols.has(x):
 			continue
-		_set_tile_safe(wall_tile_layer, Vector2i(x, TOP_WALL_UPPER_Y), SRC_IMPROVED_WALLS, _pick_improved_top_upper_tile(rng, x, is_heavy_rift))
-		_set_tile_safe(wall_tile_layer, Vector2i(x, TOP_WALL_FACE_Y), SRC_IMPROVED_WALLS, _pick_improved_horiz_lower_tile(rng, x, is_heavy_rift, false, conn_n))
+		_set_tile_safe(wall_tile_layer, Vector2i(x, top_upper_y), SRC_IMPROVED_WALLS, _pick_improved_top_upper_tile(rng, x, is_heavy_rift))
+		_set_tile_safe(wall_tile_layer, Vector2i(x, top_face_y), SRC_IMPROVED_WALLS, _pick_improved_horiz_lower_tile(rng, x, is_heavy_rift, false, conn_n))
 
 	# 8b. Hai góc vát bát giác 45° trên (Source 4: 96x96 nối tường Bắc 64px sang tường dọc mỏng 12px)
 	var top_corner_target: TileMapLayer = top_corner_wall_layer if top_corner_wall_layer != null else wall_tile_layer
 	var tl_col: int = _pick_improved_corner_col(rng, true, true, is_heavy_rift)
 	var tr_col: int = _pick_improved_corner_col(rng, true, false, is_heavy_rift)
-	_set_tile_safe(top_corner_target, DIAG_CELL_TOP_LEFT, SRC_IMPROVED_CORNERS, Vector2i(tl_col, IMP_CORNER_ROW_TOP))
-	_set_tile_safe(top_corner_target, DIAG_CELL_TOP_RIGHT, SRC_IMPROVED_CORNERS, Vector2i(tr_col, IMP_CORNER_ROW_TOP))
+	_set_tile_safe(top_corner_target, _diag_cell_tl(), SRC_IMPROVED_CORNERS, Vector2i(tl_col, IMP_CORNER_ROW_TOP))
+	_set_tile_safe(top_corner_target, _diag_cell_tr(), SRC_IMPROVED_CORNERS, Vector2i(tr_col, IMP_CORNER_ROW_TOP))
 
-	# 9. Tường dọc mỏng 12px hai bên (Source 3 Row 2, y = -6..5; Tây nguyên bản, Đông FLIP_H sát mép ngoài)
-	for y in range(FLOOR_MIN_Y + 1, FLOOR_MAX_Y - 1):
+	# 9. Tường dọc mỏng 12px hai bên (Source 3 Row 2; Tây nguyên bản, Đông FLIP_H sát mép ngoài)
+	for y in range(fmin_y + 1, fmax_y - 1):
 		if not (conn_w and (y in DOOR_SPAN_CELLS)):
 			var w_tile: Vector2i = IMP_WALL_SIDE_DOORFRAME if (conn_w and (y == -3 or y == 2)) else _pick_improved_side_wall_tile(rng, is_heavy_rift)
-			_set_tile_safe(wall_tile_layer, Vector2i(GRID_MIN_X, y), SRC_IMPROVED_WALLS, w_tile)
+			_set_tile_safe(wall_tile_layer, Vector2i(grid_min_x, y), SRC_IMPROVED_WALLS, w_tile)
 		if not (conn_e and (y in DOOR_SPAN_CELLS)):
 			var e_tile: Vector2i = IMP_WALL_SIDE_DOORFRAME if (conn_e and (y == -3 or y == 2)) else _pick_improved_side_wall_tile(rng, is_heavy_rift)
-			_set_tile_safe(wall_tile_layer, Vector2i(GRID_MAX_X, y), SRC_IMPROVED_WALLS, e_tile, TileSetAtlasSource.TRANSFORM_FLIP_H)
+			_set_tile_safe(wall_tile_layer, Vector2i(grid_max_x, y), SRC_IMPROVED_WALLS, e_tile, TileSetAtlasSource.TRANSFORM_FLIP_H)
 
-	# 10. Tường dưới 32px (Source 3 Row 1, x = -11..10) + hai góc vát 45° dưới (Source 4 Row 1) trên z_index = 2
+	# 10. Tường dưới 32px (Source 3 Row 1) + hai góc vát 45° dưới (Source 4 Row 1) trên z_index = 2
 	if bottom_wall_layer != null:
-		for x in range(GRID_MIN_X + 3, GRID_MAX_X - 2):
+		for x in range(grid_min_x + 3, grid_max_x - 2):
 			if conn_s and (x in DOOR_SPAN_CELLS):
 				continue
-			_set_tile_safe(bottom_wall_layer, Vector2i(x, BOTTOM_WALL_Y), SRC_IMPROVED_WALLS, _pick_improved_horiz_lower_tile(rng, x, is_heavy_rift, true, conn_s))
+			_set_tile_safe(bottom_wall_layer, Vector2i(x, bot_wall_y), SRC_IMPROVED_WALLS, _pick_improved_horiz_lower_tile(rng, x, is_heavy_rift, true, conn_s))
 		var bot_corner_target: TileMapLayer = bottom_corner_wall_layer if bottom_corner_wall_layer != null else bottom_wall_layer
 		var bl_col: int = _pick_improved_corner_col(rng, false, true, is_heavy_rift)
 		var br_col: int = _pick_improved_corner_col(rng, false, false, is_heavy_rift)
-		_set_tile_safe(bot_corner_target, DIAG_CELL_BOTTOM_LEFT, SRC_IMPROVED_CORNERS, Vector2i(bl_col, IMP_CORNER_ROW_BOTTOM))
-		_set_tile_safe(bot_corner_target, DIAG_CELL_BOTTOM_RIGHT, SRC_IMPROVED_CORNERS, Vector2i(br_col, IMP_CORNER_ROW_BOTTOM))
+		_set_tile_safe(bot_corner_target, _diag_cell_bl(), SRC_IMPROVED_CORNERS, Vector2i(bl_col, IMP_CORNER_ROW_BOTTOM))
+		_set_tile_safe(bot_corner_target, _diag_cell_br(), SRC_IMPROVED_CORNERS, Vector2i(br_col, IMP_CORNER_ROW_BOTTOM))
 
 	# 10b. Dựng hành lang nối phòng bằng TileMapLayer (Sources 0–5, nối phẳng tại trung điểm ±512 / ±352)
 	_build_corridor_tiles(rng, is_heavy_rift, conn_n, conn_s, conn_w, conn_e)
@@ -977,12 +1263,18 @@ func _build_corridor_tiles(
 	conn_w: bool,
 	conn_e: bool
 ) -> void:
-	# Hành lang ngang Đông (x = 14..15 -> 448..512) & Tây (x = -16..-15 -> -512..-448)
+	# Hành lang ngang kéo dài liền mạch tới trung điểm ROOM_SPACING (±512px -> cols -16..15)
 	var horiz_specs: Array[Dictionary] = []
 	if conn_e:
-		horiz_specs.append({"cols": [14, 15], "mid_col": 15})
+		var east_cols: Array[int] = []
+		for cx in range(grid_max_x + 1, ROOM_HALF_SPAN_X_TILES):
+			east_cols.append(cx)
+		horiz_specs.append({"cols": east_cols, "mid_col": ROOM_HALF_SPAN_X_TILES - 1})
 	if conn_w:
-		horiz_specs.append({"cols": [-16, -15], "mid_col": -16})
+		var west_cols: Array[int] = []
+		for cx in range(-ROOM_HALF_SPAN_X_TILES, grid_min_x):
+			west_cols.append(cx)
+		horiz_specs.append({"cols": west_cols, "mid_col": -ROOM_HALF_SPAN_X_TILES})
 	for hcfg in horiz_specs:
 		var cols: Array = hcfg["cols"]
 		var mid_col: int = int(hcfg["mid_col"])
@@ -1003,12 +1295,18 @@ func _build_corridor_tiles(
 				var bot_tile: Vector2i = _pick_improved_horiz_lower_tile(rng, cx, is_heavy_rift, true, false)
 				_set_tile_safe(bottom_wall_layer, Vector2i(cx, 2), SRC_IMPROVED_WALLS, bot_tile)
 
-	# Hành lang dọc Bắc (y = -11..-10 -> -352..-288) & Nam (y = 9..10 -> 288..352)
+	# Hành lang dọc kéo dài liền mạch tới trung điểm ROOM_SPACING (±352px -> rows -11..10)
 	var vert_specs: Array[Dictionary] = []
 	if conn_n:
-		vert_specs.append({"rows": [-11, -10], "mid_row": -11})
+		var north_rows: Array[int] = []
+		for cy in range(-ROOM_HALF_SPAN_Y_TILES, grid_min_y):
+			north_rows.append(cy)
+		vert_specs.append({"rows": north_rows, "mid_row": -ROOM_HALF_SPAN_Y_TILES})
 	if conn_s:
-		vert_specs.append({"rows": [9, 10], "mid_row": 10})
+		var south_rows: Array[int] = []
+		for cy in range(grid_max_y + 1, ROOM_HALF_SPAN_Y_TILES):
+			south_rows.append(cy)
+		vert_specs.append({"rows": south_rows, "mid_row": ROOM_HALF_SPAN_Y_TILES - 1})
 	for vcfg in vert_specs:
 		var rows: Array = vcfg["rows"]
 		var mid_row: int = int(vcfg["mid_row"])
@@ -1064,56 +1362,93 @@ func _rebuild_wall_shadows(conn_n: bool, conn_s: bool, conn_w: bool, conn_e: boo
 	var side_shadow_col := Color(0.0, 0.0, 0.0, 0.25)
 	var strip_col := Color(_current_accent_color.r, _current_accent_color.g, _current_accent_color.b, 0.55)
 
-	# Dải bóng đổ hình thang dưới chân tường trên ôm sát góc vát 45° TL/TR (y = -224..-208, đáy mở rộng tới ±420), chừa cửa Bắc
+	var outer_left: float = _outer_left()
+	var outer_right: float = _outer_right()
+	var outer_top: float = _outer_top()
+	var outer_bottom: float = _outer_bottom()
+	var inner_left: float = _inner_left()
+	var inner_right: float = _inner_right()
+	var inner_top: float = _inner_top()
+	var inner_bottom: float = _inner_bottom()
+	var half_span_x: float = float(ROOM_HALF_SPAN_X_TILES) * TILE_SIZE
+	var half_span_y: float = float(ROOM_HALF_SPAN_Y_TILES) * TILE_SIZE
+
+	# Dải bóng đổ hình thang dưới chân tường trên ôm sát góc vát 45° TL/TR, chừa cửa Bắc
+	var y_top: float = inner_top
+	var y_bot: float = inner_top + 16.0
+	var x_top_l: float = inner_left + 32.0
+	var x_bot_l: float = inner_left + 16.0
+	var x_top_r: float = inner_right - 32.0
+	var x_bot_r: float = inner_right - 16.0
 	if conn_n:
 		wall_shadows.add_child(_make_shadow_polygon(PackedVector2Array([
-			Vector2(-404.0, -224.0), Vector2(-64.0, -224.0), Vector2(-64.0, -208.0), Vector2(-420.0, -208.0)
+			Vector2(x_top_l, y_top), Vector2(-64.0, y_top), Vector2(-64.0, y_bot), Vector2(x_bot_l, y_bot)
 		]), top_shadow_col))
 		wall_shadows.add_child(_make_shadow_polygon(PackedVector2Array([
-			Vector2(64.0, -224.0), Vector2(404.0, -224.0), Vector2(420.0, -208.0), Vector2(64.0, -208.0)
+			Vector2(64.0, y_top), Vector2(x_top_r, y_top), Vector2(x_bot_r, y_bot), Vector2(64.0, y_bot)
 		]), top_shadow_col))
 	else:
 		wall_shadows.add_child(_make_shadow_polygon(PackedVector2Array([
-			Vector2(-404.0, -224.0), Vector2(404.0, -224.0), Vector2(420.0, -208.0), Vector2(-420.0, -208.0)
+			Vector2(x_top_l, y_top), Vector2(x_top_r, y_top), Vector2(x_bot_r, y_bot), Vector2(x_bot_l, y_bot)
 		]), top_shadow_col))
 
-	# Dải bóng nhẹ sát tường Tây mỏng 12px (x = -436..-426, y = -192..224 giữa 2 góc vát), chừa trống cửa Tây
+	# Dải bóng nhẹ sát tường Tây/Đông mỏng 12px giữa 2 góc vát, chừa trống cửa
+	var side_y_start: float = inner_top + 32.0
+	var side_y_end: float = inner_bottom - 32.0
+	var side_top_h: float = maxf(0.0, -64.0 - side_y_start)
+	var side_bot_h: float = maxf(0.0, side_y_end - 64.0)
+	var side_full_h: float = maxf(0.0, side_y_end - side_y_start)
+
 	if conn_w:
-		wall_shadows.add_child(_make_color_rect(Rect2(-436.0, -192.0, 10.0, 128.0), side_shadow_col))
-		wall_shadows.add_child(_make_color_rect(Rect2(-436.0, 64.0, 10.0, 160.0), side_shadow_col))
-	else:
-		wall_shadows.add_child(_make_color_rect(Rect2(-436.0, -192.0, 10.0, 416.0), side_shadow_col))
+		if side_top_h > 0.0:
+			wall_shadows.add_child(_make_color_rect(Rect2(inner_left, side_y_start, 10.0, side_top_h), side_shadow_col))
+		if side_bot_h > 0.0:
+			wall_shadows.add_child(_make_color_rect(Rect2(inner_left, 64.0, 10.0, side_bot_h), side_shadow_col))
+	elif side_full_h > 0.0:
+		wall_shadows.add_child(_make_color_rect(Rect2(inner_left, side_y_start, 10.0, side_full_h), side_shadow_col))
 
-	# Dải bóng nhẹ sát tường Đông mỏng 12px (x = 426..436, y = -192..224 giữa 2 góc vát), chừa trống cửa Đông
 	if conn_e:
-		wall_shadows.add_child(_make_color_rect(Rect2(426.0, -192.0, 10.0, 128.0), side_shadow_col))
-		wall_shadows.add_child(_make_color_rect(Rect2(426.0, 64.0, 10.0, 160.0), side_shadow_col))
-	else:
-		wall_shadows.add_child(_make_color_rect(Rect2(426.0, -192.0, 10.0, 416.0), side_shadow_col))
+		if side_top_h > 0.0:
+			wall_shadows.add_child(_make_color_rect(Rect2(inner_right - 10.0, side_y_start, 10.0, side_top_h), side_shadow_col))
+		if side_bot_h > 0.0:
+			wall_shadows.add_child(_make_color_rect(Rect2(inner_right - 10.0, 64.0, 10.0, side_bot_h), side_shadow_col))
+	elif side_full_h > 0.0:
+		wall_shadows.add_child(_make_color_rect(Rect2(inner_right - 10.0, side_y_start, 10.0, side_full_h), side_shadow_col))
 
 	# Bóng đổ & vạch dẫn đường neon cho 4 đoạn hành lang đang kết nối (nối khít tại ±512 / ±352)
 	if conn_e:
-		wall_shadows.add_child(_make_color_rect(Rect2(448.0, -64.0, 64.0, 16.0), top_shadow_col))
-		wall_shadows.add_child(_make_color_rect(Rect2(466.0, -60.0, 46.0, 2.0), strip_col))
-		wall_shadows.add_child(_make_color_rect(Rect2(466.0, 58.0, 46.0, 2.0), strip_col))
+		var east_len: float = maxf(0.0, half_span_x - outer_right)
+		wall_shadows.add_child(_make_color_rect(Rect2(outer_right, -64.0, east_len, 16.0), top_shadow_col))
+		var e_strip_len: float = maxf(0.0, east_len - 18.0)
+		wall_shadows.add_child(_make_color_rect(Rect2(outer_right + 18.0, -60.0, e_strip_len, 2.0), strip_col))
+		wall_shadows.add_child(_make_color_rect(Rect2(outer_right + 18.0, 58.0, e_strip_len, 2.0), strip_col))
 	if conn_w:
-		wall_shadows.add_child(_make_color_rect(Rect2(-512.0, -64.0, 64.0, 16.0), top_shadow_col))
-		wall_shadows.add_child(_make_color_rect(Rect2(-512.0, -60.0, 46.0, 2.0), strip_col))
-		wall_shadows.add_child(_make_color_rect(Rect2(-512.0, 58.0, 46.0, 2.0), strip_col))
+		var west_len: float = maxf(0.0, outer_left + half_span_x)
+		wall_shadows.add_child(_make_color_rect(Rect2(-half_span_x, -64.0, west_len, 16.0), top_shadow_col))
+		var w_strip_len: float = maxf(0.0, west_len - 18.0)
+		wall_shadows.add_child(_make_color_rect(Rect2(-half_span_x, -60.0, w_strip_len, 2.0), strip_col))
+		wall_shadows.add_child(_make_color_rect(Rect2(-half_span_x, 58.0, w_strip_len, 2.0), strip_col))
 	if conn_n:
-		wall_shadows.add_child(_make_color_rect(Rect2(-64.0, -352.0, 10.0, 64.0), side_shadow_col))
-		wall_shadows.add_child(_make_color_rect(Rect2(54.0, -352.0, 10.0, 64.0), side_shadow_col))
-		wall_shadows.add_child(_make_color_rect(Rect2(-60.0, -352.0, 2.0, 64.0), strip_col))
-		wall_shadows.add_child(_make_color_rect(Rect2(58.0, -352.0, 2.0, 64.0), strip_col))
+		var north_len: float = maxf(0.0, outer_top + half_span_y)
+		wall_shadows.add_child(_make_color_rect(Rect2(-64.0, -half_span_y, 10.0, north_len), side_shadow_col))
+		wall_shadows.add_child(_make_color_rect(Rect2(54.0, -half_span_y, 10.0, north_len), side_shadow_col))
+		wall_shadows.add_child(_make_color_rect(Rect2(-60.0, -half_span_y, 2.0, north_len), strip_col))
+		wall_shadows.add_child(_make_color_rect(Rect2(58.0, -half_span_y, 2.0, north_len), strip_col))
 	if conn_s:
-		wall_shadows.add_child(_make_color_rect(Rect2(-64.0, 288.0, 10.0, 64.0), side_shadow_col))
-		wall_shadows.add_child(_make_color_rect(Rect2(54.0, 288.0, 10.0, 64.0), side_shadow_col))
-		wall_shadows.add_child(_make_color_rect(Rect2(-60.0, 296.0, 2.0, 56.0), strip_col))
-		wall_shadows.add_child(_make_color_rect(Rect2(58.0, 296.0, 2.0, 56.0), strip_col))
+		var south_len: float = maxf(0.0, half_span_y - outer_bottom)
+		wall_shadows.add_child(_make_color_rect(Rect2(-64.0, outer_bottom, 10.0, south_len), side_shadow_col))
+		wall_shadows.add_child(_make_color_rect(Rect2(54.0, outer_bottom, 10.0, south_len), side_shadow_col))
+		var s_strip_len: float = maxf(0.0, south_len - 8.0)
+		wall_shadows.add_child(_make_color_rect(Rect2(-60.0, outer_bottom + 8.0, 2.0, s_strip_len), strip_col))
+		wall_shadows.add_child(_make_color_rect(Rect2(58.0, outer_bottom + 8.0, 2.0, s_strip_len), strip_col))
 
 
 func _place_corner_floor_fillers(rng: RandomNumberGenerator, is_heavy_rift: bool, reserved: Dictionary) -> void:
 	var is_clean_room: bool = (room_type in [RoomType.SPAWN, RoomType.SHOP] and _current_floor_num == 1)
+	var fmin_x: int = _floor_min_x()
+	var fmax_x: int = _floor_max_x()
+	var fmin_y: int = _floor_min_y()
+	var fmax_y: int = _floor_max_y()
 
 	# 4 tam giác chêm góc 1x1 (Row 3 cols 5/9 & Row 4 cols 0..9) lấp kín mép trong 45° không tràn vỏ ngoài
 	var bl_wedge_pool: Array[Vector2i] = IMP_WEDGE_BL_CLEAN
@@ -1128,24 +1463,24 @@ func _place_corner_floor_fillers(rng: RandomNumberGenerator, is_heavy_rift: bool
 		bl_wedge_pool = [Vector2i(0, 4), Vector2i(1, 4), Vector2i(2, 4), Vector2i(5, 4)]
 		br_wedge_pool = [Vector2i(3, 4), Vector2i(6, 4)]
 
-	_set_tile_safe(floor_tile_layer, Vector2i(-14, -7), SRC_IMPROVED_WALLS, _pick_tile(rng, bl_wedge_pool), TileSetAtlasSource.TRANSFORM_FLIP_V)
-	_set_tile_safe(floor_tile_layer, Vector2i(13, -7), SRC_IMPROVED_WALLS, _pick_tile(rng, br_wedge_pool), TileSetAtlasSource.TRANSFORM_FLIP_V)
-	_set_tile_safe(floor_tile_layer, Vector2i(-14, 7), SRC_IMPROVED_WALLS, _pick_tile(rng, bl_wedge_pool))
-	_set_tile_safe(floor_tile_layer, Vector2i(13, 7), SRC_IMPROVED_WALLS, _pick_tile(rng, br_wedge_pool))
+	_set_tile_safe(floor_tile_layer, Vector2i(grid_min_x, fmin_y), SRC_IMPROVED_WALLS, _pick_tile(rng, bl_wedge_pool), TileSetAtlasSource.TRANSFORM_FLIP_V)
+	_set_tile_safe(floor_tile_layer, Vector2i(grid_max_x, fmin_y), SRC_IMPROVED_WALLS, _pick_tile(rng, br_wedge_pool), TileSetAtlasSource.TRANSFORM_FLIP_V)
+	_set_tile_safe(floor_tile_layer, Vector2i(grid_min_x, fmax_y), SRC_IMPROVED_WALLS, _pick_tile(rng, bl_wedge_pool))
+	_set_tile_safe(floor_tile_layer, Vector2i(grid_max_x, fmax_y), SRC_IMPROVED_WALLS, _pick_tile(rng, br_wedge_pool))
 
 	# 4 tấm sàn góc vuông 1x1 kề trong (Row 3 cols 0..4, 6..8): căn đúng hướng đường vát từng góc
 	var plate_tl: Vector2i = _pick_corner_square_plate(rng, true, is_clean_room, is_heavy_rift)
 	var plate_tr: Vector2i = _pick_corner_square_plate(rng, false, is_clean_room, is_heavy_rift)
 	var plate_bl: Vector2i = _pick_corner_square_plate(rng, false, is_clean_room, is_heavy_rift)
 	var plate_br: Vector2i = _pick_corner_square_plate(rng, true, is_clean_room, is_heavy_rift)
-	_set_tile_safe(floor_tile_layer, Vector2i(-13, -7), SRC_IMPROVED_WALLS, plate_tl)
-	_set_tile_safe(floor_tile_layer, Vector2i(12, -7), SRC_IMPROVED_WALLS, plate_tr)
-	_set_tile_safe(floor_tile_layer, Vector2i(-13, 7), SRC_IMPROVED_WALLS, plate_bl)
-	_set_tile_safe(floor_tile_layer, Vector2i(12, 7), SRC_IMPROVED_WALLS, plate_br)
+	_set_tile_safe(floor_tile_layer, Vector2i(fmin_x, fmin_y), SRC_IMPROVED_WALLS, plate_tl)
+	_set_tile_safe(floor_tile_layer, Vector2i(fmax_x, fmin_y), SRC_IMPROVED_WALLS, plate_tr)
+	_set_tile_safe(floor_tile_layer, Vector2i(fmin_x, fmax_y), SRC_IMPROVED_WALLS, plate_bl)
+	_set_tile_safe(floor_tile_layer, Vector2i(fmax_x, fmax_y), SRC_IMPROVED_WALLS, plate_br)
 
 	for c in [
-		Vector2i(-14, -7), Vector2i(13, -7), Vector2i(-14, 7), Vector2i(13, 7),
-		Vector2i(-13, -7), Vector2i(12, -7), Vector2i(-13, 7), Vector2i(12, 7)
+		Vector2i(grid_min_x, fmin_y), Vector2i(grid_max_x, fmin_y), Vector2i(grid_min_x, fmax_y), Vector2i(grid_max_x, fmax_y),
+		Vector2i(fmin_x, fmin_y), Vector2i(fmax_x, fmin_y), Vector2i(fmin_x, fmax_y), Vector2i(fmax_x, fmax_y)
 	]:
 		reserved[c] = true
 
@@ -1220,7 +1555,7 @@ func _pick_improved_corner_col(rng: RandomNumberGenerator, is_top: bool, is_left
 func _pick_improved_top_upper_tile(rng: RandomNumberGenerator, x: int, is_heavy_rift: bool) -> Vector2i:
 	var is_clean_spawn: bool = (room_type in [RoomType.SPAWN, RoomType.SHOP] and _current_floor_num == 1)
 	# Đèn cyan đối xứng cạnh cửa Bắc và khe giữa cửa sổ 2x2
-	if x in [-11, -4, 3, 10] and rng.randf() < (0.85 if is_clean_spawn else 0.65):
+	if x in [grid_min_x + 3, -4, 3, grid_max_x - 3] and rng.randf() < (0.85 if is_clean_spawn else 0.65):
 		return IMP_WALL_TOP_CYAN
 	if is_heavy_rift:
 		var pool_rift: Array[Vector2i] = [
@@ -1320,6 +1655,12 @@ func _load_prop_texture(prop_key: StringName) -> Texture2D:
 
 
 func _collect_prop_exclusion_points() -> Array[Vector2]:
+	if room_type == RoomType.SHOP:
+		# Phòng Shop nhỏ chỉ giữ trống tâm phòng cho ShopStation (bán kính >= 96px)
+		var shop_pts: Array[Vector2] = [Vector2.ZERO]
+		if player_spawn != null and player_spawn.position != Vector2.ZERO:
+			shop_pts.append(player_spawn.position)
+		return shop_pts
 	var pts: Array[Vector2] = [
 		Vector2.ZERO,          # Tâm phòng / Thang máy / Rift Device
 		Vector2(-180.0, -80.0) # Thiết bị Data Log
@@ -1343,7 +1684,9 @@ func _collect_obstacle_points() -> Array[Vector2]:
 	if obstacles != null:
 		for child in obstacles.get_children():
 			if child is Node2D:
-				pts.append((child as Node2D).position)
+				var obs := child as Node2D
+				var col := obs.get_node_or_null("CollisionShape2D") as CollisionShape2D
+				pts.append(obs.position + col.position if col != null else obs.position)
 	return pts
 
 
@@ -1354,14 +1697,46 @@ func _is_prop_position_safe(
 	exclusion_pts: Array[Vector2],
 	obstacle_pts: Array[Vector2]
 ) -> bool:
-	# Giữ trong lòng sàn đi được (872x480), tránh tường và 4 góc vát 45°
-	if pos.x < -368.0 or pos.x > 368.0 or pos.y < -184.0 or pos.y > 228.0:
-		return false
-	if (pos.x < -344.0 or pos.x > 344.0) and (pos.y < -156.0 or pos.y > 192.0):
-		return false
+	var inner_left: float = _inner_left()
+	var inner_right: float = _inner_right()
+	var inner_top: float = _inner_top()
+	var inner_bottom: float = _inner_bottom()
+	var outer_left: float = _outer_left()
+	var outer_right: float = _outer_right()
+	var outer_top: float = _outer_top()
+	var outer_bottom: float = _outer_bottom()
 
-	# Khoảng cách an toàn tối thiểu tới 4 cửa phòng
-	for door_pos in [Vector2(0.0, -256.0), Vector2(0.0, 272.0), Vector2(-442.0, 0.0), Vector2(442.0, 0.0)]:
+	# Giữ trong lòng sàn đi được, tránh tường và 4 góc vát 45°
+	if _is_compact_room():
+		if pos.x < inner_left + 36.0 or pos.x > inner_right - 36.0 or pos.y < inner_top + 28.0 or pos.y > inner_bottom - 24.0:
+			return false
+		if (pos.x < inner_left + 60.0 or pos.x > inner_right - 60.0) and (pos.y < inner_top + 52.0 or pos.y > inner_bottom - 52.0):
+			return false
+	else:
+		if pos.x < -368.0 or pos.x > 368.0 or pos.y < -184.0 or pos.y > 228.0:
+			return false
+		if (pos.x < -344.0 or pos.x > 344.0) and (pos.y < -156.0 or pos.y > 192.0):
+			return false
+
+	# Khoảng cách an toàn tối thiểu tới các cửa phòng
+	var door_checks: Array[Vector2] = []
+	if _is_compact_room() and _doors_configured:
+		if _is_dir_connected(Door.Direction.NORTH):
+			door_checks.append(Vector2(0.0, outer_top + 32.0))
+		if _is_dir_connected(Door.Direction.SOUTH):
+			door_checks.append(Vector2(0.0, outer_bottom - 16.0))
+		if _is_dir_connected(Door.Direction.WEST):
+			door_checks.append(Vector2(outer_left + 6.0, 0.0))
+		if _is_dir_connected(Door.Direction.EAST):
+			door_checks.append(Vector2(outer_right - 6.0, 0.0))
+	else:
+		door_checks = [
+			Vector2(0.0, outer_top + 32.0),
+			Vector2(0.0, outer_bottom - 16.0),
+			Vector2(outer_left + 6.0, 0.0),
+			Vector2(outer_right - 6.0, 0.0)
+		]
+	for door_pos in door_checks:
 		if pos.distance_to(door_pos) < PROP_DOORWAY_CLEARANCE:
 			return false
 
@@ -1369,6 +1744,10 @@ func _is_prop_position_safe(
 	for pt in exclusion_pts:
 		if pos.distance_to(pt) < PROP_POINT_CLEARANCE:
 			return false
+
+	# Phòng Shop giữ trống tâm >= 96px cho ShopStation và lối đi xung quanh
+	if room_type == RoomType.SHOP and pos.length() < 96.0:
+		return false
 
 	# Phòng Boss giữ trống đấu trường trung tâm cho Boss & Rift Device
 	if room_type == RoomType.BOSS and pos.length() < 150.0:
@@ -1410,7 +1789,9 @@ func _spawn_station_prop(
 	var is_solid: bool = bool(cfg.get("solid", true))
 	var is_alarm: bool = bool(cfg.get("combat_alarm", false))
 	var phase: float = rng.randf_range(0.0, 4.0) if hframes > 1 else 0.0
-	prop.setup(tex, hframes, fps, phase, is_solid, is_alarm)
+	var col_size: Vector2 = cfg.get("col_size", Vector2.ZERO)
+	var col_offset: Vector2 = cfg.get("col_offset", Vector2.ZERO)
+	prop.setup(tex, hframes, fps, phase, is_solid, is_alarm, col_size, col_offset)
 	props_container.add_child(prop)
 	if is_alarm:
 		_alarm_beacons.append(prop)
@@ -1463,21 +1844,45 @@ func _rebuild_room_props() -> void:
 	var conn_w: bool = _is_dir_connected(Door.Direction.WEST)
 	var conn_e: bool = _is_dir_connected(Door.Direction.EAST)
 
-	# 1. ZONE_DOORWAY: gắn đèn alarm_beacon sát khung tường cạnh các cửa đang kết nối (bật khi COMBAT)
-	if conn_n:
-		_spawn_station_prop(&"alarm_beacon", Vector2(-82.0, -212.0), rng, placed, &"doorway")
-		_spawn_station_prop(&"alarm_beacon", Vector2(82.0, -212.0), rng, placed, &"doorway")
-	if conn_w:
-		_spawn_station_prop(&"alarm_beacon", Vector2(-422.0, -80.0), rng, placed, &"doorway")
-	if conn_e:
-		_spawn_station_prop(&"alarm_beacon", Vector2(422.0, -80.0), rng, placed, &"doorway")
+	var inner_left: float = _inner_left()
+	var inner_right: float = _inner_right()
+	var inner_top: float = _inner_top()
+	var inner_bottom: float = _inner_bottom()
+	var is_compact: bool = _is_compact_room()
+
+	# 1. ZONE_DOORWAY: gắn đèn alarm_beacon sát khung tường cạnh các cửa đang kết nối (bật khi COMBAT; bỏ qua ở phòng Shop ấm cúng)
+	if room_type != RoomType.SHOP:
+		if conn_n:
+			_spawn_station_prop(&"alarm_beacon", Vector2(-82.0, inner_top + 12.0), rng, placed, &"doorway")
+			_spawn_station_prop(&"alarm_beacon", Vector2(82.0, inner_top + 12.0), rng, placed, &"doorway")
+		if conn_w:
+			_spawn_station_prop(&"alarm_beacon", Vector2(inner_left + 14.0, -80.0), rng, placed, &"doorway")
+		if conn_e:
+			_spawn_station_prop(&"alarm_beacon", Vector2(inner_right - 14.0, -80.0), rng, placed, &"doorway")
 
 	# 2. ZONE_PERIMETER: máy móc sát tường trên bệ grate + clutter ngữ cảnh không va chạm
-	var perimeter_slots: Array[Vector2] = [
-		Vector2(-304.0, -178.0), Vector2(-196.0, -178.0), Vector2(196.0, -178.0), Vector2(304.0, -178.0),
-		Vector2(-360.0, -112.0), Vector2(360.0, -112.0), Vector2(-360.0, 128.0), Vector2(360.0, 128.0),
-		Vector2(-304.0, 212.0), Vector2(-196.0, 212.0), Vector2(196.0, 212.0), Vector2(304.0, 212.0)
-	]
+	var perimeter_slots: Array[Vector2] = []
+	if room_type == RoomType.SHOP and is_compact:
+		# Bố cục ấm cúng cho phòng Shop 16x12: 4 góc tường sát Bắc/Nam + 2 khe phụ tường Tây/Đông nếu không có cửa
+		var top_y: float = inner_top + 32.0
+		var bot_y: float = inner_bottom - 36.0
+		var side_x: float = minf(152.0, inner_right - 92.0)
+		perimeter_slots = [
+			Vector2(-side_x, top_y),
+			Vector2(side_x, top_y),
+			Vector2(-side_x, bot_y),
+			Vector2(side_x, bot_y)
+		]
+		if _doors_configured and not conn_w:
+			perimeter_slots.append(Vector2(inner_left + 44.0, 0.0))
+		if _doors_configured and not conn_e:
+			perimeter_slots.append(Vector2(inner_right - 44.0, 0.0))
+	else:
+		perimeter_slots = [
+			Vector2(-304.0, -178.0), Vector2(-196.0, -178.0), Vector2(196.0, -178.0), Vector2(304.0, -178.0),
+			Vector2(-360.0, -112.0), Vector2(360.0, -112.0), Vector2(-360.0, 128.0), Vector2(360.0, 128.0),
+			Vector2(-304.0, 212.0), Vector2(-196.0, 212.0), Vector2(196.0, 212.0), Vector2(304.0, 212.0)
+		]
 	var perimeter_keys: Array[StringName] = []
 	match room_type:
 		RoomType.SPAWN:
@@ -1485,7 +1890,7 @@ func _rebuild_room_props() -> void:
 			if _current_floor_num == 2:
 				perimeter_keys.append(&"lab_tube")
 		RoomType.SHOP:
-			perimeter_keys = [&"vending_machine", &"computer_desk", &"server_rack", &"crate_steel", &"barrel_cyan"]
+			perimeter_keys = [&"vending_machine", &"computer_desk", &"crate_steel", &"barrel_cyan", &"server_rack"]
 		RoomType.REWARD:
 			perimeter_keys = [&"server_rack", &"computer_desk", &"crate_steel", &"barrel_cyan"]
 			if _current_floor_num == 2:
@@ -1506,7 +1911,11 @@ func _rebuild_room_props() -> void:
 	elif _current_floor_num >= 3 or room_type == RoomType.BOSS:
 		perimeter_clutter_pool = [&"wire_spark_floor", &"pipe_leak_cyan", &"steel_plate_debris", &"lab_debris", &"circuit_scrap"]
 
-	var p_start: int = rng.randi_range(0, perimeter_slots.size() - 1)
+	var cl_min_x: float = inner_left + 44.0 if is_compact else -356.0
+	var cl_max_x: float = inner_right - 44.0 if is_compact else 356.0
+	var cl_min_y: float = inner_top + 36.0 if is_compact else -172.0
+	var cl_max_y: float = inner_bottom - 32.0 if is_compact else 216.0
+	var p_start: int = 0 if (room_type == RoomType.SHOP and is_compact) else rng.randi_range(0, perimeter_slots.size() - 1)
 	for pk in perimeter_keys:
 		var rad: float = float(PROP_CATALOG[pk]["radius"])
 		for i in range(perimeter_slots.size()):
@@ -1514,38 +1923,42 @@ func _rebuild_room_props() -> void:
 			if _is_prop_position_safe(slot, rad, placed, exclusion_pts, obstacle_pts):
 				_spawn_station_prop(pk, slot, rng, placed, &"perimeter")
 				# Đặt clutter ngữ cảnh không va chạm cạnh máy móc sát tường
-				if rng.randf() < 0.72:
+				var clutter_chance: float = 0.45 if (room_type == RoomType.SHOP and is_compact) else 0.72
+				if rng.randf() < clutter_chance:
 					var cl_key: StringName = perimeter_clutter_pool[rng.randi_range(0, perimeter_clutter_pool.size() - 1)]
-					var inward_dir := Vector2(-signf(slot.x) * 30.0, 24.0 if slot.y < 0.0 else -24.0)
-					var cl_pos: Vector2 = Vector2(clampf(slot.x + inward_dir.x, -356.0, 356.0), clampf(slot.y + inward_dir.y, -172.0, 216.0))
-					_spawn_station_prop(cl_key, cl_pos, rng, placed, &"clutter")
+					var inward_dir := Vector2(-signf(slot.x) * 28.0, 22.0 if slot.y < 0.0 else -22.0)
+					var cl_pos := Vector2(clampf(slot.x + inward_dir.x, cl_min_x, cl_max_x), clampf(slot.y + inward_dir.y, cl_min_y, cl_max_y))
+					if not (room_type == RoomType.SHOP and cl_pos.length() < 92.0):
+						_spawn_station_prop(cl_key, cl_pos, rng, placed, &"clutter")
 				break
-		p_start = (p_start + 3) % perimeter_slots.size()
+		if not (room_type == RoomType.SHOP and is_compact):
+			p_start = (p_start + 3) % perimeter_slots.size()
 
-	# 3. ZONE_CORNER: tinh thể Rift, hố nổ, xác drone, thùng xếp góc (không tạo túi kẹt 1 ô)
-	var corner_anchors: Array[Vector2] = [
-		Vector2(-332.0, -148.0), Vector2(332.0, -148.0),
-		Vector2(-332.0, 176.0), Vector2(332.0, 176.0)
-	]
-	for idx in range(corner_anchors.size()):
-		var c_pos: Vector2 = corner_anchors[idx]
-		if _current_floor_num == 1 and room_type != RoomType.BOSS:
-			if idx % 2 == 0 and _is_prop_position_safe(c_pos, 20.0, placed, exclusion_pts, obstacle_pts):
-				_spawn_station_prop(&"crate_steel" if rng.randf() < 0.6 else &"crate_open", c_pos, rng, placed, &"corner")
-		elif _current_floor_num == 2 and room_type != RoomType.BOSS:
-			if idx % 2 == 0:
-				_spawn_station_prop(&"crystal_rift_small", c_pos, rng, placed, &"clutter")
-			elif _is_prop_position_safe(c_pos, 22.0, placed, exclusion_pts, obstacle_pts):
-				_spawn_station_prop(&"crate_hazard", c_pos, rng, placed, &"corner")
-		else:
-			# Tầng 3 & Boss: tinh thể Rift lớn + nhỏ, hố nổ, xác drone
-			if _is_prop_position_safe(c_pos, 22.0, placed, exclusion_pts, obstacle_pts):
-				_spawn_station_prop(&"crystal_rift", c_pos, rng, placed, &"corner")
-			var near_in := c_pos + Vector2(-signf(c_pos.x) * 34.0, -signf(c_pos.y) * 20.0)
-			_spawn_station_prop(&"crystal_rift_small" if idx % 2 == 0 else &"blast_crater", near_in, rng, placed, &"clutter")
-			if idx == 1 or idx == 2:
-				var wreck_pos := c_pos + Vector2(-signf(c_pos.x) * 62.0, 0.0)
-				_spawn_station_prop(&"drone_wreck", wreck_pos, rng, placed, &"clutter")
+	# 3. ZONE_CORNER: tinh thể Rift, hố nổ, xác drone, thùng xếp góc (bỏ qua ở phòng Shop nhỏ để giữ không gian thoáng)
+	if not (room_type == RoomType.SHOP and is_compact):
+		var corner_anchors: Array[Vector2] = [
+			Vector2(-332.0, -148.0), Vector2(332.0, -148.0),
+			Vector2(-332.0, 176.0), Vector2(332.0, 176.0)
+		]
+		for idx in range(corner_anchors.size()):
+			var c_pos: Vector2 = corner_anchors[idx]
+			if _current_floor_num == 1 and room_type != RoomType.BOSS:
+				if idx % 2 == 0 and _is_prop_position_safe(c_pos, 20.0, placed, exclusion_pts, obstacle_pts):
+					_spawn_station_prop(&"crate_steel" if rng.randf() < 0.6 else &"crate_open", c_pos, rng, placed, &"corner")
+			elif _current_floor_num == 2 and room_type != RoomType.BOSS:
+				if idx % 2 == 0:
+					_spawn_station_prop(&"crystal_rift_small", c_pos, rng, placed, &"clutter")
+				elif _is_prop_position_safe(c_pos, 22.0, placed, exclusion_pts, obstacle_pts):
+					_spawn_station_prop(&"crate_hazard", c_pos, rng, placed, &"corner")
+			else:
+				# Tầng 3 & Boss: tinh thể Rift lớn + nhỏ, hố nổ, xác drone
+				if _is_prop_position_safe(c_pos, 22.0, placed, exclusion_pts, obstacle_pts):
+					_spawn_station_prop(&"crystal_rift", c_pos, rng, placed, &"corner")
+				var near_in := c_pos + Vector2(-signf(c_pos.x) * 34.0, -signf(c_pos.y) * 20.0)
+				_spawn_station_prop(&"crystal_rift_small" if idx % 2 == 0 else &"blast_crater", near_in, rng, placed, &"clutter")
+				if idx == 1 or idx == 2:
+					var wreck_pos := c_pos + Vector2(-signf(c_pos.x) * 62.0, 0.0)
+					_spawn_station_prop(&"drone_wreck", wreck_pos, rng, placed, &"clutter")
 
 	# 4. ZONE_COVER_RING: Archetype che chắn chiến thuật cho Combat / Elite (cách nhau >= 3 ô)
 	if room_type in [RoomType.COMBAT, RoomType.ELITE]:
@@ -1610,8 +2023,13 @@ func _rebuild_room_props() -> void:
 
 func _build_blocked_tile_map() -> Dictionary:
 	var blocked: Dictionary = {}
+	var fmin_y: int = _floor_min_y()
+	var fmax_y: int = _floor_max_y()
 	# 4 góc vát bát giác 45° (ô tam giác chêm biên ngoài)
-	for c in [Vector2i(-14, -7), Vector2i(13, -7), Vector2i(-14, 7), Vector2i(13, 7)]:
+	for c in [
+		Vector2i(grid_min_x, fmin_y), Vector2i(grid_max_x, fmin_y),
+		Vector2i(grid_min_x, fmax_y), Vector2i(grid_max_x, fmax_y)
+	]:
 		blocked[c] = true
 	# Vật cản có sẵn trong Obstacles
 	var obstacles: Node2D = get_node_or_null("Obstacles") as Node2D
@@ -1630,10 +2048,14 @@ func _build_blocked_tile_map() -> Dictionary:
 
 
 func _is_2x2_clear(origin: Vector2i, blocked: Dictionary) -> bool:
+	var fmin_x: int = _floor_min_x()
+	var fmax_x: int = _floor_max_x()
+	var fmin_y: int = _floor_min_y()
+	var fmax_y: int = _floor_max_y()
 	for dy in range(2):
 		for dx in range(2):
 			var c := Vector2i(origin.x + dx, origin.y + dy)
-			if c.x < FLOOR_MIN_X or c.x > FLOOR_MAX_X or c.y < FLOOR_MIN_Y or c.y > FLOOR_MAX_Y:
+			if c.x < fmin_x or c.x > fmax_x or c.y < fmin_y or c.y > fmax_y:
 				return false
 			if blocked.has(c):
 				return false
@@ -1660,15 +2082,19 @@ func _run_2tile_bfs(blocked: Dictionary, conn_n: bool, conn_s: bool, conn_w: boo
 				visited[nxt] = true
 				queue.append(nxt)
 
+	var fmin_x: int = _floor_min_x()
+	var fmax_x: int = _floor_max_x()
+	var fmin_y: int = _floor_min_y()
+	var fmax_y: int = _floor_max_y()
 	var targets: Array[Vector2i] = []
 	if conn_n:
-		targets.append(Vector2i(-1, FLOOR_MIN_Y))
+		targets.append(Vector2i(-1, fmin_y))
 	if conn_s:
-		targets.append(Vector2i(-1, FLOOR_MAX_Y - 1))
+		targets.append(Vector2i(-1, fmax_y - 1))
 	if conn_w:
-		targets.append(Vector2i(FLOOR_MIN_X, -1))
+		targets.append(Vector2i(fmin_x, -1))
 	if conn_e:
-		targets.append(Vector2i(FLOOR_MAX_X - 1, -1))
+		targets.append(Vector2i(fmax_x - 1, -1))
 
 	for t in targets:
 		if not visited.has(t):
@@ -1706,8 +2132,12 @@ func _validate_room_layout(conn_n: bool, conn_s: bool, conn_w: bool, conn_e: boo
 	var core_glow: int = 0
 	if floor_tile_layer != null:
 		var glow_cells: Array[Vector2i] = []
-		for y in range(-3, 4):
-			for x in range(-6, 6):
+		var core_min_x: int = maxi(-6, _floor_min_x() + 1)
+		var core_max_x: int = mini(5, _floor_max_x() - 1)
+		var core_min_y: int = maxi(-3, _floor_min_y() + 1)
+		var core_max_y: int = mini(3, _floor_max_y() - 1)
+		for y in range(core_min_y, core_max_y + 1):
+			for x in range(core_min_x, core_max_x + 1):
 				var cell := Vector2i(x, y)
 				if _classify_cell_zone(cell, conn_n, conn_s, conn_w, conn_e) != SpatialZone.COMBAT_CORE:
 					continue
@@ -1762,6 +2192,8 @@ func _on_state_changed(old_state: RoomState, new_state: RoomState) -> void:
 
 
 func _update_ui() -> void:
+	if debug_ui != null and not debug_ui.visible:
+		return
 	if state_label:
 		state_label.text = "Phòng: %s | Loại: %s | Trạng thái: %s" % [
 			room_id,

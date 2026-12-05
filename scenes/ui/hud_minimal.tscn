@@ -150,7 +150,7 @@ theme_override_colors/font_outline_color = Color(0.04, 0.06, 0.1, 1)
 theme_override_constants/outline_size = 4
 theme_override_fonts/font = ExtResource("10_font_bold")
 theme_override_font_sizes/font_size = 11
-text = "ARMOR: 5"
+text = "ARMOR: 5 / 5"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -379,5 +379,5 @@ theme_override_colors/font_outline_color = Color(0.04, 0.06, 0.1, 0.95)
 theme_override_constants/outline_size = 3
 theme_override_fonts/font = ExtResource("10_font_bold")
 theme_override_font_sizes/font_size = 11
-text = "WASD: Di chuyển | Chuột: Bắn | 1-4: Đổi súng | R: Nạp | Space: Dash | Q: Pulse | Tab: Module | M: Bản đồ"
+text = "WASD: Di chuyển | Chuột: Bắn | 1-4: Đổi súng | R: Nạp | Space: Dash | Q: Pulse | E / Click: Tương tác | Tab: Module | M: Bản đồ"
 horizontal_alignment = 1

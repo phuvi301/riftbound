@@ -56,6 +56,11 @@ const ANIM_RING := &"attack_bullet_ring"
 const ANIM_DASH := &"attack_line_dash"
 const ANIM_SUMMON := &"attack_summon_drones"
 const ATTACK_FPS: float = 10.0
+const DASH_TELEGRAPH_LAST_FRAME: int = 3   # f0..f3 tụ lực
+const DASH_HOLD_FRAME: int = 6             # f6 tư thế lao đỉnh điểm
+const DASH_RECOVERY_START_FRAME: int = 7   # f7..f9 hãm đà về dáng đứng (0.30s @ 10 FPS)
+const DASH_RECOVERY_TIME: float = 0.30
+const DASH_LATERAL_PAD: float = 4.0
 ## Vệt đỏ xuất phát từ dưới chân Boss (sprite 384x384 anchor giữa, chân ở y ≈ +22).
 const FEET_OFFSET := Vector2(0.0, 22.0)
 
@@ -96,7 +101,6 @@ var _p1_steps_fired: int = 0
 var _p1_step_interval: float = 0.075
 var _p1_base_angle: float = 0.0
 var _p1_spiral_dir: float = 1.0
-var _p1_stream_locked: bool = false
 
 # Trạng thái Phase 2 (chuỗi dash zích-zắc 4-5 đoạn).
 var _dash_waypoints: Array[Vector2] = []
@@ -104,22 +108,28 @@ var _dash_cum_lengths: PackedFloat32Array = PackedFloat32Array()
 var _dash_total_length: float = 0.0
 var _dash_speed_active: float = 1220.0
 var _dash_launch_time: float = 2.0
+var _dash_max_duration: float = 4.0
 var _dash_seg_index: int = 0
 var _dash_seg_elapsed: float = 0.0
 var _dash_trail_hidden: bool = false
 var _dash_hit_id: int = 0
 var _dash_has_hit: bool = false
 var _dash_arrived: bool = false
+var _dash_recovery_started: bool = false
 var _streak_points: Array[Vector2] = []
 
 # Trạng thái chuỗi dash đồng bộ cho client từ xa.
 var _client_chain_active: bool = false
+var _client_chain_saw_attack: bool = false
 var _client_chain_time: float = 0.0
 var _client_chain_grow: float = 1.0
 var _client_chain_hold: float = 1.0
 var _client_chain_waypoints: Array[Vector2] = []
 var _client_chain_cum: PackedFloat32Array = PackedFloat32Array()
 var _client_chain_total_len: float = 0.0
+var _client_last_pos: Vector2 = Vector2.ZERO
+var _client_dash_dir: Vector2 = Vector2.DOWN
+var _client_dash_seg_idx: int = 0
 
 # Trạng thái Phase 3 (triệu hồi cổng không thường xuyên).
 var _summon_trigger_time: float = 0.55
@@ -136,7 +146,6 @@ var _boss_defeated_emitted: bool = false
 
 # Node hiệu ứng telegraph & vệt dash.
 var _telegraph_ring: Sprite2D
-var _telegraph_aim_line: Line2D
 var _dash_trail_root: Node2D
 var _dash_trail_outer: Line2D
 var _dash_trail_inner: Line2D
@@ -196,16 +205,6 @@ func _create_telegraphs() -> void:
 	_telegraph_ring.z_as_relative = false
 	_telegraph_ring.z_index = 8
 	add_child(_telegraph_ring)
-
-	_telegraph_aim_line = Line2D.new()
-	_telegraph_aim_line.width = 4.0
-	_telegraph_aim_line.default_color = Color(1.0, 0.28, 0.35, 0.75)
-	_telegraph_aim_line.begin_cap_mode = Line2D.LINE_CAP_ROUND
-	_telegraph_aim_line.end_cap_mode = Line2D.LINE_CAP_ROUND
-	_telegraph_aim_line.visible = false
-	_telegraph_aim_line.z_as_relative = false
-	_telegraph_aim_line.z_index = 10
-	add_child(_telegraph_aim_line)
 
 	# Vệt đỏ zích-zắc ở tọa độ thế giới (top_level, gốc 0,0) và z_index = 10 để luôn nổi rõ trên sàn.
 	_dash_trail_root = Node2D.new()
@@ -396,6 +395,40 @@ func _process_attack() -> void:
 	super()
 
 
+func _update_visual() -> void:
+	if state == State.ATTACK and _pattern == Pattern.P2_TRAIL_DASH:
+		return
+	super()
+
+
+func _restore_client_dash_visual_state() -> void:
+	if _client_dash_dir.length_squared() > 0.0001:
+		set_facing_dir(_client_dash_dir)
+	if visual != null:
+		var is_nw := (_directional_art and BaseEnemy._dir_suffix(_client_dash_dir) == "nw")
+		visual.flip_h = (is_nw and visual.animation == StringName("%s_ne" % String(ANIM_DASH)))
+
+
+func _play_anim(base_anim: StringName, from_start: bool = false) -> void:
+	if _is_remote_client() and _client_chain_active:
+		if state == State.ATTACK:
+			_client_chain_saw_attack = true
+		if state == State.DEAD or state == State.STUNNED:
+			_clear_dash_trail(false)
+		elif String(base_anim).begins_with(String(ANIM_DASH)):
+			# Giữ nguyên khung hình, hướng mặt & trạng thái lật ngang đang do _update_client_dash_chain điều khiển.
+			_restore_client_dash_visual_state()
+			return
+		elif state != State.ATTACK:
+			if _client_chain_saw_attack:
+				_clear_dash_trail(false)
+			else:
+				# Bỏ qua gói đồng bộ cũ (CHASE/IDLE/RECOVER) đến trễ trước khi gói ATTACK đầu tiên tới.
+				_restore_client_dash_visual_state()
+				return
+	super(base_anim, from_start)
+
+
 # ---------------------------------------------------------------- Phase 1: 3 mẫu bullet-hell dày, chậm dễ né
 
 func _start_p1_spiral_ring() -> void:
@@ -408,24 +441,12 @@ func _start_p1_spiral_ring() -> void:
 	_p1_base_angle = _attack_dir.angle()
 	_p1_spiral_dir = 1.0 if randf() < 0.5 else -1.0
 	attack_duration = _p1_charge_time + float(_p1_steps_total - 1) * _p1_step_interval + 0.25
-	if _telegraph_ring:
-		_telegraph_ring.texture = TELEGRAPH_RING_TEX
-		_telegraph_ring.visible = true
-		_telegraph_ring.scale = Vector2(0.45, 0.45)
-		_telegraph_ring.modulate = Color(1.0, 0.45, 0.35, 0.28)
 	_play_anim(ANIM_RING, true)
 
 
 func _process_p1_spiral_ring() -> void:
 	if _state_time < _p1_charge_time:
-		if _telegraph_ring and _p1_charge_time > 0.0:
-			var t := clampf(_state_time / _p1_charge_time, 0.0, 1.0)
-			_telegraph_ring.scale = Vector2.ONE * lerpf(0.45, 1.05, t)
-			_telegraph_ring.modulate.a = lerpf(0.28, 0.85, t)
-			_telegraph_ring.rotation = t * 1.4 * _p1_spiral_dir
 		return
-	if _telegraph_ring and _telegraph_ring.visible:
-		_telegraph_ring.visible = false
 
 	var elapsed := _state_time - _p1_charge_time
 	var is_p3 := current_phase >= 3
@@ -451,30 +472,21 @@ func _start_p1_aimed_stream() -> void:
 	_p1_steps_fired = 0
 	_p1_step_interval = 0.17 if is_p3 else 0.22
 	_p1_base_angle = _attack_dir.angle()
-	_p1_stream_locked = false
 	attack_duration = _p1_charge_time + float(_p1_steps_total - 1) * _p1_step_interval + 0.25
-	if _telegraph_aim_line:
-		_telegraph_aim_line.visible = true
-		_update_aim_line_visual(0.0)
 	_play_anim(ANIM_RING, true)
 
 
 func _process_p1_aimed_stream() -> void:
 	if _state_time < _p1_charge_time:
 		var t := clampf(_state_time / maxf(_p1_charge_time, 0.001), 0.0, 1.0)
-		# Bám mục tiêu ở 65% đầu pha cảnh báo rồi khóa hướng để người chơi luồn qua các làn đạn.
+		# Bám mục tiêu ở 65% đầu pha nạp đòn rồi khóa hướng để người chơi luồn qua các làn đạn.
 		if t < 0.65 and target != null and is_instance_valid(target):
 			var to_t := target.global_position - global_position
 			if to_t.length_squared() > 0.001:
 				_attack_dir = to_t.normalized()
 				_p1_base_angle = _attack_dir.angle()
 				set_facing_dir(_attack_dir)
-		else:
-			_p1_stream_locked = true
-		_update_aim_line_visual(t)
 		return
-	if _telegraph_aim_line and _telegraph_aim_line.visible:
-		_telegraph_aim_line.visible = false
 
 	var elapsed := _state_time - _p1_charge_time
 	var is_p3 := current_phase >= 3
@@ -492,24 +504,6 @@ func _process_p1_aimed_stream() -> void:
 		_p1_steps_fired += 1
 
 
-func _update_aim_line_visual(t: float) -> void:
-	if _telegraph_aim_line == null:
-		return
-	var line_len := 420.0
-	var ray := PhysicsRayQueryParameters2D.create(
-		global_position,
-		global_position + _attack_dir * line_len,
-		LAYER_WORLD,
-		[get_rid()]
-	)
-	var hit := get_world_2d().direct_space_state.intersect_ray(ray)
-	if not hit.is_empty():
-		line_len = global_position.distance_to(hit["position"] as Vector2)
-	_telegraph_aim_line.points = PackedVector2Array([Vector2.ZERO, _attack_dir * line_len])
-	_telegraph_aim_line.width = lerpf(3.0, 7.0, t)
-	_telegraph_aim_line.default_color = Color(1.0, 0.85, 0.35, 0.92) if _p1_stream_locked else Color(1.0, 0.25, 0.32, lerpf(0.3, 0.78, t))
-
-
 func _start_p1_staggered_waves() -> void:
 	var is_p3 := current_phase >= 3
 	_p1_charge_time = 0.34 if is_p3 else 0.38
@@ -519,24 +513,12 @@ func _start_p1_staggered_waves() -> void:
 	_p1_step_interval = 0.38 if is_p3 else 0.48
 	_p1_base_angle = _attack_dir.angle()
 	attack_duration = _p1_charge_time + float(_p1_steps_total - 1) * _p1_step_interval + 0.26
-	if _telegraph_ring:
-		_telegraph_ring.texture = TELEGRAPH_RING_TEX
-		_telegraph_ring.visible = true
-		_telegraph_ring.scale = Vector2(0.45, 0.45)
-		_telegraph_ring.modulate = Color(1.0, 0.75, 0.3, 0.28)
 	_play_anim(ANIM_RING, true)
 
 
 func _process_p1_staggered_waves() -> void:
 	if _state_time < _p1_charge_time:
-		if _telegraph_ring and _p1_charge_time > 0.0:
-			var t := clampf(_state_time / _p1_charge_time, 0.0, 1.0)
-			_telegraph_ring.scale = Vector2.ONE * lerpf(0.45, 1.1, t)
-			_telegraph_ring.modulate.a = lerpf(0.28, 0.85, t)
-			_telegraph_ring.rotation = t * 1.1
 		return
-	if _telegraph_ring and _telegraph_ring.visible:
-		_telegraph_ring.visible = false
 
 	var elapsed := _state_time - _p1_charge_time
 	var is_p3 := current_phase >= 3
@@ -593,7 +575,54 @@ func _spawn_bolts(origin: Vector2, angles: PackedFloat32Array, speed: float, dmg
 
 # ---------------------------------------------------------------- Phase 2: Chuỗi dash zích-zắc 4-5 đoạn
 
+func _apply_dash_pose(dir: Vector2, frame_idx: int) -> void:
+	if dir.length_squared() > 0.0001:
+		set_facing_dir(dir)
+	if visual == null or visual.sprite_frames == null:
+		return
+	var anim_name := _resolve_anim_name(ANIM_DASH)
+	var flip_x := false
+	# Hàng nw có góc lao gần ngang; lật ngang attack_line_dash_ne ở các frame lao (4..6) để có góc 45° lên-trái rõ nét.
+	if _directional_art and _facing == &"nw" and frame_idx >= 4 and frame_idx <= 6:
+		var mirrored := StringName("%s_ne" % String(ANIM_DASH))
+		if visual.sprite_frames.has_animation(mirrored):
+			anim_name = mirrored
+			flip_x = true
+	if anim_name == &"" or not visual.sprite_frames.has_animation(anim_name):
+		return
+	if _directional_art:
+		RedrawnSpriteLoader.apply_state_transform(visual, _redrawn_meta, anim_name)
+	visual.flip_h = flip_x
+	visual.flip_v = false
+	if visual.animation != anim_name:
+		visual.animation = anim_name
+	visual.pause()
+	var max_f := visual.sprite_frames.get_frame_count(anim_name)
+	if max_f > 0:
+		visual.set_frame_and_progress(clampi(frame_idx, 0, max_f - 1), 0.0)
+
+
+func _play_dash_recovery() -> void:
+	if _dash_recovery_started:
+		return
+	_dash_recovery_started = true
+	if visual == null or visual.sprite_frames == null:
+		return
+	var anim_name := _resolve_anim_name(ANIM_DASH)
+	if anim_name == &"" or not visual.sprite_frames.has_animation(anim_name):
+		return
+	if _directional_art:
+		RedrawnSpriteLoader.apply_state_transform(visual, _redrawn_meta, anim_name)
+	visual.flip_h = false
+	visual.flip_v = false
+	visual.play(anim_name)
+	var max_f := visual.sprite_frames.get_frame_count(anim_name)
+	if max_f > 0:
+		visual.set_frame_and_progress(mini(DASH_RECOVERY_START_FRAME, max_f - 1), 0.0)
+
+
 func _start_p2_trail_dash() -> void:
+	_knockback = Vector2.ZERO
 	var seg_count := 5 if current_phase >= 3 else (4 if randf() < 0.5 else 5)
 	_dash_waypoints = _build_dash_waypoints(seg_count)
 	_dash_cum_lengths = _compute_cumulative_lengths(_dash_waypoints)
@@ -605,18 +634,32 @@ func _start_p2_trail_dash() -> void:
 	_dash_seg_elapsed = 0.0
 	_dash_trail_hidden = false
 	_dash_arrived = _dash_waypoints.size() < 2
+	_dash_recovery_started = false
 	_dash_hit_id = BaseEnemy.next_hit_id()
 	_dash_has_hit = false
 	_streak_points.clear()
 
+	if _dash_arrived:
+		_dash_launch_time = 0.0
+		_dash_max_duration = DASH_RECOVERY_TIME
+		attack_duration = DASH_RECOVERY_TIME
+		_play_dash_recovery()
+		return
+
+	var seg0 := _dash_waypoints[1] - _dash_waypoints[0]
+	if seg0.length_squared() > 0.0001:
+		_attack_dir = seg0.normalized()
+
 	var total_travel := maxf(_dash_total_length / maxf(_dash_speed_active, 200.0), 0.15)
-	attack_duration = _dash_launch_time + total_travel + 0.30
+	var num_segs := maxi(_dash_waypoints.size() - 1, 1)
+	_dash_max_duration = _dash_launch_time + total_travel + float(num_segs) * 0.25 + DASH_RECOVERY_TIME
+	attack_duration = _dash_max_duration
 
 	_rebuild_vertex_markers(_dash_waypoints)
 	_render_progressive_chain(_dash_waypoints, _dash_cum_lengths, _dash_total_length, 0.0, 0.0)
 	if _is_online_host():
 		rpc("_rpc_start_dash_chain", PackedVector2Array(_dash_waypoints), dash_trail_grow_time, dash_trail_hold_time)
-	_play_anim(ANIM_DASH, true)
+	_apply_dash_pose(_attack_dir, 0)
 
 
 func _build_dash_waypoints(segment_count: int) -> Array[Vector2]:
@@ -636,7 +679,7 @@ func _build_dash_waypoints(segment_count: int) -> Array[Vector2]:
 			if to_p.length_squared() > 16.0:
 				var p_dir := to_p.normalized()
 				var desired := clampf(to_p.length() + 130.0, dash_min_segment, dash_max_segment)
-				var safe := _raycast_dash_dist(cur, p_dir, desired)
+				var safe := _sweep_dash_dist(cur, p_dir, desired)
 				if safe >= 120.0:
 					best_dir = p_dir
 					best_dist = safe
@@ -650,7 +693,7 @@ func _build_dash_waypoints(segment_count: int) -> Array[Vector2]:
 				var cand_ang := base_turn + spread + randf_range(-0.18, 0.18)
 				var cand_dir := Vector2(cos(cand_ang), sin(cand_ang))
 				var desired := randf_range(dash_min_segment + 40.0, dash_max_segment)
-				var safe := _raycast_dash_dist(cur, cand_dir, desired)
+				var safe := _sweep_dash_dist(cur, cand_dir, desired)
 				if safe > best_dist:
 					best_dist = safe
 					best_dir = cand_dir
@@ -659,25 +702,57 @@ func _build_dash_waypoints(segment_count: int) -> Array[Vector2]:
 						break
 			turn_sign = -turn_sign
 
+		if best_dist < 64.0:
+			# Dự phòng quét đều 12 hướng 360° khi Boss bị kẹt góc hẹp giữa trụ và tường/vật cản.
+			for k in 12:
+				var cand_ang := TAU * float(k) / 12.0
+				var cand_dir := Vector2(cos(cand_ang), sin(cand_ang))
+				var safe := _sweep_dash_dist(cur, cand_dir, dash_min_segment)
+				if safe > best_dist:
+					best_dist = safe
+					best_dir = cand_dir
+					best_next = cur + cand_dir * safe
+
 		if best_dist >= 64.0:
 			pts.append(best_next)
 			cur = best_next
 			prev_dir = best_dir
+		else:
+			break
 	return pts
 
 
-func _raycast_dash_dist(origin: Vector2, dir: Vector2, desired_dist: float) -> float:
-	var ray := PhysicsRayQueryParameters2D.create(
-		origin,
-		origin + dir * desired_dist,
-		LAYER_WORLD,
-		[get_rid()]
-	)
-	var hit := get_world_2d().direct_space_state.intersect_ray(ray)
-	if not hit.is_empty():
-		var wall_dist := origin.distance_to(hit["position"] as Vector2)
-		return maxf(wall_dist - dash_wall_clearance, 0.0)
-	return desired_dist
+func _get_dash_body_radius() -> float:
+	var col := get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if col != null and col.shape is CircleShape2D:
+		var circle := col.shape as CircleShape2D
+		var scale_factor := maxf(absf(col.global_scale.x), absf(col.global_scale.y))
+		return circle.radius * maxf(scale_factor, 0.01)
+	return 28.0
+
+
+## Quét hình khối va chạm thực của Boss theo hướng `dir` để vệt cảnh báo luôn khớp hành lang đi được.
+func _sweep_dash_dist(origin: Vector2, dir: Vector2, desired_dist: float) -> float:
+	if desired_dist <= 0.0 or dir.length_squared() < 0.0001:
+		return 0.0
+	var unit_dir := dir.normalized()
+	var stop_buffer := maxf(dash_wall_clearance - _get_dash_body_radius(), 12.0)
+	var probe_dist := desired_dist + stop_buffer
+	var from := global_transform
+	from.origin = origin
+	var padded_margin := safe_margin + DASH_LATERAL_PAD
+	var col := KinematicCollision2D.new()
+	# Nếu Boss không đứng sát tường (< 4px), dùng margin đệm để tránh sượt mép trụ/cửa khi lao nhanh.
+	var starts_near_wall := test_move(from, Vector2.ZERO, null, padded_margin, true)
+	var hit: bool
+	if not starts_near_wall:
+		hit = test_move(from, unit_dir * probe_dist, col, padded_margin, true)
+	else:
+		hit = test_move(from, unit_dir * probe_dist, col, safe_margin, false)
+	if not hit:
+		return desired_dist
+	var travel_along := maxf(col.get_travel().dot(unit_dir), 0.0)
+	return minf(desired_dist, maxf(travel_along - stop_buffer, 0.0))
 
 
 func _compute_cumulative_lengths(pts: Array[Vector2]) -> PackedFloat32Array:
@@ -692,11 +767,16 @@ func _compute_cumulative_lengths(pts: Array[Vector2]) -> PackedFloat32Array:
 
 
 func _process_p2_trail_dash() -> void:
+	# Khử knockback suốt pha cảnh báo & lao để Boss không trôi khỏi điểm gốc hoặc lệch hành lang đã quét.
+	_knockback = Vector2.ZERO
+
 	# Pha 1 & 2: vẽ dần vệt đỏ từ dưới chân Boss qua 4-5 đoạn (~1.0s), rồi giữ nguyên 1.0s.
 	if _state_time < _dash_launch_time:
 		var grow_t := clampf(_state_time / maxf(dash_trail_grow_time, 0.01), 0.0, 1.0)
 		var hold_t := clampf((_state_time - dash_trail_grow_time) / maxf(dash_trail_hold_time, 0.01), 0.0, 1.0)
 		_render_progressive_chain(_dash_waypoints, _dash_cum_lengths, _dash_total_length, grow_t, hold_t)
+		var telegraph_frame := mini(int(grow_t * 4.0), DASH_TELEGRAPH_LAST_FRAME)
+		_apply_dash_pose(_attack_dir, telegraph_frame)
 		return
 
 	# Đúng lúc hết 1.0s giữ vệt: tắt hẳn vệt đỏ cảnh báo rồi lập tức phóng qua từng điểm!
@@ -704,13 +784,20 @@ func _process_p2_trail_dash() -> void:
 		_dash_trail_hidden = true
 		_hide_dash_telegraph_only()
 		_streak_points = [global_position + FEET_OFFSET]
+		if not _dash_arrived:
+			_apply_dash_pose(_attack_dir, DASH_HOLD_FRAME)
 
 	if _dash_arrived or _dash_seg_index >= _dash_waypoints.size() - 1:
 		velocity = Vector2.ZERO
 		if hitbox:
 			hitbox.monitoring = false
 		_hide_speed_streak()
+		_play_dash_recovery()
 		return
+
+	# Chặn BaseEnemy._process_attack() cắt ngang sang State.RECOVER khi chuỗi dash chưa hoàn tất.
+	if _state_time < _dash_max_duration:
+		attack_duration = maxf(attack_duration, _state_time + DASH_RECOVERY_TIME)
 
 	var seg_start := _dash_waypoints[_dash_seg_index]
 	var seg_end := _dash_waypoints[_dash_seg_index + 1]
@@ -732,14 +819,21 @@ func _process_p2_trail_dash() -> void:
 		_dash_has_hit = false
 		if _dash_seg_index >= _dash_waypoints.size() - 1:
 			_dash_arrived = true
+			attack_duration = _state_time + DASH_RECOVERY_TIME
 			if hitbox:
 				hitbox.monitoring = false
 			_hide_speed_streak()
+			_play_dash_recovery()
 			return
+		# Đổi ngay sprite sang hướng đoạn kế tiếp ngay khung bẻ góc để không bị trễ 1 tick.
+		var next_vec := _dash_waypoints[_dash_seg_index + 1] - _dash_waypoints[_dash_seg_index]
+		if next_vec.length_squared() > 0.0001:
+			_attack_dir = next_vec.normalized()
+		_apply_dash_pose(_attack_dir, DASH_HOLD_FRAME)
 	else:
 		_attack_dir = to_end / dist_left
-		set_facing_dir(_attack_dir)
 		velocity = _attack_dir * _dash_speed_active
+		_apply_dash_pose(_attack_dir, DASH_HOLD_FRAME)
 
 	if hitbox:
 		hitbox.monitoring = true
@@ -835,8 +929,11 @@ func _hide_dash_telegraph_only() -> void:
 
 func _clear_dash_trail(broadcast: bool) -> void:
 	_client_chain_active = false
+	_client_chain_saw_attack = false
 	_hide_dash_telegraph_only()
 	_hide_speed_streak()
+	if visual:
+		visual.flip_h = false
 	if broadcast and _is_online_host():
 		rpc("_rpc_clear_dash_trail")
 
@@ -852,9 +949,15 @@ func _rpc_start_dash_chain(waypoints: PackedVector2Array, grow_time: float, hold
 	_client_chain_hold = maxf(hold_time, 0.01)
 	_client_chain_time = 0.0
 	_client_chain_active = _client_chain_waypoints.size() >= 2
+	_client_chain_saw_attack = false
+	_client_last_pos = global_position
+	_client_dash_seg_idx = 0
 	_streak_points.clear()
 	_rebuild_vertex_markers(_client_chain_waypoints)
 	if _client_chain_active:
+		var seg0 := _client_chain_waypoints[1] - _client_chain_waypoints[0]
+		_client_dash_dir = seg0.normalized() if seg0.length_squared() > 0.0001 else _facing_dir
+		_apply_dash_pose(_client_dash_dir, 0)
 		_render_progressive_chain(_client_chain_waypoints, _client_chain_cum, _client_chain_total_len, 0.0, 0.0)
 
 
@@ -864,16 +967,40 @@ func _rpc_clear_dash_trail() -> void:
 
 
 func _update_client_dash_chain(delta: float) -> void:
+	if state == State.ATTACK:
+		_client_chain_saw_attack = true
 	_client_chain_time += delta
 	var launch_t := _client_chain_grow + _client_chain_hold
 	if _client_chain_time < launch_t:
 		var grow_t := clampf(_client_chain_time / _client_chain_grow, 0.0, 1.0)
 		var hold_t := clampf((_client_chain_time - _client_chain_grow) / _client_chain_hold, 0.0, 1.0)
 		_render_progressive_chain(_client_chain_waypoints, _client_chain_cum, _client_chain_total_len, grow_t, hold_t)
+		var tf := mini(int(grow_t * 4.0), DASH_TELEGRAPH_LAST_FRAME)
+		_apply_dash_pose(_client_dash_dir, tf)
+		_client_last_pos = global_position
 	else:
 		_hide_dash_telegraph_only()
 		_update_speed_streak(global_position + FEET_OFFSET)
-		if _client_chain_time > launch_t + 2.2:
+		while _client_dash_seg_idx < _client_chain_waypoints.size() - 2:
+			if global_position.distance_to(_client_chain_waypoints[_client_dash_seg_idx + 1]) <= 36.0:
+				_client_dash_seg_idx += 1
+			else:
+				break
+		var move_dir := _client_dash_dir
+		var net_delta := _net_target_pos - global_position
+		var step_delta := global_position - _client_last_pos
+		if net_delta.length_squared() > 16.0:
+			move_dir = net_delta.normalized()
+		elif step_delta.length_squared() > 1.0:
+			move_dir = step_delta.normalized()
+		elif _client_dash_seg_idx < _client_chain_waypoints.size() - 1:
+			var seg_vec := _client_chain_waypoints[_client_dash_seg_idx + 1] - _client_chain_waypoints[_client_dash_seg_idx]
+			if seg_vec.length_squared() > 0.0001:
+				move_dir = seg_vec.normalized()
+		_client_dash_dir = move_dir
+		_apply_dash_pose(_client_dash_dir, DASH_HOLD_FRAME)
+		_client_last_pos = global_position
+		if _client_chain_time > launch_t + 3.5:
 			_clear_dash_trail(false)
 
 
@@ -1052,8 +1179,6 @@ func _alive_summoned_count() -> int:
 func _hide_telegraphs() -> void:
 	if _telegraph_ring:
 		_telegraph_ring.visible = false
-	if _telegraph_aim_line:
-		_telegraph_aim_line.visible = false
 
 
 func _on_state_entered(new_state: State, old_state: State) -> void:
@@ -1062,6 +1187,8 @@ func _on_state_entered(new_state: State, old_state: State) -> void:
 		_hide_telegraphs()
 		_clear_dash_trail(true)
 		_clear_summon_portals()
+		if visual:
+			visual.flip_h = false
 		if hitbox:
 			hitbox.set_deferred("monitoring", false)
 

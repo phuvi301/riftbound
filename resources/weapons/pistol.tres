@@ -6,3 +6,6 @@
 [resource]
 script = ExtResource("1_weapon")
 sprite_texture = ExtResource("2_pistol_tex")
+hand_scale = Vector2(0.36, 0.36)
+hand_offset = Vector2(12.0, 2.5)
+muzzle_offset = Vector2(18.5, -1.0)

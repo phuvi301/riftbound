@@ -18,6 +18,10 @@ const KNOCKBACK_DECAY := 8.0
 @export var redrawn_enemy_key: String = ""
 ## Tương thích ngược với các scene cũ dùng thuộc tính `redrawn_art`.
 @export_enum("legacy", "melee", "ranger", "golem", "elite", "boss") var redrawn_art: String = "legacy"
+## Bật thanh máu tối giản trên đầu (tự ẩn với nhóm "bosses").
+@export var show_overhead_hp_bar: bool = true
+@export var hp_bar_offset: Vector2 = Vector2(0, -28)
+@export var hp_bar_size: Vector2 = Vector2(26, 3)
 
 @export_group("Stats")
 ## Resource chỉ số dùng chung (nếu gán sẽ ghi đè các chỉ số bên dưới trong _ready).
@@ -47,7 +51,7 @@ const KNOCKBACK_DECAY := 8.0
 @export_group("Elite")
 ## Elite không phải lớp mới: chỉ là cờ nhân chỉ số + đổi màu.
 @export var is_elite: bool = false
-@export var elite_health_mult: float = 2.5
+@export var elite_health_mult: float = 1.75
 @export var elite_damage_mult: float = 1.5
 @export var elite_speed_mult: float = 1.15
 @export var elite_tint: Color = Color(1.0, 0.72, 0.35)
@@ -67,6 +71,14 @@ const NET_SYNC_INTERVAL: float = 0.05
 const NET_INTERP_SPEED: float = 16.0
 const NET_SNAP_DISTANCE: float = 160.0
 const _DIR_SECTORS: PackedStringArray = ["e", "se", "s", "sw", "w", "nw", "n", "ne"]
+const HP_BAR_BORDER_COLOR := Color(0.043, 0.059, 0.078, 0.95)
+const HP_BAR_BG_COLOR := Color(0.082, 0.106, 0.141, 0.92)
+const HP_BAR_FILL_NORMAL := Color(0.902, 0.224, 0.275, 1.0)
+const HP_BAR_FILL_ELITE := Color(1.0, 0.667, 0.2, 1.0)
+
+var _hp_bar_root: Node2D = null
+var _hp_bar_fill: ColorRect = null
+var _hp_bar_width: float = 26.0
 
 var _state_time: float = 0.0
 var _cooldown_left: float = 0.0
@@ -117,23 +129,25 @@ func _ready() -> void:
 		damageable.name = "Damageable"
 		add_child(damageable)
 	damageable.max_hp = max_health
+	damageable.max_armor = armor
 	damageable.armor = armor
 	damageable.team = &"enemy"
 	damageable.current_hp = max_health
 	_synced_hp = damageable.current_hp
 	_net_target_pos = global_position
 	damageable.hp_changed.connect(func(cur, mx): health_changed.emit(cur, mx))
-	damageable.hp_changed.connect(func(_cur, _mx): _update_label())
+	damageable.hp_changed.connect(func(_cur, _mx): _update_hp_bar())
 	damageable.damaged.connect(_on_damaged)
 	damageable.died.connect(_on_damageable_died)
-	_update_label()
+	_setup_hp_bar()
+	_update_hp_bar()
 
 
 ## Cập nhật mốc HP đồng bộ (gọi sau khi EnemyScaler đổi max_hp/current_hp).
 func sync_hp_cache() -> void:
 	if damageable:
 		_synced_hp = damageable.current_hp
-		_update_label()
+		_update_hp_bar()
 
 
 func _is_online_host() -> bool:
@@ -221,7 +235,7 @@ func _rpc_sync_enemy_state(synced_state: int, pos: Vector2, hp: float, flip_h: b
 		damageable.current_hp = hp
 		if not is_equal_approx(prev_hp, hp):
 			health_changed.emit(hp, damageable.max_hp)
-		_update_label()
+		_update_hp_bar()
 	if visual:
 		visual.flip_h = false if _directional_art else flip_h
 		if _directional_art:
@@ -408,7 +422,6 @@ func change_state(new_state: State) -> void:
 	state = new_state
 	_state_time = 0.0
 	_path_timer = 0.0
-	_update_label()
 	match new_state:
 		State.IDLE, State.RECOVER, State.STUNNED:
 			_play_anim(&"idle")
@@ -599,9 +612,8 @@ func die() -> void:
 	if nav_agent:
 		nav_agent.avoidance_enabled = false
 	set_deferred("collision_layer", 0)
-	var label := get_node_or_null("HpLabel") as CanvasItem
-	if label:
-		label.visible = false
+	if _hp_bar_root:
+		_hp_bar_root.visible = false
 	died.emit(self)
 	if visual and visual.sprite_frames:
 		var death := StringName("death_" + _facing) if _directional_art else &"death"
@@ -625,12 +637,74 @@ func _rpc_sync_enemy_died() -> void:
 	die()
 
 
-# ---------------------------------------------------------------- Debug
+# ---------------------------------------------------------------- Thanh máu trên đầu
 
-func _update_label() -> void:
-	var label := get_node_or_null("HpLabel") as Label
-	if label and damageable:
-		label.text = "%.0f / %.0f  %s" % [damageable.current_hp, damageable.max_hp, State.keys()[state]]
+func _is_elite_hp_bar() -> bool:
+	return is_elite or _get_effective_redrawn_key() == "elite" or is_in_group("elites")
+
+
+func _setup_hp_bar() -> void:
+	if not show_overhead_hp_bar or is_in_group("bosses"):
+		return
+	if _hp_bar_root != null:
+		return
+
+	var w: float = maxf(hp_bar_size.x, 8.0)
+	var h: float = maxf(hp_bar_size.y, 2.0)
+	_hp_bar_width = w
+
+	_hp_bar_root = Node2D.new()
+	_hp_bar_root.name = "HpBar"
+	_hp_bar_root.position = hp_bar_offset
+	_hp_bar_root.z_index = 6
+	# Bù màu khi enemy thường bật cờ is_elite (đổi modulate của node gốc) để thanh máu giữ đúng màu.
+	if modulate != Color.WHITE:
+		_hp_bar_root.modulate = Color(
+			1.0 / maxf(modulate.r, 0.01),
+			1.0 / maxf(modulate.g, 0.01),
+			1.0 / maxf(modulate.b, 0.01),
+			1.0
+		)
+
+	var frame := ColorRect.new()
+	frame.name = "Border"
+	frame.color = HP_BAR_BORDER_COLOR
+	frame.position = Vector2(-w * 0.5 - 1.0, -h * 0.5 - 1.0)
+	frame.size = Vector2(w + 2.0, h + 2.0)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_hp_bar_root.add_child(frame)
+
+	var bg := ColorRect.new()
+	bg.name = "Track"
+	bg.color = HP_BAR_BG_COLOR
+	bg.position = Vector2(-w * 0.5, -h * 0.5)
+	bg.size = Vector2(w, h)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_hp_bar_root.add_child(bg)
+
+	_hp_bar_fill = ColorRect.new()
+	_hp_bar_fill.name = "Fill"
+	_hp_bar_fill.color = HP_BAR_FILL_ELITE if _is_elite_hp_bar() else HP_BAR_FILL_NORMAL
+	_hp_bar_fill.position = Vector2(-w * 0.5, -h * 0.5)
+	_hp_bar_fill.size = Vector2(w, h)
+	_hp_bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hp_bar_fill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_hp_bar_root.add_child(_hp_bar_fill)
+
+	add_child(_hp_bar_root)
+
+
+func _update_hp_bar() -> void:
+	if _hp_bar_root == null or _hp_bar_fill == null or damageable == null:
+		return
+	if state == State.DEAD or _is_dying or damageable.is_dead:
+		_hp_bar_root.visible = false
+		return
+	var ratio: float = clampf(damageable.current_hp / maxf(damageable.max_hp, 0.001), 0.0, 1.0)
+	_hp_bar_fill.size.x = _hp_bar_width * ratio
+	_hp_bar_root.visible = ratio > 0.0
 
 
 # ---------------------------------------------------------------- Hook cho lớp con

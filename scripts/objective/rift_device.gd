@@ -23,7 +23,7 @@ const TEX_SEALED: Texture2D = preload("res://assets/sprites/environment/rift_dev
 
 @onready var trigger_area: Area2D = $TriggerArea
 @onready var device_sprite: Sprite2D = $DeviceSprite
-@onready var lbl_prompt: Label = $LblPrompt
+@onready var lbl_prompt: WorldPrompt = $LblPrompt
 @onready var anim_timer: Timer = $Timer
 
 var _player_nearby: Node2D = null
@@ -103,17 +103,17 @@ func _update_visuals() -> void:
 		State.LOCKED:
 			if device_sprite:
 				device_sprite.texture = TEX_LOCKED
-			lbl_prompt.text = "THIẾT BỊ PHONG ẤN RIFT\n[BỊ KHÓA - CẦN HẠ BOSS]"
+			lbl_prompt.set_prompt("THIẾT BỊ PHONG ẤN RIFT\n[BỊ KHÓA - CẦN HẠ BOSS]", WorldPrompt.ACCENT_LOCKED)
 			lbl_prompt.visible = (_player_nearby != null)
 		State.UNLOCKED:
 			if device_sprite:
 				device_sprite.texture = TEX_UNLOCKED
-			lbl_prompt.text = "THIẾT BỊ SẴN SÀNG!\n[E] PHONG ẤN RIFT"
+			lbl_prompt.set_prompt("THIẾT BỊ SẴN SÀNG!\n[E] PHONG ẤN RIFT", WorldPrompt.ACCENT_GOLD)
 			lbl_prompt.visible = (_player_nearby != null)
 		State.SEALED:
 			if device_sprite:
 				device_sprite.texture = TEX_SEALED
-			lbl_prompt.text = "RIFT ĐÃ ĐƯỢC PHONG ẤN!"
+			lbl_prompt.set_prompt("RIFT ĐÃ ĐƯỢC PHONG ẤN!", WorldPrompt.ACCENT_READY)
 			lbl_prompt.visible = true
 
 
