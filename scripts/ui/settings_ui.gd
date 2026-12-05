@@ -35,8 +35,14 @@ func _ready() -> void:
 	chk_fullscreen.toggled.connect(func(pressed: bool):
 		SettingsManager.set_fullscreen(pressed)
 	)
+	SettingsManager.settings_changed.connect(_on_settings_changed)
 	btn_close.pressed.connect(close_settings)
 	visible = false
+
+
+func _on_settings_changed() -> void:
+	if chk_fullscreen:
+		chk_fullscreen.set_pressed_no_signal(SettingsManager.fullscreen)
 
 
 func open_settings() -> void:

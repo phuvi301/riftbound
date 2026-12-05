@@ -134,7 +134,8 @@ text = "Bật rung màn hình (Screenshake)"
 
 [node name="ChkFullscreen" type="CheckBox" parent="Panel/VBox"]
 layout_mode = 2
-text = "Chế độ toàn màn hình (Fullscreen)"
+button_pressed = true
+text = "Chế độ toàn màn hình (Fullscreen - F11)"
 
 [node name="HSeparator2" type="HSeparator" parent="Panel/VBox"]
 layout_mode = 2
@@ -151,7 +152,7 @@ size_flags_vertical = 3
 theme_override_font_sizes/font_size = 12
 text = "• WASD: Di chuyển   |   Chuột trái: Bắn   |   R: Nạp đạn
 • Space: Dash   |   E: Tương tác (Thang máy / Data Log / Rift)
-• M: Mở rộng Minimap   |   ESC: Menu tạm dừng"
+• M: Mở rộng Minimap   |   F11 / Alt+Enter: Toàn màn hình   |   ESC: Menu"
 
 [node name="BtnClose" type="Button" parent="Panel/VBox"]
 custom_minimum_size = Vector2(180, 40)

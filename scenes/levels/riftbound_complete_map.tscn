@@ -1,326 +1,103 @@
 [gd_scene format=3 uid="uid://ctiuofmmsiwb0"]
 
 [ext_resource type="Script" path="res://scripts/levels/riftbound_complete_map.gd" id="1_map"]
-[ext_resource type="TileSet" path="res://assets/rifttech/world/industrial_tiles.tres" id="2_tiles"]
-[ext_resource type="Texture2D" path="res://assets/rifttech/world/crate.png" id="3_crate"]
-[ext_resource type="Texture2D" path="res://assets/rifttech/world/rubble.png" id="4_rubble"]
-[ext_resource type="Texture2D" path="res://assets/rifttech/world/core_device.png" id="5_core"]
-[ext_resource type="Texture2D" path="res://assets/rifttech/world/rift.png" id="6_rift"]
-[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="7_player"]
-[ext_resource type="PackedScene" path="res://scenes/ui/hud_minimal.tscn" id="8_hud"]
-[ext_resource type="Script" uid="uid://bl884ivs5lkgi" path="res://scripts/encounter/encounter.gd" id="9_enc"]
-[ext_resource type="Script" uid="uid://c48knc08qlj3o" path="res://scripts/encounter/wave_data.gd" id="10_wave"]
-[ext_resource type="Script" uid="uid://c3mkmrbnq8xsx" path="res://scripts/encounter/wave_entry.gd" id="11_entry"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/melee_drone/melee_drone.tscn" id="12_melee"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/ranger_drone/ranger_drone.tscn" id="13_ranger"]
-[ext_resource type="PackedScene" uid="uid://3h8hgaf1jgky" path="res://scenes/enemies/brute_golem/brute_golem.tscn" id="14_brute"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/elite/elite_enemy.tscn" id="15_elite"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/guardian/guardian.tscn" id="16_boss"]
+[ext_resource type="PackedScene" path="res://scenes/lore/data_log_viewer.tscn" id="2_viewer"]
+[ext_resource type="PackedScene" path="res://scenes/ui/victory_screen.tscn" id="3_victory"]
+[ext_resource type="PackedScene" path="res://scenes/ui/defeat_screen.tscn" id="4_defeat"]
+[ext_resource type="PackedScene" path="res://scenes/ui/minimap.tscn" id="5_minimap"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="6_pause"]
+[ext_resource type="PackedScene" path="res://scenes/ui/main_menu.tscn" id="7_main_menu"]
+[ext_resource type="FontFile" path="res://assets/fonts/ChakraPetch-Bold.ttf" id="8_font_bold"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h"]
-size = Vector2(1280, 32)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_v"]
-size = Vector2(32, 768)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_crate_big"]
-size = Vector2(64, 64)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_crate_barrier"]
-size = Vector2(48, 96)
-
-[sub_resource type="Resource" id="WE_w1_melee"]
-script = ExtResource("11_entry")
-scene = ExtResource("12_melee")
-count = 3
-
-[sub_resource type="Resource" id="WE_w1_ranger"]
-script = ExtResource("11_entry")
-scene = ExtResource("13_ranger")
-count = 2
-
-[sub_resource type="Resource" id="WD_1"]
-script = ExtResource("10_wave")
-entries = Array[ExtResource("11_entry")]([SubResource("WE_w1_melee"), SubResource("WE_w1_ranger")])
-
-[sub_resource type="Resource" id="WE_w2_brute"]
-script = ExtResource("11_entry")
-scene = ExtResource("14_brute")
-
-[sub_resource type="Resource" id="WE_w2_melee"]
-script = ExtResource("11_entry")
-scene = ExtResource("12_melee")
-count = 2
-
-[sub_resource type="Resource" id="WE_w2_ranger"]
-script = ExtResource("11_entry")
-scene = ExtResource("13_ranger")
-
-[sub_resource type="Resource" id="WD_2"]
-script = ExtResource("10_wave")
-entries = Array[ExtResource("11_entry")]([SubResource("WE_w2_brute"), SubResource("WE_w2_melee"), SubResource("WE_w2_ranger")])
-
-[sub_resource type="Resource" id="WE_w3_elite"]
-script = ExtResource("11_entry")
-scene = ExtResource("15_elite")
-
-[sub_resource type="Resource" id="WE_w3_ranger"]
-script = ExtResource("11_entry")
-scene = ExtResource("13_ranger")
-count = 2
-
-[sub_resource type="Resource" id="WE_w3_melee"]
-script = ExtResource("11_entry")
-scene = ExtResource("12_melee")
-
-[sub_resource type="Resource" id="WD_3"]
-script = ExtResource("10_wave")
-entries = Array[ExtResource("11_entry")]([SubResource("WE_w3_elite"), SubResource("WE_w3_ranger"), SubResource("WE_w3_melee")])
-
-[sub_resource type="Resource" id="WE_w4_boss"]
-script = ExtResource("11_entry")
-scene = ExtResource("16_boss")
-
-[sub_resource type="Resource" id="WD_4"]
-script = ExtResource("10_wave")
-entries = Array[ExtResource("11_entry")]([SubResource("WE_w4_boss")])
-
-[node name="RiftboundCompleteMap" type="Node2D" unique_id=7386477]
+[node name="RiftboundCompleteMap" type="Node2D"]
+y_sort_enabled = true
 script = ExtResource("1_map")
 
-[node name="FloorTiles" type="TileMapLayer" parent="." unique_id=471080354]
-z_index = -5
-texture_filter = 1
-tile_set = ExtResource("2_tiles")
+[node name="Rooms" type="Node2D" parent="."]
+y_sort_enabled = true
 
-[node name="WallTiles" type="TileMapLayer" parent="." unique_id=1661923163]
-z_index = -4
-texture_filter = 1
-tile_set = ExtResource("2_tiles")
+[node name="Players" type="Node2D" parent="."]
+y_sort_enabled = true
 
-[node name="Walls" type="StaticBody2D" parent="." unique_id=768718635]
-collision_mask = 0
+[node name="Enemies" type="Node2D" parent="."]
+y_sort_enabled = true
 
-[node name="TopWall" type="CollisionShape2D" parent="Walls" unique_id=250317096]
-position = Vector2(0, -368)
-shape = SubResource("RectangleShape2D_wall_h")
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+layer = 5
 
-[node name="BottomWall" type="CollisionShape2D" parent="Walls" unique_id=1571216716]
-position = Vector2(0, 368)
-shape = SubResource("RectangleShape2D_wall_h")
+[node name="LblCurrentFloor" type="Label" parent="CanvasLayer"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -280.0
+offset_top = 14.0
+offset_right = 280.0
+offset_bottom = 42.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0, 0.86, 1, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.06, 0.1, 1)
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("8_font_bold")
+theme_override_font_sizes/font_size = 15
+text = "TẦNG 1: KHU TIẾP CẬN (5-7 PHÒNG)"
+horizontal_alignment = 1
 
-[node name="LeftWall" type="CollisionShape2D" parent="Walls" unique_id=2019443286]
-position = Vector2(-624, 0)
-shape = SubResource("RectangleShape2D_wall_v")
-
-[node name="RightWall" type="CollisionShape2D" parent="Walls" unique_id=396152107]
-position = Vector2(624, 0)
-shape = SubResource("RectangleShape2D_wall_v")
-
-[node name="Props" type="Node2D" parent="." unique_id=414756352]
-z_index = -3
-
-[node name="RiftLandmark" type="Sprite2D" parent="Props" unique_id=654025336]
-texture_filter = 1
-position = Vector2(0, -280)
-scale = Vector2(1.5, 1.5)
-texture = ExtResource("6_rift")
-
-[node name="CoreDeviceWest" type="Sprite2D" parent="Props" unique_id=2069872269]
-texture_filter = 1
-position = Vector2(-520, -280)
-texture = ExtResource("5_core")
-
-[node name="CoreDeviceEast" type="Sprite2D" parent="Props" unique_id=561346549]
-texture_filter = 1
-position = Vector2(520, -280)
-texture = ExtResource("5_core")
-
-[node name="RubbleNW" type="Sprite2D" parent="Props" unique_id=1575540200]
-texture_filter = 1
-position = Vector2(-545, -185)
-scale = Vector2(1.5, 1.5)
-texture = ExtResource("4_rubble")
-
-[node name="RubbleNE" type="Sprite2D" parent="Props" unique_id=409851435]
-texture_filter = 1
-position = Vector2(545, -185)
-scale = Vector2(1.5, 1.5)
-texture = ExtResource("4_rubble")
-flip_h = true
-
-[node name="RubbleSW" type="Sprite2D" parent="Props" unique_id=1155412012]
-texture_filter = 1
-position = Vector2(-545, 290)
-scale = Vector2(1.6, 1.6)
-texture = ExtResource("4_rubble")
-flip_v = true
-
-[node name="RubbleSE" type="Sprite2D" parent="Props" unique_id=2054075064]
-texture_filter = 1
-position = Vector2(545, 290)
-scale = Vector2(1.6, 1.6)
-texture = ExtResource("4_rubble")
-
-[node name="RubbleMidW" type="Sprite2D" parent="Props" unique_id=1384645324]
-texture_filter = 1
-position = Vector2(-210, 210)
-scale = Vector2(1.25, 1.25)
-texture = ExtResource("4_rubble")
-
-[node name="RubbleMidE" type="Sprite2D" parent="Props" unique_id=1130444149]
-texture_filter = 1
-position = Vector2(210, -210)
-scale = Vector2(1.25, 1.25)
-texture = ExtResource("4_rubble")
-flip_h = true
-
-[node name="Obstacles" type="Node2D" parent="." unique_id=671882129]
-
-[node name="CrateNW" type="StaticBody2D" parent="Obstacles" unique_id=1228779503 groups=["nav_obstacles"]]
-position = Vector2(-340, -155)
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CrateNW" unique_id=1888696289]
-shape = SubResource("RectangleShape2D_crate_big")
-
-[node name="Visual" type="Sprite2D" parent="Obstacles/CrateNW" unique_id=665139491]
-texture_filter = 1
-scale = Vector2(2, 2)
-texture = ExtResource("3_crate")
-
-[node name="CrateNE" type="StaticBody2D" parent="Obstacles" unique_id=2102261175 groups=["nav_obstacles"]]
-position = Vector2(340, -155)
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CrateNE" unique_id=799171316]
-shape = SubResource("RectangleShape2D_crate_big")
-
-[node name="Visual" type="Sprite2D" parent="Obstacles/CrateNE" unique_id=170943920]
-texture_filter = 1
-scale = Vector2(2, 2)
-texture = ExtResource("3_crate")
-
-[node name="CrateSW" type="StaticBody2D" parent="Obstacles" unique_id=1315160927 groups=["nav_obstacles"]]
-position = Vector2(-340, 155)
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CrateSW" unique_id=1318139505]
-shape = SubResource("RectangleShape2D_crate_big")
-
-[node name="Visual" type="Sprite2D" parent="Obstacles/CrateSW" unique_id=1055979992]
-texture_filter = 1
-scale = Vector2(2, 2)
-texture = ExtResource("3_crate")
-
-[node name="CrateSE" type="StaticBody2D" parent="Obstacles" unique_id=1738191258 groups=["nav_obstacles"]]
-position = Vector2(340, 155)
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CrateSE" unique_id=1118315328]
-shape = SubResource("RectangleShape2D_crate_big")
-
-[node name="Visual" type="Sprite2D" parent="Obstacles/CrateSE" unique_id=291868802]
-texture_filter = 1
-scale = Vector2(2, 2)
-texture = ExtResource("3_crate")
-
-[node name="BarrierWest" type="StaticBody2D" parent="Obstacles" unique_id=905023696 groups=["nav_obstacles"]]
-position = Vector2(-180, 0)
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/BarrierWest" unique_id=2134102061]
-shape = SubResource("RectangleShape2D_crate_barrier")
-
-[node name="CrateTop" type="Sprite2D" parent="Obstacles/BarrierWest" unique_id=1132699651]
-texture_filter = 1
-position = Vector2(0, -24)
-scale = Vector2(1.5, 1.5)
-texture = ExtResource("3_crate")
-
-[node name="CrateBottom" type="Sprite2D" parent="Obstacles/BarrierWest" unique_id=2133767548]
-texture_filter = 1
-position = Vector2(0, 24)
-scale = Vector2(1.5, 1.5)
-texture = ExtResource("3_crate")
-
-[node name="BarrierEast" type="StaticBody2D" parent="Obstacles" unique_id=1254781764 groups=["nav_obstacles"]]
-position = Vector2(180, 0)
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/BarrierEast" unique_id=1914905535]
-shape = SubResource("RectangleShape2D_crate_barrier")
-
-[node name="CrateTop" type="Sprite2D" parent="Obstacles/BarrierEast" unique_id=1859410168]
-texture_filter = 1
-position = Vector2(0, -24)
-scale = Vector2(1.5, 1.5)
-texture = ExtResource("3_crate")
-
-[node name="CrateBottom" type="Sprite2D" parent="Obstacles/BarrierEast" unique_id=360959868]
-texture_filter = 1
-position = Vector2(0, 24)
-scale = Vector2(1.5, 1.5)
-texture = ExtResource("3_crate")
-
-[node name="NavigationRegion2D" type="NavigationRegion2D" parent="." unique_id=330981956]
-
-[node name="SpawnPoints" type="Node2D" parent="." unique_id=2130392020]
-
-[node name="SpawnNorth" type="Marker2D" parent="SpawnPoints" unique_id=576729347]
-position = Vector2(0, -210)
-
-[node name="SpawnNW" type="Marker2D" parent="SpawnPoints" unique_id=179181106]
-position = Vector2(-470, -215)
-
-[node name="SpawnNE" type="Marker2D" parent="SpawnPoints" unique_id=323423993]
-position = Vector2(470, -215)
-
-[node name="SpawnSW" type="Marker2D" parent="SpawnPoints" unique_id=1646288957]
-position = Vector2(-470, 225)
-
-[node name="SpawnSE" type="Marker2D" parent="SpawnPoints" unique_id=1878602948]
-position = Vector2(470, 225)
-
-[node name="SpawnSouth" type="Marker2D" parent="SpawnPoints" unique_id=268029790]
-position = Vector2(0, 255)
-
-[node name="Player" parent="." unique_id=360298105 instance=ExtResource("7_player")]
-position = Vector2(0, 140)
-
-[node name="Enemies" type="Node2D" parent="." unique_id=120743036]
-
-[node name="Encounter" type="Node" parent="." unique_id=272006572]
-script = ExtResource("9_enc")
-waves = Array[ExtResource("10_wave")]([SubResource("WD_1"), SubResource("WD_2"), SubResource("WD_3"), SubResource("WD_4")])
-room_type = &"boss"
-spawn_points = NodePath("../SpawnPoints")
-spawn_parent = NodePath("../Enemies")
-min_spawn_distance = 200.0
-wave_delay = 1.2
-
-[node name="HUDMinimal" parent="." unique_id=1098962160 instance=ExtResource("8_hud")]
-
-[node name="DebugHUD" type="CanvasLayer" parent="." unique_id=1839356072]
-layer = 10
-
-[node name="Panel" type="PanelContainer" parent="DebugHUD" unique_id=1961510600]
-offset_left = 12.0
-offset_top = 12.0
-offset_right = 680.0
+[node name="LblObjective" type="Label" parent="CanvasLayer"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_top = 40.0
+offset_right = 300.0
 offset_bottom = 66.0
-
-[node name="VBox" type="VBoxContainer" parent="DebugHUD/Panel" unique_id=1361261535]
-layout_mode = 2
-
-[node name="HotkeysLabel" type="Label" parent="DebugHUD/Panel/VBox" unique_id=1809439672]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.65, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 13
-text = "[F1/Enter] Bắt đầu/Chơi lại 4 đợt  |  [F2] Gọi Elite  |  [F3] Gọi Boss  |  [F4] Phase Boss  |  [Tab] Vũ khí"
-
-[node name="StatusLabel" type="Label" parent="DebugHUD/Panel/VBox" unique_id=1239211596]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.28, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.06, 0.1, 1)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("8_font_bold")
 theme_override_font_sizes/font_size = 12
-text = "Sẵn sàng — nhấn F1/Enter để bắt đầu 4 đợt quái"
+text = "Mục tiêu: Tìm Thang máy xuống Tầng 2"
+horizontal_alignment = 1
+
+[node name="BtnMenu" type="Button" parent="CanvasLayer"]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -116.0
+offset_top = -40.0
+offset_right = -16.0
+offset_bottom = -12.0
+grow_horizontal = 0
+grow_vertical = 0
+focus_mode = 0
+theme_override_fonts/font = ExtResource("8_font_bold")
+theme_override_font_sizes/font_size = 12
+text = "Menu (ESC)"
+
+[node name="Minimap" parent="CanvasLayer" instance=ExtResource("5_minimap")]
+
+[node name="DataLogViewer" parent="CanvasLayer" instance=ExtResource("2_viewer")]
+visible = false
+
+[node name="VictoryScreen" parent="CanvasLayer" instance=ExtResource("3_victory")]
+visible = false
+
+[node name="DefeatScreen" parent="CanvasLayer" instance=ExtResource("4_defeat")]
+visible = false
+
+[node name="PauseMenu" parent="CanvasLayer" instance=ExtResource("6_pause")]
+visible = false
+
+[node name="FadeOverlay" type="ColorRect" parent="CanvasLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0)
+
+[node name="MainMenu" parent="CanvasLayer" instance=ExtResource("7_main_menu")]
+embedded_mode = true

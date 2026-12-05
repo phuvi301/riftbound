@@ -6,7 +6,7 @@ extends Control
 
 signal start_embedded_game()
 
-const DUNGEON_SCENE: String = "res://scenes/test/test_m3_c.tscn"
+const DUNGEON_SCENE: String = "res://scenes/levels/riftbound_complete_map.tscn"
 
 @export var embedded_mode: bool = false
 
