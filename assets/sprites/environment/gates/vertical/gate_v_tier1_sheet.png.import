@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cxd32m13dboy"
-path="res://.godot/imported/armor_bar.png-8f134d0ee1623d490c9d0aa4b0d4e8ea.ctex"
+uid="uid://d4kxjkcimydoi"
+path="res://.godot/imported/gate_v_tier1_sheet.png-8a06a4036000ccef32f3ee28ac0d6196.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/ui/hud/armor_bar.png"
-dest_files=["res://.godot/imported/armor_bar.png-8f134d0ee1623d490c9d0aa4b0d4e8ea.ctex"]
+source_file="res://assets/sprites/environment/gates/vertical/gate_v_tier1_sheet.png"
+dest_files=["res://.godot/imported/gate_v_tier1_sheet.png-8a06a4036000ccef32f3ee28ac0d6196.ctex"]
 
 [params]
 

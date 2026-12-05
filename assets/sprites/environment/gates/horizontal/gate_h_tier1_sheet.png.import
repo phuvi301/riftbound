@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bdcmxrvey6hi7"
-path="res://.godot/imported/btn_square_hover.png-9f1794753bde4629af51675b76186d17.ctex"
+uid="uid://bd1kjqw6kvwgl"
+path="res://.godot/imported/gate_h_tier1_sheet.png-15132bcf806a6d0a8b8cefa856d8c721.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/ui/hud/btn_square_hover.png"
-dest_files=["res://.godot/imported/btn_square_hover.png-9f1794753bde4629af51675b76186d17.ctex"]
+source_file="res://assets/sprites/environment/gates/horizontal/gate_h_tier1_sheet.png"
+dest_files=["res://.godot/imported/gate_h_tier1_sheet.png-15132bcf806a6d0a8b8cefa856d8c721.ctex"]
 
 [params]
 

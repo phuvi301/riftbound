@@ -278,10 +278,11 @@ func _ready() -> void:
 	if room_area:
 		room_area.body_entered.connect(_on_room_area_body_entered)
 
-	# Kết nối signal từ toàn bộ cửa con trong phòng
+	# Kết nối signal từ toàn bộ cửa con trong phòng và áp dụng cấp cổng mặc định
 	for child in doors_container.get_children():
 		if child is Door:
 			child.door_traversed.connect(_on_door_traversed)
+	_apply_doors_theme(_current_floor_num)
 
 	_update_ui()
 
@@ -376,6 +377,13 @@ func get_room_world_size() -> Vector2:
 		float(grid_max_x - grid_min_x + 1) * TILE_SIZE,
 		float(grid_max_y - grid_min_y + 1) * TILE_SIZE
 	)
+
+
+## Vùng sàn đi được bên trong tường phòng (tọa độ cục bộ của phòng).
+func get_playable_inner_rect() -> Rect2:
+	var left: float = _inner_left()
+	var top: float = _inner_top()
+	return Rect2(left, top, _inner_right() - left, _inner_bottom() - top)
 
 
 func _set_rect_collider(parent_node: Node, node_name: String, center: Vector2, rect_size: Vector2) -> void:
@@ -627,6 +635,7 @@ func configure_doors(connected_dirs: Array) -> void:
 			var is_conn: bool = (door.direction in connected_dirs)
 			door.set_connected(is_conn)
 			_sync_door_wall_alignment(door, is_conn)
+			door.configure_theme(_current_floor_num, room_type == RoomType.BOSS)
 	for dir in _corridor_nodes.keys():
 		var is_conn: bool = (dir in connected_dirs)
 		var stub: Node2D = _corridor_nodes[dir]
@@ -639,7 +648,8 @@ func configure_doors(connected_dirs: Array) -> void:
 
 
 func _sync_door_wall_alignment(door: Door, is_connected: bool) -> void:
-	# Cửa không kết nối: ẩn sprite cửa kín (để lộ tường gạch liền mạch) và đẩy barrier 48px phẳng sau mặt trong tường
+	# Cửa Đông/Tây dựng thẳng dùng spritesheet dọc; cửa không kết nối ẩn sprite để lộ tường liền mạch
+	door.rotation = 0.0
 	if door.door_sprite != null:
 		door.door_sprite.visible = is_connected
 	var outer_left: float = _outer_left()
@@ -655,6 +665,15 @@ func _sync_door_wall_alignment(door: Door, is_connected: bool) -> void:
 			door.position = Vector2(outer_left + 6.0, 0.0) if is_connected else Vector2(outer_left - 12.0, 0.0)
 		Door.Direction.EAST:
 			door.position = Vector2(outer_right - 6.0, 0.0) if is_connected else Vector2(outer_right + 12.0, 0.0)
+
+
+func _apply_doors_theme(floor_num: int) -> void:
+	if doors_container == null:
+		return
+	var is_boss: bool = (room_type == RoomType.BOSS)
+	for child in doors_container.get_children():
+		if child is Door:
+			(child as Door).configure_theme(floor_num, is_boss)
 
 
 func get_door(dir: int) -> Door:
@@ -704,6 +723,7 @@ func get_entry_spawn_position(entering_body: Node2D = null) -> Vector2:
 
 func apply_floor_theme(floor_num: int) -> void:
 	_current_floor_num = clampi(floor_num, 1, 3)
+	_apply_doors_theme(floor_num)
 	if not floor_rect:
 		return
 	var floor_tex: Texture2D = FLOOR_1_TEX
@@ -1787,6 +1807,9 @@ func _spawn_station_prop(
 	var hframes: int = int(cfg["hframes"])
 	var fps: float = float(cfg["fps"])
 	var is_solid: bool = bool(cfg.get("solid", true))
+	# Phòng Boss giữ đấu trường hoàn toàn thông thoáng cho bullet-hell: cấm mọi prop rắn có va chạm
+	if room_type == RoomType.BOSS and is_solid:
+		return null
 	var is_alarm: bool = bool(cfg.get("combat_alarm", false))
 	var phase: float = rng.randf_range(0.0, 4.0) if hframes > 1 else 0.0
 	var col_size: Vector2 = cfg.get("col_size", Vector2.ZERO)
@@ -1896,7 +1919,8 @@ func _rebuild_room_props() -> void:
 			if _current_floor_num == 2:
 				perimeter_keys.append(&"lab_tube")
 		RoomType.BOSS:
-			perimeter_keys = [&"spark_generator", &"desk_broken", &"barrel_rift", &"barrel_rift", &"crate_damaged"]
+			# Phòng Boss không đặt vật cản rắn quanh tường để giữ đấu trường bullet-hell thoáng hoàn toàn
+			perimeter_keys = []
 		_:
 			if _current_floor_num == 1:
 				perimeter_keys = [&"server_rack", &"spark_generator", &"crate_steel", &"crate_open"]
@@ -1951,8 +1975,8 @@ func _rebuild_room_props() -> void:
 				elif _is_prop_position_safe(c_pos, 22.0, placed, exclusion_pts, obstacle_pts):
 					_spawn_station_prop(&"crate_hazard", c_pos, rng, placed, &"corner")
 			else:
-				# Tầng 3 & Boss: tinh thể Rift lớn + nhỏ, hố nổ, xác drone
-				if _is_prop_position_safe(c_pos, 22.0, placed, exclusion_pts, obstacle_pts):
+				# Tầng 3 & Boss: phòng Boss chỉ đặt clutter sàn không va chạm; phòng thường Tầng 3 giữ tinh thể Rift rắn
+				if room_type != RoomType.BOSS and _is_prop_position_safe(c_pos, 22.0, placed, exclusion_pts, obstacle_pts):
 					_spawn_station_prop(&"crystal_rift", c_pos, rng, placed, &"corner")
 				var near_in := c_pos + Vector2(-signf(c_pos.x) * 34.0, -signf(c_pos.y) * 20.0)
 				_spawn_station_prop(&"crystal_rift_small" if idx % 2 == 0 else &"blast_crater", near_in, rng, placed, &"clutter")
@@ -2006,15 +2030,7 @@ func _rebuild_room_props() -> void:
 						_spawn_station_prop(canister_key, b_pos, rng, placed, &"cover")
 						barrels_placed += 1
 
-	# 5. BOSS ROOM: tối đa 4 cột pillar_bollard đối xứng (cách tường >= 3 ô, cách nhau >= 5 ô)
-	elif room_type == RoomType.BOSS:
-		var boss_pillars: Array[Vector2] = [
-			Vector2(-256.0, -112.0), Vector2(256.0, -112.0),
-			Vector2(-256.0, 128.0), Vector2(256.0, 128.0)
-		]
-		for bp in boss_pillars:
-			if _is_prop_position_safe(bp, 16.0, placed, exclusion_pts, obstacle_pts):
-				_spawn_station_prop(&"pillar_bollard", bp, rng, placed, &"cover")
+	# 5. BOSS ROOM: giữ trống hoàn toàn lòng đấu trường (0 cột/vật cản rắn) để né đạn bullet-hell
 
 
 # ==============================================================================

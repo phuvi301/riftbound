@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://0istlwm5clvq"
-path="res://.godot/imported/enemy_bolt_sheet.png-f9b119a9d4e8dd9864f3f3698246b441.ctex"
+uid="uid://bl51a324n7evr"
+path="res://.godot/imported/gate_h_tier3_sheet.png-58b8f4338b1df1450320df2be88dd09f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/projectiles/enemy_bolt/enemy_bolt_sheet.png"
-dest_files=["res://.godot/imported/enemy_bolt_sheet.png-f9b119a9d4e8dd9864f3f3698246b441.ctex"]
+source_file="res://assets/sprites/environment/gates/horizontal/gate_h_tier3_sheet.png"
+dest_files=["res://.godot/imported/gate_h_tier3_sheet.png-58b8f4338b1df1450320df2be88dd09f.ctex"]
 
 [params]
 

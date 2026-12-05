@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ce0ifnc141nsm"
-path="res://.godot/imported/muzzle_flash.png-63c2ce476d9dae9d7c4b409ffa820067.ctex"
+uid="uid://c6vfewgt47v17"
+path="res://.godot/imported/crosshair.png-73d95a4ffdbb5da60f6dddf3cb260bad.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/vfx/muzzle_flash.png"
-dest_files=["res://.godot/imported/muzzle_flash.png-63c2ce476d9dae9d7c4b409ffa820067.ctex"]
+source_file="res://assets/sprites/ui/crosshair.png"
+dest_files=["res://.godot/imported/crosshair.png-73d95a4ffdbb5da60f6dddf3cb260bad.ctex"]
 
 [params]
 

@@ -139,3 +139,11 @@ riftbound/
 ├── export_presets.cfg
 └── project.godot
 ```
+
+---
+
+## Credits & Bản quyền Asset
+
+- **Âm thanh SFX (`ui_click.wav` / `Menu.wav`, `gun_shot.wav` / `Shoot.wav`, `coin_collect.wav` / `CoinCollect.wav`):** **3booodpro** — [3booodpro's First Asset (itch.io)](https://3boood-pro.itch.io/3booodpros-first-asset)
+- **Font chữ (`ChakraPetch-Medium.ttf`, `ChakraPetch-Bold.ttf`):** SIL Open Font License 1.1 (`assets/fonts/OFL.txt`)
+

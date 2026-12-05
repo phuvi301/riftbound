@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dspjp1ggyh88r"
-path="res://.godot/imported/hp_bar.png-7f540841923085e8333c6d1cd59043bf.ctex"
+uid="uid://ca5mbd31mb6ro"
+path="res://.godot/imported/gate_v_tier2_sheet.png-013588654e8e3700d4d00adf0b5e6e56.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/ui/hud/hp_bar.png"
-dest_files=["res://.godot/imported/hp_bar.png-7f540841923085e8333c6d1cd59043bf.ctex"]
+source_file="res://assets/sprites/environment/gates/vertical/gate_v_tier2_sheet.png"
+dest_files=["res://.godot/imported/gate_v_tier2_sheet.png-013588654e8e3700d4d00adf0b5e6e56.ctex"]
 
 [params]
 

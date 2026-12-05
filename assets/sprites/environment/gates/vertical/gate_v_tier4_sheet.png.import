@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dgsftkaqcipf4"
-path="res://.godot/imported/nova_base.png-4ba45a0569ab7b463971f17316455ec3.ctex"
+uid="uid://cxgqc3xqkbqsg"
+path="res://.godot/imported/gate_v_tier4_sheet.png-d9146b2c1cd046f4a66b7116445bbef9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/player/nova_base.png"
-dest_files=["res://.godot/imported/nova_base.png-4ba45a0569ab7b463971f17316455ec3.ctex"]
+source_file="res://assets/sprites/environment/gates/vertical/gate_v_tier4_sheet.png"
+dest_files=["res://.godot/imported/gate_v_tier4_sheet.png-d9146b2c1cd046f4a66b7116445bbef9.ctex"]
 
 [params]
 

@@ -62,11 +62,19 @@ func _ready() -> void:
 	add_to_group("player")
 	_setup_multiplayer_authority()
 	call_deferred("_ensure_local_ui")
+	call_deferred("reset_physics_interpolation")
 
 
 func _ensure_local_ui() -> void:
 	if peer_id != NetworkManager.local_peer_id or not is_inside_tree():
 		return
+	if get_node_or_null("PlayerCrosshair") == null:
+		var crosshair_scene: PackedScene = load("res://scenes/ui/crosshair.tscn") as PackedScene
+		if crosshair_scene != null:
+			var crosshair_inst: Node = crosshair_scene.instantiate()
+			add_child(crosshair_inst)
+			if crosshair_inst.has_method("bind_player"):
+				crosshair_inst.bind_player(self)
 	var root_scene: Node = get_tree().current_scene
 	if root_scene == null:
 		return
@@ -136,7 +144,10 @@ func _physics_process(delta: float) -> void:
 func _rpc_sync_state(pos: Vector2, aim_rot: float, facing_left: bool, anim_name: StringName = &"idle") -> void:
 	if multiplayer.get_remote_sender_id() != peer_id:
 		return
+	var jumped_far: bool = global_position.distance_squared_to(pos) > 14400.0
 	global_position = pos
+	if jumped_far:
+		reset_physics_interpolation()
 	weapon_pivot.rotation = aim_rot
 	sprite.flip_h = facing_left
 	weapon_pivot.scale.y = -1.0 if facing_left else 1.0
@@ -146,6 +157,11 @@ func _rpc_sync_state(pos: Vector2, aim_rot: float, facing_left: bool, anim_name:
 func teleport_to(pos: Vector2) -> void:
 	global_position = pos
 	velocity = Vector2.ZERO
+	reset_physics_interpolation()
+	var cam: Camera2D = get_node_or_null("Camera2D") as Camera2D
+	if cam != null:
+		cam.reset_physics_interpolation()
+		cam.reset_smoothing()
 
 
 func _update_timers(delta: float) -> void:
@@ -296,11 +312,8 @@ func _handle_combat_input() -> void:
 	if Input.is_action_just_pressed("reload"):
 		weapon_controller.start_reload()
 
-	var wants_shoot: bool = false
-	if weapon_controller.weapon_data != null and weapon_controller.weapon_data.automatic:
-		wants_shoot = Input.is_action_pressed("shoot")
-	else:
-		wants_shoot = Input.is_action_just_pressed("shoot")
+	# Giữ nút bắn để tự động bắn / tự động bắn loạt cho mọi loại vũ khí theo đúng nhịp bắn riêng
+	var wants_shoot: bool = Input.is_action_pressed("shoot")
 
 	if wants_shoot:
 		var aim_dir: Vector2 = (get_global_mouse_position() - weapon_controller.global_position).normalized()

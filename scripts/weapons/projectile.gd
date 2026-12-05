@@ -32,6 +32,7 @@ func setup(pos: Vector2, dir: Vector2, proj_speed: float, proj_damage: float, at
 	speed = proj_speed
 	damage = proj_damage
 	team = attacker_team
+	reset_physics_interpolation()
 
 
 func _physics_process(delta: float) -> void:

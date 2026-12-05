@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dmnepi884vmr5"
-path="res://.godot/imported/minimap_panel.png-9d68d6c8c53dd12b040cbd8ec98350d7.ctex"
+uid="uid://emta4q1sft6q"
+path="res://.godot/imported/gate_h_tier4_sheet.png-0a1e679b6396a72afe4242c6a349243b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/ui/hud/minimap_panel.png"
-dest_files=["res://.godot/imported/minimap_panel.png-9d68d6c8c53dd12b040cbd8ec98350d7.ctex"]
+source_file="res://assets/sprites/environment/gates/horizontal/gate_h_tier4_sheet.png"
+dest_files=["res://.godot/imported/gate_h_tier4_sheet.png-0a1e679b6396a72afe4242c6a349243b.ctex"]
 
 [params]
 

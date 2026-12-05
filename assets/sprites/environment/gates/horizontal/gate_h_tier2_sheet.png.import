@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://be6d2ax0fw78e"
-path="res://.godot/imported/hit_impact.png-8795101c2e5280b760c070e11f2c85a2.ctex"
+uid="uid://nrrolsjugw46"
+path="res://.godot/imported/gate_h_tier2_sheet.png-cb1e332da541ad62673e0cc258a9d561.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/vfx/hit_impact.png"
-dest_files=["res://.godot/imported/hit_impact.png-8795101c2e5280b760c070e11f2c85a2.ctex"]
+source_file="res://assets/sprites/environment/gates/horizontal/gate_h_tier2_sheet.png"
+dest_files=["res://.godot/imported/gate_h_tier2_sheet.png-cb1e332da541ad62673e0cc258a9d561.ctex"]
 
 [params]
 

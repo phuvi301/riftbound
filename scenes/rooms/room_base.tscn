@@ -237,12 +237,10 @@ direction = 1
 
 [node name="DoorWest" parent="Doors" instance=ExtResource("2_door")]
 position = Vector2(-442, 0)
-rotation = 1.5708
 direction = 3
 
 [node name="DoorEast" parent="Doors" instance=ExtResource("2_door")]
 position = Vector2(442, 0)
-rotation = 1.5708
 direction = 2
 
 [node name="Props" type="Node2D" parent="."]

@@ -1,12 +1,14 @@
 [gd_scene load_steps=5 format=3 uid="uid://ci8x2vqm7k0p1"]
 
 [ext_resource type="Script" path="res://scripts/rooms/door.gd" id="1_door"]
-[ext_resource type="Texture2D" path="res://assets/sprites/environment/door_open.png" id="2_door_open"]
+[ext_resource type="Texture2D" path="res://assets/sprites/environment/gates/horizontal/gate_h_tier1_sheet.png" id="2_gate_h_t1"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_trigger"]
+resource_local_to_scene = true
 size = Vector2(100, 48)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_barrier"]
+resource_local_to_scene = true
 size = Vector2(128, 48)
 
 [node name="Door" type="Node2D"]
@@ -16,7 +18,9 @@ script = ExtResource("1_door")
 z_index = -1
 z_as_relative = false
 texture_filter = 1
-texture = ExtResource("2_door_open")
+texture = ExtResource("2_gate_h_t1")
+hframes = 4
+frame = 3
 
 [node name="StaticBody2D" type="StaticBody2D" parent="."]
 collision_mask = 0
