@@ -10,13 +10,17 @@
 [ext_resource type="FontFile" path="res://assets/fonts/ChakraPetch-Bold.ttf" id="8_font_bold"]
 
 [node name="TestM3C" type="Node2D"]
+y_sort_enabled = true
 script = ExtResource("1_m3")
 
 [node name="Rooms" type="Node2D" parent="."]
+y_sort_enabled = true
 
 [node name="Players" type="Node2D" parent="."]
+y_sort_enabled = true
 
 [node name="Enemies" type="Node2D" parent="."]
+y_sort_enabled = true
 
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
 layer = 5
@@ -71,6 +75,7 @@ theme_override_font_sizes/font_size = 11
 text = "WASD: Di chuyển | Chuột: Ngắm/Bắn | Space: Dash | R: Nạp đạn | E: Tương tác | M: Bản đồ | F1: Debug | ESC: Menu"
 
 [node name="BtnToggleUI" type="Button" parent="CanvasLayer"]
+visible = false
 anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
@@ -85,7 +90,7 @@ grow_vertical = 0
 focus_mode = 0
 theme_override_fonts/font = ExtResource("8_font_bold")
 theme_override_font_sizes/font_size = 12
-text = "Ẩn Bảng Điều Khiển (F1)"
+text = "Hiện Bảng Điều Khiển (F1)"
 
 [node name="BtnMenu" type="Button" parent="CanvasLayer"]
 anchors_preset = 3
@@ -105,13 +110,14 @@ theme_override_font_sizes/font_size = 12
 text = "Menu (ESC)"
 
 [node name="ControlPanel" type="Panel" parent="CanvasLayer"]
+visible = false
 anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -560.0
-offset_top = -272.0
+offset_top = -302.0
 offset_right = -16.0
 offset_bottom = -48.0
 grow_horizontal = 0
@@ -207,6 +213,16 @@ layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 11
 text = "Giả Lập Thua (Defeat)"
+
+[node name="HBoxCheat" type="HBoxContainer" parent="CanvasLayer/ControlPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BtnFullLoadout" type="Button" parent="CanvasLayer/ControlPanel/VBox/HBoxCheat"]
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 11
+text = "Full Súng & Module (Cheat)"
 
 [node name="LogConsole" type="RichTextLabel" parent="CanvasLayer/ControlPanel/VBox"]
 layout_mode = 2

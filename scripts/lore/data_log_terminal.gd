@@ -10,7 +10,7 @@ signal log_triggered(log_id: String, title: String, content: String)
 @export_multiline var log_content: String = "Trạm Asterion ghi nhận dị thường không-thời gian tại Khu Lõi Phản Ứng.\n\nNăng lượng từ vết nứt Rift tăng đột biến 400% chỉ trong 12 phút. Toàn bộ nỗ lực ổn định buồng từ trường đều thất bại.\n\nCảnh báo: Bức xạ Rift bắt đầu lan sang mạng điều khiển trung tâm!"
 
 @onready var trigger_area: Area2D = $TriggerArea
-@onready var lbl_prompt: Label = $LblPrompt
+@onready var lbl_prompt: WorldPrompt = $LblPrompt
 @onready var terminal_sprite: Sprite2D = $TerminalSprite
 
 var _player_nearby: Node2D = null

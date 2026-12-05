@@ -13,6 +13,8 @@ static func get_room_scene_path(r_type: int) -> String:
 			return "res://scenes/rooms/combat_room.tscn"
 		RoomBase.RoomType.ELITE:
 			return "res://scenes/rooms/elite_room.tscn"
+		RoomBase.RoomType.SHOP:
+			return "res://scenes/rooms/shop_room.tscn"
 		RoomBase.RoomType.BOSS:
 			return "res://scenes/rooms/boss_room.tscn"
 		_:

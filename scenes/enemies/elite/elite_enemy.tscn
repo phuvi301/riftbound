@@ -18,14 +18,12 @@ radius = 24.0
 script = ExtResource("2_script")
 stats = ExtResource("3_stats")
 redrawn_enemy_key = "elite"
+hp_bar_offset = Vector2(0, -68)
+hp_bar_size = Vector2(36, 4)
 
 [node name="CollisionShape2D" parent="." index="1"]
 position = Vector2(0, -15)
 shape = SubResource("CircleShape2D_elite_body")
-
-[node name="HpLabel" parent="." index="4"]
-offset_top = -54.0
-offset_bottom = -36.0
 
 [node name="Visual" type="AnimatedSprite2D" parent="." index="5"]
 

@@ -61,9 +61,17 @@ func configure_scaling(p_floor_level: int) -> void:
 	floor_level = maxi(0, p_floor_level)
 
 
+func configure_doors(connected_dirs: Array) -> void:
+	super.configure_doors(connected_dirs)
+	if auto_bake_navmesh and is_inside_tree():
+		bake_navmesh()
+
+
 func apply_floor_theme(floor_num: int) -> void:
 	super.apply_floor_theme(floor_num)
 	floor_level = maxi(1, floor_num)
+	if auto_bake_navmesh and is_inside_tree():
+		bake_navmesh()
 
 
 ## Bake lại navmesh lúc chạy: lấy vùng sàn phòng trừ các StaticBody2D trong group "nav_obstacles" thuộc phòng này.
@@ -83,10 +91,12 @@ func bake_navmesh() -> void:
 	]))
 
 	for obstacle in get_tree().get_nodes_in_group("nav_obstacles"):
+		if not is_instance_valid(obstacle) or obstacle.is_queued_for_deletion():
+			continue
 		if not is_ancestor_of(obstacle):
 			continue
 		var shape_node := obstacle.get_node_or_null("CollisionShape2D") as CollisionShape2D
-		if shape_node == null or not (shape_node.shape is RectangleShape2D):
+		if shape_node == null or shape_node.disabled or not (shape_node.shape is RectangleShape2D):
 			continue
 		var half: Vector2 = (shape_node.shape as RectangleShape2D).size * 0.5
 		source.add_obstruction_outline(PackedVector2Array([

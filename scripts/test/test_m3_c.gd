@@ -12,7 +12,9 @@ const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
 const ROOM_BASE_SCENE: PackedScene = preload("res://scenes/rooms/room_base.tscn")
 const COMBAT_ROOM_SCENE: PackedScene = preload("res://scenes/rooms/combat_room.tscn")
 const ELITE_ROOM_SCENE: PackedScene = preload("res://scenes/rooms/elite_room.tscn")
+const SHOP_ROOM_SCENE: PackedScene = preload("res://scenes/rooms/shop_room.tscn")
 const BOSS_ROOM_SCENE: PackedScene = preload("res://scenes/rooms/boss_room.tscn")
+const SHOP_STATION_SCENE: PackedScene = preload("res://scenes/items/shop_station.tscn")
 const ELEVATOR_SCENE: PackedScene = preload("res://scenes/dungeon/elevator.tscn")
 const DATA_LOG_SCENE: PackedScene = preload("res://scenes/lore/data_log_terminal.tscn")
 const RIFT_DEVICE_SCENE: PackedScene = preload("res://scenes/objective/rift_device.tscn")
@@ -63,6 +65,7 @@ const ENEMY_SCENES: Dictionary = {
 @onready var btn_next_floor: Button = $CanvasLayer/ControlPanel/VBox/HBoxCombat/BtnNextFloor
 @onready var btn_unlock_rift: Button = $CanvasLayer/ControlPanel/VBox/HBoxCombat/BtnUnlockRift
 @onready var btn_sim_defeat: Button = $CanvasLayer/ControlPanel/VBox/HBoxCombat/BtnSimDefeat
+@onready var btn_full_loadout: Button = $CanvasLayer/ControlPanel/VBox/HBoxCheat/BtnFullLoadout
 @onready var lbl_status: Label = $CanvasLayer/ControlPanel/VBox/LblStatus
 @onready var lbl_peers: Label = $CanvasLayer/ControlPanel/VBox/LblPeers
 @onready var log_console: RichTextLabel = $CanvasLayer/ControlPanel/VBox/LogConsole
@@ -89,8 +92,13 @@ func _ready() -> void:
 	btn_next_floor.pressed.connect(_on_btn_next_floor_pressed)
 	btn_unlock_rift.pressed.connect(_on_btn_unlock_rift_pressed)
 	btn_sim_defeat.pressed.connect(_on_btn_sim_defeat_pressed)
+	btn_full_loadout.pressed.connect(_on_btn_full_loadout_pressed)
 	btn_toggle_ui.pressed.connect(_on_btn_toggle_ui_pressed)
 	btn_menu.pressed.connect(func(): pause_menu.toggle_menu())
+	# Ẩn mặc định bảng debug và nút bật/tắt khỏi gameplay (dùng F1 để mở khi test)
+	control_panel.visible = false
+	btn_toggle_ui.visible = false
+	btn_toggle_ui.text = "Hiện Bảng Điều Khiển (F1)"
 
 	pause_menu.retry_requested.connect(_on_retry_run)
 	pause_menu.return_to_menu_requested.connect(_on_return_to_menu)
@@ -332,13 +340,18 @@ func _build_floor(floor_num: int, seed_val: int) -> void:
 			_active_rift_device = rift
 			rift.rift_sealed.connect(_on_rift_sealed)
 
-		# Đánh dấu vị trí Shop / Reward của A
+		# Khởi tạo Trạm Shop (ShopStation) tại tâm phòng theo tầng và seed tất định
 		if desc["has_shop_spot"]:
-			var shop_lbl := Label.new()
-			shop_lbl.text = "[VỊ TRÍ SHOP / NÂNG CẤP (A)]"
-			shop_lbl.position = Vector2(-100, -20)
-			shop_lbl.modulate = Color("#FFD700")
-			room.add_child(shop_lbl)
+			var shop_node: Node = room.get_node_or_null("ShopStation")
+			if shop_node == null:
+				shop_node = SHOP_STATION_SCENE.instantiate()
+				shop_node.name = "ShopStation"
+				if shop_node is Node2D:
+					(shop_node as Node2D).position = Vector2.ZERO
+				room.add_child(shop_node)
+			if shop_node != null and shop_node.has_method("setup"):
+				var shop_seed: int = hash("%d|%s|shop" % [dungeon_seed, String(room.room_id)])
+				shop_node.setup(current_floor, shop_seed)
 
 	_update_floor_header(descriptors.size())
 	_update_objective_text()
@@ -401,6 +414,8 @@ func _instantiate_room_for_type(r_type: int) -> RoomBase:
 			return COMBAT_ROOM_SCENE.instantiate() as RoomBase
 		RoomBase.RoomType.ELITE:
 			return ELITE_ROOM_SCENE.instantiate() as RoomBase
+		RoomBase.RoomType.SHOP:
+			return SHOP_ROOM_SCENE.instantiate() as RoomBase
 		RoomBase.RoomType.BOSS:
 			return BOSS_ROOM_SCENE.instantiate() as RoomBase
 		_:
@@ -476,8 +491,9 @@ func _spawn_room_enemies(floor_idx: int, room: RoomBase) -> void:
 	var spawn_payload: Array = []
 
 	if room.room_type == RoomBase.RoomType.BOSS:
-		# Phòng Boss Tầng 3: Rift Guardian + Guard Drones
-		spawn_payload.append({"id": _next_enemy_id(), "type": "boss", "pos": markers[0].global_position})
+		# Phòng Boss Tầng 3: Rift Guardian (mặc định tại RiftDevice / tâm phòng) + Guard Drones
+		var boss_pos: Vector2 = _active_rift_device.global_position if (_active_rift_device != null and is_instance_valid(_active_rift_device)) else room.global_position
+		spawn_payload.append({"id": _next_enemy_id(), "type": "boss", "pos": boss_pos})
 		spawn_payload.append({"id": _next_enemy_id(), "type": "ranger", "pos": markers[1].global_position})
 		spawn_payload.append({"id": _next_enemy_id(), "type": "elite_melee", "pos": markers[2].global_position})
 	elif room.room_type == RoomBase.RoomType.ELITE:
@@ -675,6 +691,8 @@ func _rpc_retry_run(new_seed: int) -> void:
 	defeat_screen.visible = false
 	_total_kills = 0
 	for p in players_container.get_children():
+		if p.has_method("reset_run_state"):
+			p.reset_run_state()
 		if p.has_method("revive"):
 			p.revive()
 	dungeon_seed = new_seed
@@ -913,6 +931,25 @@ func _on_btn_sim_defeat_pressed() -> void:
 	_trigger_defeat()
 
 
+func _on_btn_full_loadout_pressed() -> void:
+	if _local_player == null or not is_instance_valid(_local_player):
+		_log("[CHEAT] Chưa có người chơi cục bộ (hãy vào game trước)!")
+		return
+	var wc: Variant = _local_player.get("weapon_controller")
+	if wc == null or not wc.has_method("grant_all_weapons_and_modules"):
+		_log("[CHEAT] Không tìm thấy WeaponController trên người chơi cục bộ!")
+		return
+	var res: Dictionary = wc.grant_all_weapons_and_modules()
+	var w_added: int = int(res.get("weapons_added", 0))
+	var m_added: int = int(res.get("modules_added", 0))
+	var total_w: int = int(res.get("total_weapons", 0))
+	var total_m: int = int(res.get("total_modules", 0))
+	if w_added > 0 or m_added > 0:
+		_log("[CHEAT] Đã mở khóa Full Súng (+%d, %d/4) & Full Module (+%d, %d/8). Nhấn 1-4 đổi súng, Tab gắn module!" % [w_added, total_w, m_added, total_m])
+	else:
+		_log("[CHEAT] Đã sở hữu đủ Full Súng (%d/4) & Full Module (%d/8)." % [total_w, total_m])
+
+
 func _on_connection_state_changed(state: int) -> void:
 	var state_name: String = NetworkManager.ConnectionState.keys()[state]
 	lbl_status.text = "Trạng thái: %s | ID: %d | Host: %s" % [
@@ -1012,7 +1049,8 @@ func _on_network_error(msg: String) -> void:
 
 func _on_btn_toggle_ui_pressed() -> void:
 	control_panel.visible = not control_panel.visible
-	btn_toggle_ui.text = "Hiện Bảng Điều Khiển (F1)" if not control_panel.visible else "Ẩn Bảng Điều Khiển (F1)"
+	if btn_toggle_ui:
+		btn_toggle_ui.text = "Hiện Bảng Điều Khiển (F1)" if not control_panel.visible else "Ẩn Bảng Điều Khiển (F1)"
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -1020,6 +1058,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_F1:
 			_on_btn_toggle_ui_pressed()
 		elif event.keycode == KEY_ESCAPE:
+			if _local_player != null and bool(_local_player.get("is_ui_open")):
+				return
 			if not main_menu.visible and not data_log_viewer.visible and not victory_screen.visible and not defeat_screen.visible:
 				pause_menu.toggle_menu()
 				get_viewport().set_input_as_handled()

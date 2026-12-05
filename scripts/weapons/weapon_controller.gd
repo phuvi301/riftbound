@@ -10,6 +10,7 @@ signal modules_changed
 
 @export var weapon_data: WeaponData
 @export var loadout_weapons: Array[WeaponData] = []
+@export var unlock_all_weapons_on_start: bool = false
 @export var projectile_scene: PackedScene
 @export var muzzle_point: Marker2D
 @export var weapon_sprite: Sprite2D
@@ -20,6 +21,26 @@ var modules: Dictionary = {
 	ModuleData.SlotType.CORE: null,
 	ModuleData.SlotType.TRIGGER: null,
 }
+var owned_modules: Array[ModuleData] = []
+
+const DEFAULT_WEAPON_PATH: String = "res://resources/weapons/pistol.tres"
+const ALL_WEAPON_PATHS: Array[String] = [
+	"res://resources/weapons/pistol.tres",
+	"res://resources/weapons/shotgun.tres",
+	"res://resources/weapons/rifle.tres",
+	"res://resources/weapons/burst_rifle.tres",
+]
+const ALL_MODULE_PATHS: Array[String] = [
+	"res://resources/modules/barrel_choke.tres",
+	"res://resources/modules/barrel_heavy.tres",
+	"res://resources/modules/mag_extended.tres",
+	"res://resources/modules/mag_quick.tres",
+	"res://resources/modules/core_energy.tres",
+	"res://resources/modules/core_pierce.tres",
+	"res://resources/modules/trigger_burst.tres",
+	"res://resources/modules/trigger_rapid.tres",
+]
+const MAX_LOADOUT_WEAPONS: int = 4
 
 var current_weapon_index: int = 0
 var current_ammo: int = 0
@@ -35,23 +56,38 @@ var _burst_aim_dir: Vector2 = Vector2.RIGHT
 
 func _ready() -> void:
 	if loadout_weapons.is_empty():
-		var paths: Array[String] = [
-			"res://resources/weapons/pistol.tres",
-			"res://resources/weapons/shotgun.tres",
-			"res://resources/weapons/rifle.tres",
-			"res://resources/weapons/burst_rifle.tres",
-		]
-		for p: String in paths:
-			var w: WeaponData = load(p) as WeaponData
-			if w != null:
-				loadout_weapons.append(w)
+		_init_default_loadout()
+	else:
+		# Sao chép tài nguyên để không làm thay đổi file .tres gốc khi nâng cấp
+		for i: int in range(loadout_weapons.size()):
+			if loadout_weapons[i] != null:
+				loadout_weapons[i] = loadout_weapons[i].duplicate() as WeaponData
 
-	if weapon_data == null and not loadout_weapons.is_empty():
+	if not loadout_weapons.is_empty():
+		current_weapon_index = 0
 		weapon_data = loadout_weapons[0]
+	elif weapon_data != null:
+		weapon_data = weapon_data.duplicate() as WeaponData
+		loadout_weapons.append(weapon_data)
+		current_weapon_index = 0
+
 	if projectile_scene == null:
 		projectile_scene = load("res://scenes/weapons/projectile.tscn") as PackedScene
 
 	equip_weapon(weapon_data)
+
+
+func _init_default_loadout() -> void:
+	loadout_weapons.clear()
+	var paths: Array[String] = []
+	if unlock_all_weapons_on_start:
+		paths.assign(ALL_WEAPON_PATHS)
+	else:
+		paths.append(DEFAULT_WEAPON_PATH)
+	for p: String in paths:
+		var w: WeaponData = load(p) as WeaponData
+		if w != null:
+			loadout_weapons.append(w.duplicate() as WeaponData)
 
 
 func _process(delta: float) -> void:
@@ -72,25 +108,158 @@ func _process(delta: float) -> void:
 func switch_weapon(index: int) -> void:
 	if loadout_weapons.is_empty():
 		return
-	var wrapped: int = posmod(index, loadout_weapons.size())
-	if wrapped == current_weapon_index and weapon_data == loadout_weapons[wrapped]:
+	if index < 0 or index >= loadout_weapons.size():
+		return
+	if index == current_weapon_index and weapon_data == loadout_weapons[index]:
 		return
 	if weapon_data != null:
 		_ammo_per_weapon[weapon_data.id] = current_ammo
-	current_weapon_index = wrapped
-	equip_weapon(loadout_weapons[wrapped])
+	current_weapon_index = index
+	equip_weapon(loadout_weapons[index])
 
 
 func switch_weapon_delta(step: int) -> void:
-	switch_weapon(current_weapon_index + step)
+	if loadout_weapons.size() <= 1:
+		return
+	var wrapped: int = posmod(current_weapon_index + step, loadout_weapons.size())
+	switch_weapon(wrapped)
+
+
+func has_weapon(id: StringName) -> bool:
+	for w: WeaponData in loadout_weapons:
+		if w != null and w.id == id:
+			return true
+	return false
+
+
+func add_weapon(w: WeaponData) -> bool:
+	if w == null or has_weapon(w.id) or loadout_weapons.size() >= MAX_LOADOUT_WEAPONS:
+		return false
+	var copy: WeaponData = w.duplicate() as WeaponData
+	loadout_weapons.append(copy)
+	switch_weapon(loadout_weapons.size() - 1)
+	return true
+
+
+func overclock_weapon(idx: int) -> WeaponData:
+	if idx < 0 or idx >= loadout_weapons.size():
+		return null
+	var base_weapon: WeaponData = loadout_weapons[idx]
+	if base_weapon == null:
+		return null
+	var upgraded: WeaponData = base_weapon.duplicate() as WeaponData
+	upgraded.damage = maxf(1.0, upgraded.damage * 1.2)
+	upgraded.magazine_size = maxi(upgraded.magazine_size + 1, int(ceil(float(upgraded.magazine_size) * 1.15)))
+	if upgraded.display_name.ends_with(" MK-II"):
+		upgraded.display_name = upgraded.display_name.trim_suffix(" MK-II") + " MK-III"
+	elif upgraded.display_name.ends_with(" MK-III"):
+		upgraded.display_name = upgraded.display_name.trim_suffix(" MK-III") + " MK-IV"
+	elif not upgraded.display_name.ends_with(" MK-IV"):
+		upgraded.display_name += " MK-II"
+	loadout_weapons[idx] = upgraded
+
+	if idx == current_weapon_index:
+		weapon_data = upgraded
+		is_reloading = false
+		_burst_shots_left = 0
+		var max_mag: int = get_effective_magazine_size()
+		current_ammo = max_mag
+		_ammo_per_weapon[upgraded.id] = current_ammo
+		weapon_changed.emit(upgraded.display_name)
+		ammo_changed.emit(current_ammo, max_mag)
+	else:
+		_ammo_per_weapon.erase(upgraded.id)
+		if weapon_data != null:
+			weapon_changed.emit(weapon_data.display_name)
+	return upgraded
+
+
+func has_owned_module(id: StringName) -> bool:
+	for mod: ModuleData in owned_modules:
+		if mod != null and mod.id == id:
+			return true
+	for equipped: ModuleData in modules.values():
+		if equipped != null and equipped.id == id:
+			return true
+	return false
+
+
+func add_owned_module(mod: ModuleData) -> bool:
+	if mod == null:
+		return false
+	for existing: ModuleData in owned_modules:
+		if existing != null and existing.id == mod.id:
+			return false
+	owned_modules.append(mod)
+	modules_changed.emit()
+	return true
+
+
+## Mở khóa toàn bộ vũ khí và module cho chế độ thử nghiệm (an toàn khi gọi lặp lại).
+func grant_all_weapons_and_modules() -> Dictionary:
+	var weapons_added: int = 0
+	var modules_added: int = 0
+
+	for path: String in ALL_WEAPON_PATHS:
+		if loadout_weapons.size() >= MAX_LOADOUT_WEAPONS:
+			break
+		var w: WeaponData = load(path) as WeaponData
+		if w != null and not has_weapon(w.id):
+			loadout_weapons.append(w.duplicate() as WeaponData)
+			weapons_added += 1
+
+	for path: String in ALL_MODULE_PATHS:
+		var m: ModuleData = load(path) as ModuleData
+		if m != null and not has_owned_module(m.id):
+			owned_modules.append(m)
+			modules_added += 1
+
+	var equipped_now: bool = false
+	if weapon_data == null and not loadout_weapons.is_empty():
+		current_weapon_index = 0
+		equip_weapon(loadout_weapons[0])
+		equipped_now = true
+
+	if not equipped_now and weapon_data != null:
+		weapon_changed.emit(weapon_data.display_name)
+		ammo_changed.emit(current_ammo, get_effective_magazine_size())
+	modules_changed.emit()
+
+	return {
+		"weapons_added": weapons_added,
+		"modules_added": modules_added,
+		"total_weapons": loadout_weapons.size(),
+		"total_modules": owned_modules.size(),
+	}
+
+
+func reset_loadout() -> void:
+	owned_modules.clear()
+	for slot_key: Variant in modules.keys():
+		modules[slot_key] = null
+	_ammo_per_weapon.clear()
+	is_reloading = false
+	_burst_shots_left = 0
+	_fire_cooldown = 0.0
+	_reload_timer = 0.0
+	_init_default_loadout()
+	current_weapon_index = 0
+	if not loadout_weapons.is_empty():
+		equip_weapon(loadout_weapons[0])
+	modules_changed.emit()
 
 
 func equip_weapon(new_weapon: WeaponData) -> void:
 	weapon_data = new_weapon
 	if weapon_data == null:
 		return
-	if weapon_sprite != null and weapon_data.sprite_texture != null:
-		weapon_sprite.texture = weapon_data.sprite_texture
+	if weapon_sprite != null:
+		if weapon_data.sprite_texture != null:
+			weapon_sprite.texture = weapon_data.sprite_texture
+		weapon_sprite.scale = weapon_data.hand_scale
+		weapon_sprite.position = weapon_data.hand_offset
+	if muzzle_point != null:
+		muzzle_point.position = weapon_data.muzzle_offset
 	is_reloading = false
 	_burst_shots_left = 0
 	var max_mag: int = get_effective_magazine_size()
@@ -105,6 +274,14 @@ func equip_weapon(new_weapon: WeaponData) -> void:
 func equip_module(module: ModuleData) -> ModuleData:
 	if module == null:
 		return null
+	# Đảm bảo module đã gắn cũng có mặt trong kho sở hữu của lượt chơi
+	var already_in_owned: bool = false
+	for existing: ModuleData in owned_modules:
+		if existing != null and existing.id == module.id:
+			already_in_owned = true
+			break
+	if not already_in_owned:
+		owned_modules.append(module)
 	var previous: ModuleData = modules.get(module.slot_type, null)
 	modules[module.slot_type] = module
 	var max_mag: int = get_effective_magazine_size()

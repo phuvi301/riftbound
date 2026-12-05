@@ -63,6 +63,7 @@ script = ExtResource("e_wave")
 entries = Array[ExtResource("e_entry")]([SubResource("WE_brute1"), SubResource("WE_elite1")])
 
 [node name="TestArenaA" type="Node2D" unique_id=1358108506]
+y_sort_enabled = true
 script = ExtResource("1_arena")
 
 [node name="Floor" type="Polygon2D" parent="." unique_id=1766531154]
@@ -71,6 +72,7 @@ color = Color(0.08, 0.11, 0.16, 1)
 polygon = PackedVector2Array(-320, -200, 320, -200, 320, 200, -320, 200)
 
 [node name="Walls" type="Node2D" parent="." unique_id=129470347]
+y_sort_enabled = true
 
 [node name="WallTop" type="StaticBody2D" parent="Walls" unique_id=1421793220]
 position = Vector2(0, -190)
@@ -191,6 +193,7 @@ position = Vector2(-250, -130)
 position = Vector2(-250, 130)
 
 [node name="Enemies" type="Node2D" parent="." unique_id=1558900080]
+y_sort_enabled = true
 
 [node name="Encounter" type="Node" parent="." unique_id=444974361]
 script = ExtResource("e_enc")

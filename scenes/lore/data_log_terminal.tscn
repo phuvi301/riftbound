@@ -1,22 +1,25 @@
-[gd_scene load_steps=5 format=3 uid="uid://cxq6p3o2wlb1m"]
+[gd_scene load_steps=6 format=3 uid="uid://cxq6p3o2wlb1m"]
 
 [ext_resource type="Script" path="res://scripts/lore/data_log_terminal.gd" id="1_terminal"]
 [ext_resource type="Texture2D" path="res://assets/sprites/environment/data_log_terminal.png" id="2_term"]
+[ext_resource type="Script" path="res://scripts/ui/world_prompt.gd" id="3_world_prompt"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_range"]
 radius = 52.0
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_solid"]
-size = Vector2(36, 36)
+size = Vector2(32, 14)
 
 [node name="DataLogTerminal" type="Node2D"]
 script = ExtResource("1_terminal")
 
 [node name="TerminalSprite" type="Sprite2D" parent="."]
+position = Vector2(0, -24)
 texture_filter = 1
 texture = ExtResource("2_term")
 
 [node name="SolidBody" type="StaticBody2D" parent="."]
+position = Vector2(0, -8)
 collision_layer = 1
 collision_mask = 0
 
@@ -24,19 +27,20 @@ collision_mask = 0
 shape = SubResource("RectangleShape2D_solid")
 
 [node name="TriggerArea" type="Area2D" parent="."]
+position = Vector2(0, -12)
 collision_layer = 0
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TriggerArea"]
 shape = SubResource("CircleShape2D_range")
 
-[node name="LblPrompt" type="Label" parent="."]
+[node name="LblPrompt" type="PanelContainer" parent="."]
 visible = false
-offset_left = -80.0
-offset_top = -54.0
-offset_right = 80.0
-offset_bottom = -31.0
-theme_override_font_sizes/font_size = 11
+z_index = 20
+texture_filter = 2
+scale = Vector2(0.5, 0.5)
+mouse_filter = 2
+script = ExtResource("3_world_prompt")
 text = "[E] Đọc dữ liệu"
-horizontal_alignment = 1
-vertical_alignment = 1
+anchor_position = Vector2(0, -51)
+accent_color = Color(0.239, 0.878, 0.98, 1)

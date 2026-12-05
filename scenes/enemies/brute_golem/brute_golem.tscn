@@ -22,6 +22,8 @@ dash_speed = 430.0
 hit_knockback = 260.0
 telegraph_width = 44.0
 redrawn_enemy_key = "golem"
+hp_bar_offset = Vector2(0, -64)
+hp_bar_size = Vector2(36, 4)
 stats = ExtResource("4_stats")
 
 [node name="CollisionShape2D" parent="." index="1" unique_id=255961209]

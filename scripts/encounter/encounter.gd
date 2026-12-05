@@ -23,6 +23,8 @@ enum State { IDLE, RUNNING, CLEARED }
 @export var room_type: StringName = &"combat"
 ## Node chứa các Marker2D điểm spawn.
 @export var spawn_points: NodePath
+## Điểm spawn ưu tiên cho Boss (tùy chọn; mặc định ưu tiên RiftDevice rồi tới tâm phòng).
+@export var boss_spawn_point: NodePath
 ## Node nhận quái vừa spawn (mặc định: node cha của Encounter).
 @export var spawn_parent: NodePath
 ## Node chứa các Marker2D vị trí rơi thưởng sau khi dọn phòng (tùy chọn, vd. RoomBase/SpawnPoints/RewardSpawns).
@@ -164,6 +166,9 @@ func _spawn_one(entry: WaveEntry) -> void:
 	var enemy := _instantiate_enemy(entry.scene, node_name, spawn_pos, entry.elite, floor_num, player_count)
 	if enemy == null:
 		return
+	if enemy is GuardianBoss or enemy.is_in_group("bosses"):
+		spawn_pos = _get_boss_spawn_position()
+		enemy.global_position = spawn_pos
 	var scene_path := entry.scene.resource_path
 	if _is_online_host() and not scene_path.is_empty():
 		rpc("_rpc_spawn_enemy", scene_path, node_name, spawn_pos, entry.elite, floor_num, player_count)
@@ -429,6 +434,22 @@ func _get_markers_from(path: NodePath) -> Array[Marker2D]:
 		if child is Marker2D:
 			out.append(child)
 	return out
+
+
+func _get_boss_spawn_position() -> Vector2:
+	var room := get_parent()
+	if room != null:
+		var rift := room.get_node_or_null("RiftDevice") as Node2D
+		if rift != null:
+			return rift.global_position
+	if not boss_spawn_point.is_empty():
+		var custom_pt := get_node_or_null(boss_spawn_point) as Node2D
+		if custom_pt != null:
+			return custom_pt.global_position
+	if room is Node2D:
+		return (room as Node2D).global_position
+	var p := _get_spawn_parent()
+	return (p as Node2D).global_position if p is Node2D else Vector2.ZERO
 
 
 func _pick_spawn_position() -> Vector2:

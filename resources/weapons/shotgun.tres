@@ -19,3 +19,6 @@ burst_interval = 0.08
 energy_cost = 0.0
 automatic = false
 sprite_texture = ExtResource("2_tex")
+hand_scale = Vector2(0.62, 0.62)
+hand_offset = Vector2(11.0, 2.5)
+muzzle_offset = Vector2(21.5, -1.0)

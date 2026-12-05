@@ -6,8 +6,8 @@
 script = ExtResource("1_stats")
 id = &"elite_enemy"
 display_name = "Elite Stalker"
-max_health = 320.0
-armor = 4.0
+max_health = 175.0
+armor = 1.0
 move_speed = 95.0
 detect_range = 320.0
 lose_range = 480.0

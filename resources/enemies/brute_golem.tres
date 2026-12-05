@@ -6,8 +6,8 @@
 script = ExtResource("1_stats")
 id = &"brute_golem"
 display_name = "Brute Golem"
-max_health = 260.0
-armor = 3.0
+max_health = 130.0
+armor = 1.0
 move_speed = 55.0
 detect_range = 260.0
 lose_range = 380.0

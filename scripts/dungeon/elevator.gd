@@ -16,7 +16,7 @@ const TEX_LOCKED: Texture2D = preload("res://assets/sprites/environment/elevator
 
 @onready var trigger_area: Area2D = $TriggerArea
 @onready var platform_sprite: Sprite2D = $PlatformSprite
-@onready var lbl_prompt: Label = $LblPrompt
+@onready var lbl_prompt: WorldPrompt = $LblPrompt
 
 var _player_in_zone: Node2D = null
 
@@ -41,7 +41,7 @@ func _trigger_transition() -> void:
 		AudioManager.play_sfx("elevator")
 		floor_transition_triggered.emit(target_floor)
 	else:
-		lbl_prompt.text = "Chờ Host kích hoạt thang máy..."
+		lbl_prompt.set_prompt("Chờ Host kích hoạt thang máy...", WorldPrompt.ACCENT_GOLD)
 
 
 func _update_visuals() -> void:
@@ -52,7 +52,10 @@ func _update_visuals() -> void:
 		platform_sprite.texture = TEX_ACTIVE if is_active else TEX_LOCKED
 
 	if lbl_prompt:
-		lbl_prompt.text = "THANG MÁY TẦNG %d\n[E] Kích hoạt" % target_floor if is_active else "THANG MÁY [KHÓA]"
+		if is_active:
+			lbl_prompt.set_prompt("THANG MÁY TẦNG %d\n[E] Kích hoạt" % target_floor, WorldPrompt.ACCENT_CYAN)
+		else:
+			lbl_prompt.set_prompt("THANG MÁY [KHÓA]", WorldPrompt.ACCENT_LOCKED)
 		lbl_prompt.visible = is_active and (_player_in_zone != null)
 
 

@@ -6,9 +6,11 @@ extends Node
 
 signal damaged(final_amount: float, hit_info: Dictionary)
 signal hp_changed(current_hp: float, max_hp: float)
+signal armor_changed(current_armor: float, max_armor: float)
 signal died(hit_info: Dictionary)
 
 @export var max_hp: float = 100.0
+@export var max_armor: float = 0.0
 @export var armor: float = 0.0
 @export var team: StringName = &"enemy"
 @export var invulnerable_duration: float = 0.0
@@ -25,6 +27,8 @@ const MAX_TRACKED_HITS: int = 32
 func _ready() -> void:
 	add_to_group("damageable")
 	current_hp = max_hp
+	if max_armor < armor:
+		max_armor = armor
 
 
 func _process(delta: float) -> void:
@@ -81,9 +85,19 @@ func heal(amount: float) -> void:
 	hp_changed.emit(current_hp, max_hp)
 
 
+func restore_armor(amount: float) -> void:
+	if is_dead or amount <= 0.0:
+		return
+	armor = minf(max_armor, armor + amount)
+	armor_changed.emit(armor, max_armor)
+
+
 func reset_hp() -> void:
 	is_dead = false
 	_invuln_timer = 0.0
 	_recent_hit_ids.clear()
 	current_hp = max_hp
+	if max_armor > 0.0:
+		armor = max_armor
 	hp_changed.emit(current_hp, max_hp)
+	armor_changed.emit(armor, max_armor)

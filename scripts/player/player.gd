@@ -26,9 +26,18 @@ signal scrap_changed(new_amount: int)
 @onready var weapon_pivot: Node2D = $WeaponPivot
 @onready var weapon_controller: WeaponController = $WeaponPivot/WeaponController
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
+@onready var hurtbox: Area2D = get_node_or_null("Hurtbox") as Area2D
+@onready var hurtbox_shape: CollisionShape2D = get_node_or_null("Hurtbox/CollisionShape2D") as CollisionShape2D
 
 var scrap: int = 0
 var is_ui_open: bool = false
+var _base_max_hp: float = 100.0
+var _base_max_armor: float = 5.0
+var _base_armor: float = 5.0
+var _base_move_speed: float = 240.0
+var _base_dash_cooldown: float = 1.2
+var _base_pulse_cooldown: float = 4.0
+var _base_pulse_damage: float = 15.0
 var _is_dashing: bool = false
 var _is_pulse_dash: bool = false
 var _dash_timer: float = 0.0
@@ -41,6 +50,13 @@ const SYNC_INTERVAL: float = 0.05 # 20 Hz
 
 
 func _ready() -> void:
+	_base_max_hp = damageable.max_hp
+	_base_max_armor = damageable.max_armor
+	_base_armor = damageable.armor
+	_base_move_speed = move_speed
+	_base_dash_cooldown = dash_cooldown
+	_base_pulse_cooldown = pulse_dash_cooldown
+	_base_pulse_damage = pulse_dash_damage
 	damageable.damaged.connect(_on_damaged)
 	damageable.died.connect(_on_died)
 	add_to_group("player")
@@ -184,7 +200,8 @@ func _restore_coop_tint() -> void:
 
 
 func _aim_at_mouse() -> void:
-	var aim_vec: Vector2 = get_global_mouse_position() - global_position
+	var aim_origin: Vector2 = weapon_pivot.global_position if weapon_pivot != null else global_position
+	var aim_vec: Vector2 = get_global_mouse_position() - aim_origin
 	if aim_vec.length_squared() > 0.001:
 		weapon_pivot.rotation = aim_vec.angle()
 		var facing_left: bool = aim_vec.x < 0.0
@@ -232,7 +249,8 @@ func _start_pulse_dash(input_dir: Vector2) -> void:
 
 
 func _trigger_pulse_burst() -> void:
-	VfxOneShot.spawn(get_tree(), &"pulse_burst", global_position, 0.0, 1.4)
+	var burst_vfx_pos: Vector2 = weapon_pivot.global_position if weapon_pivot != null else global_position
+	VfxOneShot.spawn(get_tree(), &"pulse_burst", burst_vfx_pos, 0.0, 1.4)
 	for node: Node in get_tree().get_nodes_in_group("damageable"):
 		var d: Damageable = node as Damageable
 		if d == null or d.is_dead or d.team == &"player":
@@ -296,6 +314,80 @@ func add_scrap(amount: int) -> void:
 	scrap_changed.emit(scrap)
 
 
+func add_armor(amount: int) -> void:
+	if amount == 0 or damageable == null:
+		return
+	damageable.armor = clampf(damageable.armor + float(amount), 0.0, damageable.max_armor)
+	damageable.armor_changed.emit(damageable.armor, damageable.max_armor)
+
+
+func add_max_armor(amount: int) -> void:
+	if amount == 0 or damageable == null:
+		return
+	damageable.max_armor = maxf(0.0, damageable.max_armor + float(amount))
+	if amount > 0:
+		damageable.armor = minf(damageable.max_armor, damageable.armor + float(amount))
+	else:
+		damageable.armor = minf(damageable.max_armor, damageable.armor)
+	damageable.armor_changed.emit(damageable.armor, damageable.max_armor)
+
+
+func add_max_hp(amount: int) -> void:
+	if amount == 0 or damageable == null:
+		return
+	damageable.max_hp = maxf(1.0, damageable.max_hp + float(amount))
+	if amount > 0:
+		damageable.current_hp = minf(damageable.max_hp, damageable.current_hp + float(amount))
+	else:
+		damageable.current_hp = minf(damageable.max_hp, damageable.current_hp)
+	damageable.hp_changed.emit(damageable.current_hp, damageable.max_hp)
+
+
+func apply_thruster_servo() -> void:
+	move_speed *= 1.12
+	dash_cooldown = maxf(0.5, dash_cooldown * 0.85)
+	_dash_cooldown_timer = minf(_dash_cooldown_timer, dash_cooldown)
+	dash_cooldown_changed.emit(_dash_cooldown_timer, dash_cooldown)
+
+
+func apply_pulse_capacitor() -> void:
+	pulse_dash_damage += 10.0
+	pulse_dash_cooldown = maxf(1.5, pulse_dash_cooldown * 0.80)
+	_pulse_cooldown_timer = minf(_pulse_cooldown_timer, pulse_dash_cooldown)
+	pulse_dash_cooldown_changed.emit(_pulse_cooldown_timer, pulse_dash_cooldown)
+
+
+func reset_run_state() -> void:
+	scrap = 0
+	is_ui_open = false
+	move_speed = _base_move_speed
+	dash_cooldown = _base_dash_cooldown
+	pulse_dash_cooldown = _base_pulse_cooldown
+	pulse_dash_damage = _base_pulse_damage
+	_dash_cooldown_timer = 0.0
+	_pulse_cooldown_timer = 0.0
+	_is_dashing = false
+	_is_pulse_dash = false
+	if damageable != null:
+		damageable.max_hp = _base_max_hp
+		damageable.max_armor = _base_max_armor
+		damageable.armor = _base_armor
+		damageable.reset_hp()
+	_set_hurtbox_enabled(true)
+	if weapon_controller != null:
+		weapon_controller.reset_loadout()
+	scrap_changed.emit(scrap)
+	dash_cooldown_changed.emit(0.0, dash_cooldown)
+	pulse_dash_cooldown_changed.emit(0.0, pulse_dash_cooldown)
+
+
+func _set_hurtbox_enabled(enabled: bool) -> void:
+	if hurtbox != null:
+		hurtbox.set_deferred("monitorable", enabled)
+	if hurtbox_shape != null:
+		hurtbox_shape.set_deferred("disabled", not enabled)
+
+
 func _on_damaged(_final_amount: float, _hit_info: Dictionary) -> void:
 	if not damageable.is_dead:
 		_hurt_anim_timer = 0.16
@@ -306,6 +398,7 @@ func _on_damaged(_final_amount: float, _hit_info: Dictionary) -> void:
 func _on_died(_hit_info: Dictionary) -> void:
 	velocity = Vector2.ZERO
 	weapon_pivot.visible = false
+	_set_hurtbox_enabled(false)
 	_play_anim(&"death")
 	sprite.modulate = Color(0.65, 0.65, 0.7, 0.85)
 
@@ -313,7 +406,11 @@ func _on_died(_hit_info: Dictionary) -> void:
 func revive() -> void:
 	damageable.is_dead = false
 	damageable.current_hp = damageable.max_hp
+	if damageable.max_armor > 0.0:
+		damageable.armor = damageable.max_armor
 	damageable.hp_changed.emit(damageable.current_hp, damageable.max_hp)
+	damageable.armor_changed.emit(damageable.armor, damageable.max_armor)
+	_set_hurtbox_enabled(true)
 	weapon_pivot.visible = true
 	_play_anim(&"idle")
 	_setup_multiplayer_authority()
