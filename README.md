@@ -66,6 +66,19 @@ Dự án đã cấu hình sẵn `export_presets.cfg` với 2 preset (`Windows De
    Godot.exe --headless --path . --export-release "Windows Desktop" "builds/windows/Riftbound.exe"
    ```
 
+### Build & Phát hành tự động bằng GitHub Actions (CI/CD)
+
+Workflow `.github/workflows/release.yml` tự động cài Godot `4.7.2-stable`, export bản **Windows** và **Linux**, kiểm thử headless, nén thành file `.zip` (`Riftbound-Windows-x86_64.zip`, `Riftbound-Linux-x86_64.zip`) kèm `SHA256SUMS.txt` và đăng lên **GitHub Releases**:
+
+- **Tự động khi đẩy tag phiên bản (`v*`):**
+  ```bash
+  git tag v1.0.0
+  git push origin v1.0.0
+  ```
+- **Chạy thủ công trên GitHub:** Vào tab **Actions** → chọn **Build & Release RIFTBOUND** → **Run workflow**:
+  - Nhập `release_tag` (vd: `v1.0.0`) để tạo/cập nhật GitHub Release ngay.
+  - Để trống `release_tag` nếu chỉ muốn build thử và tải file `.zip` ở mục **Artifacts**.
+
 ---
 
 ## Hướng dẫn điều khiển

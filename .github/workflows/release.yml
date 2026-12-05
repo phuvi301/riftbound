@@ -1,0 +1,174 @@
+name: Build & Release RIFTBOUND
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Tag phát hành (vd: v1.0.0). Để trống nếu chỉ muốn build & tải Artifact.'
+        required: false
+        default: ''
+        type: string
+      prerelease:
+        description: 'Đánh dấu là bản Pre-release'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: 4.7.2
+  GODOT_FLAVOR: stable
+  EXPORT_NAME: Riftbound
+
+jobs:
+  build-and-release:
+    name: Export Windows & Linux
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache Godot editor and export templates
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/bin/godot
+            ~/.local/share/godot/export_templates/4.7.2.stable
+          key: godot-4.7.2-stable-win-linux-v1
+
+      - name: Install Godot 4.7.2 & Windows/Linux export templates
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          BASE_URL="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_FLAVOR}"
+
+          mkdir -p "$HOME/.local/bin" "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_FLAVOR}"
+
+          echo "Downloading Godot ${GODOT_VERSION}-${GODOT_FLAVOR} Linux editor..."
+          curl -fSL --retry 3 -o /tmp/godot.zip "${BASE_URL}/Godot_v${GODOT_VERSION}-${GODOT_FLAVOR}_linux.x86_64.zip"
+          unzip -o /tmp/godot.zip -d /tmp/godot_bin
+          mv "/tmp/godot_bin/Godot_v${GODOT_VERSION}-${GODOT_FLAVOR}_linux.x86_64" "$HOME/.local/bin/godot"
+          chmod +x "$HOME/.local/bin/godot"
+          rm -rf /tmp/godot.zip /tmp/godot_bin
+
+          echo "Downloading export templates..."
+          curl -fSL --retry 3 -o /tmp/templates.tpz "${BASE_URL}/Godot_v${GODOT_VERSION}-${GODOT_FLAVOR}_export_templates.tpz"
+          unzip -o -j /tmp/templates.tpz \
+            "templates/version.txt" \
+            "templates/icudt_godot.dat" \
+            "templates/windows_debug_x86_64.exe" \
+            "templates/windows_debug_x86_64_console.exe" \
+            "templates/windows_release_x86_64.exe" \
+            "templates/windows_release_x86_64_console.exe" \
+            "templates/linux_debug.x86_64" \
+            "templates/linux_release.x86_64" \
+            -d "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_FLAVOR}"
+          rm -f /tmp/templates.tpz
+
+      - name: Verify Godot installation
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          godot --version
+          ls -lh "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_FLAVOR}"
+
+      - name: Import project resources
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          godot --headless --path . --import
+
+      - name: Export Windows Desktop release
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$PATH"
+          mkdir -p builds/windows
+          godot --headless --path . --export-release "Windows Desktop" "builds/windows/${EXPORT_NAME}.exe"
+          test -s "builds/windows/${EXPORT_NAME}.exe"
+
+      - name: Export Linux release
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$PATH"
+          mkdir -p builds/linux
+          godot --headless --path . --export-release "Linux" "builds/linux/${EXPORT_NAME}.x86_64"
+          chmod +x "builds/linux/${EXPORT_NAME}.x86_64"
+          test -s "builds/linux/${EXPORT_NAME}.x86_64"
+
+      - name: Smoke-test Linux build (headless)
+        run: |
+          set -euo pipefail
+          ./builds/linux/${EXPORT_NAME}.x86_64 --headless --quit-after 30
+
+      - name: Package release archives (.zip)
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+
+          cp README.md builds/windows/README.md
+          (cd builds/windows && zip -r "../../dist/${EXPORT_NAME}-Windows-x86_64.zip" "${EXPORT_NAME}.exe" README.md)
+
+          cp README.md builds/linux/README.md
+          (cd builds/linux && zip -r "../../dist/${EXPORT_NAME}-Linux-x86_64.zip" "${EXPORT_NAME}.x86_64" README.md)
+
+          (cd dist && sha256sum *.zip > SHA256SUMS.txt)
+          ls -lh dist/
+          cat dist/SHA256SUMS.txt
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Riftbound-Builds
+          path: dist/*
+          retention-days: 14
+
+      - name: Determine release tag
+        id: release_meta
+        env:
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          elif [[ -n "${INPUT_RELEASE_TAG}" ]]; then
+            echo "tag=${INPUT_RELEASE_TAG}" >> "$GITHUB_OUTPUT"
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=" >> "$GITHUB_OUTPUT"
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish GitHub Release
+        if: steps.release_meta.outputs.should_release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release_meta.outputs.tag }}
+          IS_PRERELEASE: ${{ inputs.prerelease == true }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists — uploading updated assets..."
+            gh release upload "$TAG" \
+              "dist/${EXPORT_NAME}-Windows-x86_64.zip" \
+              "dist/${EXPORT_NAME}-Linux-x86_64.zip" \
+              "dist/SHA256SUMS.txt" \
+              --clobber
+          else
+            EXTRA_ARGS=()
+            if [[ "$IS_PRERELEASE" == "true" ]]; then
+              EXTRA_ARGS+=(--prerelease)
+            fi
+            gh release create "$TAG" \
+              "dist/${EXPORT_NAME}-Windows-x86_64.zip" \
+              "dist/${EXPORT_NAME}-Linux-x86_64.zip" \
+              "dist/SHA256SUMS.txt" \
+              --title "RIFTBOUND ${TAG}" \
+              --generate-notes \
+              --target "${GITHUB_SHA}" \
+              "${EXTRA_ARGS[@]}"
+          fi
